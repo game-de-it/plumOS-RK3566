@@ -35,18 +35,25 @@ git -c submodule.core/deps/freetype.url=https://github.com/freetype/freetype.git
 
 git apply /patches/rk3566-flycast-standalone-audio.patch
 git apply /patches/rk3566-flycast-standalone-spirv-cache.patch
+git apply /patches/rk3566-flycast-standalone-pipeline-seed.patch
 printf '%s  %s\n' 965c1aa3f4cf816282dbfda4c2d0466a8fe70c3b48bc9386be7c06cb922ead8a \
     /presets/rg353m-spirv-seed.cache | sha256sum -c
+printf '%s  %s\n' 3a41e21730069964c548fb9c5cd3b48ef81e12e88a4317667c1fb621b6e7e8f7 \
+    /presets/rg353m-malisx2-pipeline.cache | sha256sum -c
 python3 - <<'PY_SEED'
 from pathlib import Path
 
-blob = Path("/presets/rg353m-spirv-seed.cache").read_bytes()
-rows = []
-for offset in range(0, len(blob), 16):
-    rows.append("    " + ", ".join(f"0x{byte:02x}" for byte in blob[offset:offset + 16]) + ",")
-Path("core/rend/vulkan/plumos-spirv-seed.inc").write_text(
-    "static constexpr unsigned char PlumosSpirvSeed[] = {\n" + "\n".join(rows) + "\n};\n"
-)
+for filename, declaration, include in (
+    ("rg353m-spirv-seed.cache", "PlumosSpirvSeed", "plumos-spirv-seed.inc"),
+    ("rg353m-malisx2-pipeline.cache", "PlumosPipelineSeed", "plumos-pipeline-seed.inc"),
+):
+    blob = Path("/presets", filename).read_bytes()
+    rows = []
+    for offset in range(0, len(blob), 16):
+        rows.append("    " + ", ".join(f"0x{byte:02x}" for byte in blob[offset:offset + 16]) + ",")
+    Path("core/rend/vulkan", include).write_text(
+        f"static constexpr unsigned char {declaration}[] = {{\n" + "\n".join(rows) + "\n};\n"
+    )
 PY_SEED
 
 
