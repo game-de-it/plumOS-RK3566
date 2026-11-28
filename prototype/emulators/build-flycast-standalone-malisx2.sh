@@ -34,6 +34,7 @@ git -c submodule.core/deps/freetype.url=https://github.com/freetype/freetype.git
     core/deps/websocketpp core/deps/xbyak
 
 git apply /patches/rk3566-flycast-standalone-audio.patch
+git apply /patches/rk3566-flycast-standalone-aica-active-channels.patch
 git apply /patches/rk3566-flycast-standalone-spirv-cache.patch
 git apply /patches/rk3566-flycast-standalone-pipeline-seed.patch
 printf '%s  %s\n' 965c1aa3f4cf816282dbfda4c2d0466a8fe70c3b48bc9386be7c06cb922ead8a \
