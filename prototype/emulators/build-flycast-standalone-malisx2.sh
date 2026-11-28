@@ -11,7 +11,8 @@ image=plumos-rk3566-bubble-tools:ec81d42
 prototype=$(cd "$(dirname "$0")/.." && pwd)
 
 docker run --rm -i --platform linux/arm64 \
-    -v "$output:/out" -v "$prototype/patches:/patches:ro" "$image" bash -s <<'BUILD'
+    -v "$output:/out" -v "$prototype/patches:/patches:ro" \
+    -v "$prototype/emulators/flycast-malisx2:/presets:ro" "$image" bash -s <<'BUILD'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
@@ -45,5 +46,6 @@ strip /out/flycast
 install -Dm644 /usr/lib/aarch64-linux-gnu/libzip.so.4 /out/lib/libzip.so.4
 install -Dm644 /usr/share/doc/libzip4/copyright /out/licenses/libzip-copyright
 install -m644 LICENSE /out/licenses/Flycast-LICENSE
-(cd /out && sha256sum flycast lib/libzip.so.4 > SHA256SUMS)
+install -Dm644 /presets/rg353m-crazy-taxi-jp.cfg /out/presets/rg353m-crazy-taxi-jp.cfg
+(cd /out && sha256sum flycast lib/libzip.so.4 presets/rg353m-crazy-taxi-jp.cfg > SHA256SUMS)
 BUILD
