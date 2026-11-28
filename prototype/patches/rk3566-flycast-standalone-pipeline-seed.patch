@@ -1,0 +1,41 @@
+--- a/core/rend/vulkan/vulkan_context.cpp
++++ b/core/rend/vulkan/vulkan_context.cpp
+@@ -19,6 +19,7 @@
+     along with Flycast.  If not, see <https://www.gnu.org/licenses/>.
+ */
+ #include "vulkan_context.h"
++#include "plumos-pipeline-seed.inc"
+ #include "vulkan_renderer.h"
+ #include "imgui.h"
+ #include "imgui_impl_vulkan.h"
+@@ -614,7 +615,29 @@
+ 	    }
+ 	    FILE *f = nowide::fopen(cachePath.c_str(), "rb");
+ 	    if (f == nullptr)
+-	    	pipelineCache = device->createPipelineCacheUnique(vk::PipelineCacheCreateInfo());
++	    {
++	        VkPipelineCacheHeaderVersionOne header{};
++	        static_assert(sizeof(PlumosPipelineSeed) >= sizeof(header));
++	        std::memcpy(&header, PlumosPipelineSeed, sizeof(header));
++	        const auto properties = physicalDevice.getProperties();
++	        if (header.headerSize == sizeof(header)
++	                && header.headerVersion == VK_PIPELINE_CACHE_HEADER_VERSION_ONE
++	                && header.vendorID == properties.vendorID
++	                && header.deviceID == properties.deviceID
++	                && std::memcmp(header.pipelineCacheUUID, properties.pipelineCacheUUID.data(),
++	                               VK_UUID_SIZE) == 0)
++	        {
++	            try {
++	                pipelineCache = device->createPipelineCacheUnique(vk::PipelineCacheCreateInfo(
++	                        {}, sizeof(PlumosPipelineSeed), PlumosPipelineSeed));
++	                NOTICE_LOG(RENDERER, "plumOS: loaded bundled Vulkan pipeline cache");
++	            } catch (const vk::SystemError& e) {
++	                WARN_LOG(RENDERER, "Bundled Vulkan pipeline cache rejected: %s", e.what());
++	            }
++	        }
++	        if (!pipelineCache)
++	            pipelineCache = device->createPipelineCacheUnique(vk::PipelineCacheCreateInfo());
++	    }
+ 	    else
+ 	    {
+ 	    	std::fseek(f, 0, SEEK_END);
