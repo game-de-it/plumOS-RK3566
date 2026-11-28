@@ -35,6 +35,20 @@ git -c submodule.core/deps/freetype.url=https://github.com/freetype/freetype.git
 
 git apply /patches/rk3566-flycast-standalone-audio.patch
 git apply /patches/rk3566-flycast-standalone-spirv-cache.patch
+printf '%s  %s\n' 965c1aa3f4cf816282dbfda4c2d0466a8fe70c3b48bc9386be7c06cb922ead8a \
+    /presets/rg353m-spirv-seed.cache | sha256sum -c
+python3 - <<'PY_SEED'
+from pathlib import Path
+
+blob = Path("/presets/rg353m-spirv-seed.cache").read_bytes()
+rows = []
+for offset in range(0, len(blob), 16):
+    rows.append("    " + ", ".join(f"0x{byte:02x}" for byte in blob[offset:offset + 16]) + ",")
+Path("core/rend/vulkan/plumos-spirv-seed.inc").write_text(
+    "static constexpr unsigned char PlumosSpirvSeed[] = {\n" + "\n".join(rows) + "\n};\n"
+)
+PY_SEED
+
 
 cmake -S "$source" -B /tmp/flycast -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DUSE_VULKAN=ON -DUSE_OPENGL=OFF -DUSE_HOST_SDL=ON -DUSE_LUA=OFF -DUSE_BREAKPAD=OFF \

@@ -12,6 +12,8 @@
 +#include <unistd.h>
 +#include <xxhash.h>
 +
++#include "plumos-spirv-seed.inc"
++
  #include <glslang/Public/ResourceLimits.h>
  #include <glslang/Public/ShaderLang.h>
  #include <glslang/SPIRV/GlslangToSpv.h>
@@ -32,17 +34,15 @@
 +    return get_writable_config_path("plumos-vulkan-spirv-v1.cache");
 +}
 +
-+void loadSpirvCache()
++void loadSpirvCache(FILE* file)
 +{
-+    const std::string path = cachePath();
-+    FILE* file = std::fopen(path.c_str(), "rb");
 +    if (file == nullptr)
 +        return;
 +    uint32_t header[2];
 +    if (std::fread(header, sizeof(uint32_t), 2, file) == 2
 +            && header[0] == CacheVersion && header[1] <= MaxCacheEntries)
 +    {
-+        for (uint32_t i = 0; i < header[1]; ++i)
++        for (uint32_t i = 0; i < header[1] && cachedSpirv.size() < MaxCacheEntries; ++i)
 +        {
 +            uint64_t key;
 +            uint64_t checksum;
@@ -101,11 +101,16 @@
  int ShaderCompiler::initCount;
  
  void ShaderCompiler::Init()
-@@ -32,12 +121,19 @@
+@@ -32,12 +121,24 @@
  	if (initCount++ == 0) {
  		bool rc = glslang::InitializeProcess();
  		verify(rc);
-+		loadSpirvCache();
++        loadSpirvCache(std::fopen(cachePath().c_str(), "rb"));
++        const size_t userEntries = cachedSpirv.size();
++        // fmemopen with read-only mode does not modify the embedded bytes.
++        loadSpirvCache(fmemopen(const_cast<unsigned char*>(PlumosSpirvSeed), sizeof(PlumosSpirvSeed), "rb"));
++        NOTICE_LOG(RENDERER, "plumOS SPIR-V cache: %zu user, %zu bundled",
++            userEntries, cachedSpirv.size() - userEntries);
  	}
  }
  void ShaderCompiler::Term()
@@ -122,7 +127,7 @@
  	initCount = std::max(initCount, 0);
  }
  
-@@ -106,10 +202,29 @@
+@@ -106,10 +207,29 @@
  
  vk::UniqueShaderModule ShaderCompiler::Compile(vk::ShaderStageFlagBits shaderStage, std::string const& shaderText)
  {
