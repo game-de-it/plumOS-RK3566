@@ -60,6 +60,8 @@ For a raw-image release, package the verified `.img.gz` and its matching checksu
 
 To build from the RGB10 Max 3 Wi-Fi test SYSTEM or another validated build, run `prototype/build-rk3566-release-system.sh BASE_SYSTEM "$BUBBLE_GIT" "$RELEASE_VERSION" NEW_OUTPUT_DIRECTORY`. This rebuilds the frontend and repacks the validated drivers and emulators. To include a rebuilt RetroArch with the updated diagnostics, pass its executable as the fifth argument. Pass the existing JELOS input, boot assets, and common U-Boot FIT to the image builder above.
 
+Set `PLUMOS_ENABLE_FLYCAST_MALISX2=1` for the full emulator build to include the experimental Flycast Vulkan profile. When repacking a SYSTEM, build its two binaries with `bash prototype/emulators/build-flycast-malisx2.sh PREPARED_BUBBLE_SOURCE NEW_OUTPUT_DIRECTORY` and set `PLUMOS_FLYCAST_MALISX2_BUILD` to that output directory. The prepared source comes from `prototype/emulators/prepare-bubble-source.sh`. Choose `RA: flycast_malisx2` in the Dreamcast game's core menu to use this route.
+
 Run `prototype/verify-rk3566-update.sh IMG BUILD_RUNTIME_UPDATE_PY SIGNING_KEY` for a v0.2.0 test image. It drives the shipped System Update menu in Docker, verifies the signature with the embedded public key, and tests application, rollback before confirmation, and successful confirmation.
 
 ## Runtime update packages

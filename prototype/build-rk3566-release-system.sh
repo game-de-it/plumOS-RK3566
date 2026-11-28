@@ -19,6 +19,10 @@ revision=ec81d42c0c2c39e7a32973bfe4df9b3027512a5d
 if [ "$#" -eq 5 ]; then
     install -m755 "$5" "$work/retroarch"
 fi
+if [ -n "${PLUMOS_FLYCAST_MALISX2_BUILD:-}" ]; then
+    install -m755 "$PLUMOS_FLYCAST_MALISX2_BUILD/retroarch-vulkan" "$work/"
+    install -m644 "$PLUMOS_FLYCAST_MALISX2_BUILD/flycast_malisx2_libretro.so" "$work/"
+fi
 mkdir "$work/source"
 git -C "$upstream" archive "$revision" src/frontend src/services/plumos_bubble_volume_keys.c \
     package/frontend-bubble/plumos \
@@ -50,6 +54,10 @@ if [ -f /build/retroarch ]; then
     digest=$(sha256sum /build/retroarch | cut -d ' ' -f 1)
     sed -i "s|^[[:xdigit:]]\{64\}  bin/retroarch\$|$digest  bin/retroarch|" \
         "$frontend/components/retroarch/checksums.sha256"
+fi
+if [ -f /build/retroarch-vulkan ]; then
+    install -m755 /build/retroarch-vulkan "$frontend/bin/"
+    install -m644 /build/flycast_malisx2_libretro.so "$frontend/cores/"
 fi
 install -m755 /prototype/system/usr/lib/plumos-353m/{mount-frontend,start-frontend} "$payload/"
 python3 /prototype/normalize-rk3566-runtime.py "$payload"

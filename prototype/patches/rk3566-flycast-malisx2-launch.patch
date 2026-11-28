@@ -1,0 +1,77 @@
+--- a/bin/plumos-retroarch-launch
++++ b/bin/plumos-retroarch-launch
+@@ -156,6 +156,21 @@
+ }
+ core_id=${core##*/}
+ core_id=${core_id%_libretro.so}
++retroarch=$PLUMOS_ROOT/bin/retroarch
++drm_preload=${PLUMOS_DRM_SHARE_LIBRARY:-}
++if [ "$core_id" = flycast_malisx2 ]; then
++    retroarch=$PLUMOS_ROOT/bin/retroarch-vulkan
++    driver=$PLUMOS_ROOT/emulator/standalone/ppsspp/vulkan
++    if [ ! -x "$retroarch" ] || [ ! -s "$driver/malisx2_icd.json" ]; then
++        echo 'Flycast MaliSX2 runtime is missing' >&2
++        exit 1
++    fi
++    export LD_LIBRARY_PATH="$driver:$LD_LIBRARY_PATH"
++    export VK_DRIVER_FILES="$driver/malisx2_icd.json"
++    export VK_ICD_FILENAMES="$VK_DRIVER_FILES"
++    unset VK_ADD_DRIVER_FILES
++    drm_preload=
++fi
+ menu_driver=$(get_config_string menu_driver)
+ append_config="$RUNTIME_ROOT/retroarch/launch.$$.cfg"
+ cpu_snapshot="$RUNTIME_ROOT/retroarch/cpu-governors.$$"
+@@ -186,6 +201,13 @@
+         ;;
+ esac
+ case "$renderer_hint:$core_id:$menu_driver" in
++    *:flycast_malisx2:*)
++        {
++            printf '%s\n' 'video_driver = "vulkan"' 'video_context_driver = "khr_display"'
++            printf '%s\n' 'video_fullscreen = "true"' 'video_threaded = "false"'
++            printf '%s\n' 'video_shader_enable = "false"' 'config_save_on_exit = "false"'
++        } >"$append_config"
++        ;;
+     ?*:*:*|*:*:xmb|*:*:ozone|\
+     *:gpsp:*|\
+     *:mednafen_pce:*|\
+@@ -338,10 +360,10 @@
+ [ -z "${managed_audio_device:-}" ] || \
+     printf 'audio_device = "%s"\n' "$managed_audio_device" >>"$append_config"
+ retroarch_pid=
+-geometry_config=
++session_config=
+ cleanup() {
+     [ -z "$append_config" ] || $BB rm -f "$append_config"
+-    [ -z "$geometry_config" ] || $BB rm -f "$geometry_config"
++    [ -z "$session_config" ] || $BB rm -f "$session_config"
+     if [ "$cpu_snapshot_active" -eq 1 ]; then
+         "$BB" sh "$cpu_control" restore "$cpu_snapshot" >/dev/null 2>&1 || true
+         cpu_snapshot_active=0
+@@ -375,18 +397,19 @@
+ # RetroArch serializes appended settings on exit and on Save Current
+ # Configuration. Keep explicit Game Gear geometry in a disposable cfg beside
+ # the shared one so relative paths and config includes resolve as usual.
+-if [ -n "$shader_preset" ] && [ "$gamegear_geometry" != core ]; then
+-    geometry_config=$($BB mktemp "${config%/*}/.gamegear-geometry.cfg.XXXXXX")
+-    $BB cp "$config" "$geometry_config"
+-    config=$geometry_config
++if [ "$core_id" = flycast_malisx2 ] ||
++   { [ -n "$shader_preset" ] && [ "$gamegear_geometry" != core ]; }; then
++    session_config=$($BB mktemp "${config%/*}/.$core_id-session.cfg.XXXXXX")
++    $BB cp "$config" "$session_config"
++    config=$session_config
+ fi
+ set +e
+-set -- "$PLUMOS_ROOT/bin/retroarch" -v -c "$config"
++set -- "$retroarch" -v -c "$config"
+ [ -z "$append_config" ] || set -- "$@" --appendconfig "$append_config"
+ [ -z "$shader_preset" ] || set -- "$@" --set-shader "$shader_preset"
+ set -- "$@" -L "$core"
+ [ "$no_content" -eq 1 ] || set -- "$@" "$rom"
+-LD_PRELOAD="${PLUMOS_DRM_SHARE_LIBRARY:-}" \
++LD_PRELOAD="$drm_preload" \
+     "$@" >>"$PLUMOS_ROOT/logs/retroarch-${system}-${core_id}.log" 2>&1 &
+ retroarch_pid=$!
+ if [ "$core_id" = mrboom ]; then
