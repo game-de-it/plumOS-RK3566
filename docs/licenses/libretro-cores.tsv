@@ -47,6 +47,7 @@ retroarch:fbalpha2012_neogeo	cores/fbalpha2012_neogeo_libretro.so	Non-commercial
 retroarch:fbneo	cores/fbneo_libretro.so	Non-commercial	licenses/fbneo-LICENSE	https://github.com/libretro/FBNeo.git	bce2754588b17ce7a69acc5faf4ce15bc1a4b80e
 retroarch:fceumm	cores/fceumm_libretro.so	GPLv2	licenses/fceumm-LICENSE	https://github.com/libretro/libretro-fceumm.git	3f23e2b98f883be9c62a3fdb65c015d376dcd135
 retroarch:flycast	cores/flycast_libretro.so	GPLv2	licenses/flycast-LICENSE	https://github.com/libretro/flycast.git	2ff10303554f9ab310bd4a71252d4b2519a6b523
+retroarch:flycast_malisx2	cores/flycast_malisx2_libretro.so	GPLv2	licenses/flycast-LICENSE	https://github.com/libretro/flycast.git	2ff10303554f9ab310bd4a71252d4b2519a6b523
 retroarch:flycast_xtreme	cores/flycast_xtreme_libretro.so	GPLv2	licenses/flycast_xtreme-LICENSE	https://github.com/metallic77/flycast.git	4c293f306bc16a265c2d768af5d0cea138426054
 retroarch:fmsx	cores/fmsx_libretro.so	Non-commercial	licenses/fmsx-LICENSE	https://github.com/libretro/fmsx-libretro.git	1360c9ff32b390383567774d01fbe5d6dfcadaa3
 retroarch:freechaf	cores/freechaf_libretro.so	GPLv3	licenses/freechaf-LICENSE	https://github.com/libretro/FreeChaF.git	4d1d5cb83b93728a63f03454e472a23055d9bbfc

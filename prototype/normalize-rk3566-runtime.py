@@ -135,6 +135,24 @@ if 'ppsspp_menu=0\n' not in launcher.read_text():
                        stdin=patch, check=True)
     changed.add("bin/plumos-standalone-launch")
 
+flycast_profile = "retroarch:flycast_malisx2"
+flycast_core = "cores/flycast_malisx2_libretro.so"
+vulkan_frontend = "bin/retroarch-vulkan"
+flycast_vulkan = (root / flycast_core).is_file()
+if flycast_vulkan != (root / vulkan_frontend).is_file():
+    raise SystemExit("Flycast MaliSX2 requires both its core and Vulkan RetroArch")
+if flycast_vulkan:
+    launcher = root / "bin/plumos-retroarch-launch"
+    if 'retroarch=$PLUMOS_ROOT/bin/retroarch-vulkan\n' not in launcher.read_text():
+        with (prototype / "patches/rk3566-flycast-malisx2-launch.patch").open() as patch:
+            subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
+                           stdin=patch, check=True)
+        changed.add("bin/plumos-retroarch-launch")
+    info = root / "info/flycast_malisx2_libretro.info"
+    existing = (root / "info/flycast_libretro.info").read_text()
+    info.write_text(existing.replace('corename = "Flycast"', 'corename = "Flycast (MaliSX2)"'))
+    changed.update((flycast_core, vulkan_frontend, info.relative_to(root).as_posix()))
+
 for path in (
     *root.glob("components/*/manifest.json"),
     *root.glob("config/frontend/*.json"),
@@ -153,6 +171,32 @@ for path in (
                 "launch_profile": "shell:$PLUMOS_ROOT/bin/plumos-standalone-launch ppsspp --menu",
                 "visible": True,
                 "menu": "apps",
+            })
+    elif flycast_vulkan and path == root / "config/frontend/systems.json":
+        dreamcast = next(system for system in updated["systems"] if system["id"] == "dreamcast")
+        if flycast_profile not in dreamcast["launch_profiles"]:
+            dreamcast["launch_profiles"].append(flycast_profile)
+    elif flycast_vulkan and path == root / "config/frontend/runtime-coverage.json":
+        dreamcast = next(system for system in updated["systems"] if system["system_id"] == "dreamcast")
+        if not any(route["profile"] == flycast_profile for route in dreamcast["routes"]):
+            flycast = next(route for route in dreamcast["routes"] if route["profile"] == "retroarch:flycast")
+            dreamcast["routes"].append({
+                **flycast,
+                "profile": flycast_profile,
+                "runtime_id": "flycast_malisx2",
+                "binary": flycast_core,
+                "renderer": "malisx2-vulkan-kmsdrm",
+            })
+    elif flycast_vulkan and path == root / "components/libretro-cores/manifest.json":
+        cores = updated["cores"]
+        if not any(core["id"] == "flycast_malisx2" for core in cores):
+            flycast = next(core for core in cores if core["id"] == "flycast")
+            cores.append({
+                **flycast,
+                "id": "flycast_malisx2",
+                "binary": Path(flycast_core).name,
+                "rendering": "malisx2-vulkan-kmsdrm",
+                "package_revision": "rk3566-malisx2-v1",
             })
     if updated != data:
         write(path, json.dumps(updated, ensure_ascii=False, indent=2) + "\n", text)
@@ -186,4 +230,14 @@ for path in root.glob("components/*/checksums.sha256"):
         if relative in changed:
             digest = hashlib.sha256((root / relative).read_bytes()).hexdigest()
         entries.append(f"{digest}  {relative}")
+    if flycast_vulkan:
+        new_files = {
+            "libretro-cores": (flycast_core, "info/flycast_malisx2_libretro.info"),
+            "retroarch": (vulkan_frontend,),
+        }.get(path.parent.name, ())
+        recorded = {line.split("  ", 1)[1] for line in entries}
+        for relative in new_files:
+            if relative not in recorded:
+                digest = hashlib.sha256((root / relative).read_bytes()).hexdigest()
+                entries.append(f"{digest}  {relative}")
     write(path, "\n".join(entries) + "\n", text)

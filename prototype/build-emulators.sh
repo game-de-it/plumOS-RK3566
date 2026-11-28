@@ -36,6 +36,11 @@ fi
 "$prototype/emulators/stage-jelos-gpu.sh" "$stock" "$work/bubble/build/rg353m-jelos-gpu"
 PLUMOS_BUBBLE_INCLUDE_CAPTURED_VENDOR_GPU=1 ./scripts/build-standalone-bubble.sh
 "$prototype/emulators/assemble-runtime.sh" "$work/bubble" "$work/runtime"
+if [ "${PLUMOS_ENABLE_FLYCAST_MALISX2:-0}" = 1 ]; then
+    bash "$prototype/emulators/build-flycast-malisx2.sh" "$work/bubble" "$work/flycast-malisx2"
+    install -m755 "$work/flycast-malisx2/retroarch-vulkan" "$work/runtime/bin/"
+    install -m644 "$work/flycast-malisx2/flycast_malisx2_libretro.so" "$work/runtime/cores/"
+fi
 display="$prototype/emulators/display"
 private_display="$work/runtime/lib/rgb10max3"
 "$display/build-rgb10max3-sdl.sh" "$work/bubble/build/downloads/SDL2-2.32.0.tar.gz" \
