@@ -34,6 +34,7 @@ git -c submodule.core/deps/freetype.url=https://github.com/freetype/freetype.git
     core/deps/websocketpp core/deps/xbyak
 
 git apply /patches/rk3566-flycast-standalone-audio.patch
+git apply /patches/rk3566-flycast-standalone-spirv-cache.patch
 
 cmake -S "$source" -B /tmp/flycast -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DUSE_VULKAN=ON -DUSE_OPENGL=OFF -DUSE_HOST_SDL=ON -DUSE_LUA=OFF -DUSE_BREAKPAD=OFF \
