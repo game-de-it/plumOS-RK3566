@@ -8,9 +8,10 @@ fi
 mkdir "$1"
 output=$(cd "$1" && pwd)
 image=plumos-rk3566-bubble-tools:ec81d42
+prototype=$(cd "$(dirname "$0")/.." && pwd)
 
 docker run --rm -i --platform linux/arm64 \
-    -v "$output:/out" "$image" bash -s <<'BUILD'
+    -v "$output:/out" -v "$prototype/patches:/patches:ro" "$image" bash -s <<'BUILD'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
@@ -30,6 +31,8 @@ git -c submodule.core/deps/freetype.url=https://github.com/freetype/freetype.git
     core/deps/glslang core/deps/libchdr core/deps/libjuice core/deps/rcheevos \
     core/deps/tinygettext core/deps/Vulkan-Headers core/deps/VulkanMemoryAllocator \
     core/deps/websocketpp core/deps/xbyak
+
+git apply /patches/rk3566-flycast-standalone-audio.patch
 
 cmake -S "$source" -B /tmp/flycast -G Ninja -DCMAKE_BUILD_TYPE=Release \
     -DUSE_VULKAN=ON -DUSE_OPENGL=OFF -DUSE_HOST_SDL=ON -DUSE_LUA=OFF -DUSE_BREAKPAD=OFF \

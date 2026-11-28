@@ -1,0 +1,158 @@
+--- a/core/audio/audiobackend_sdl2.cpp
++++ b/core/audio/audiobackend_sdl2.cpp
+@@ -7,6 +7,8 @@
+ 
+ #include <algorithm>
+ #include <atomic>
++#include <cstdio>
++#include <cstdlib>
+ #include <mutex>
+ 
+ class SDLAudioBackend : AudioBackend
+@@ -18,6 +20,13 @@
+ 	uint32_t *sample_buffer;
+ 	unsigned sample_buffer_size = 0;
+ 	unsigned sample_count = 0;
++	bool playback_started = false;
++	bool audio_probe = false;
++	Uint32 report_start = 0;
++	unsigned callbacks = 0;
++	unsigned short_callbacks = 0;
++	unsigned missing_frames = 0;
++	unsigned silent_frames = 0;
+ 	SDL_AudioCVT audioCvt;
+ 
+ 	SDL_AudioDeviceID recorddev {};
+@@ -30,38 +39,69 @@
+ 		SDLAudioBackend *backend = (SDLAudioBackend *)userdata;
+ 
+ 		backend->stream_mutex.lock();
+-		// Wait until there's enough samples to feed the kraken
+-		unsigned oslen = len / sizeof(uint32_t);
+-		unsigned islen = backend->needs_resampling ? std::ceil(oslen / backend->audioCvt.len_ratio) : oslen;
+-
+-		if (backend->sample_count < islen)
+-		{
+-			// No data, just output a bit of silence for the underrun
+-			memset(stream, 0, len);
+-			backend->stream_mutex.unlock();
+-			backend->read_wait.Set();
+-			return;
+-		}
+-
+-		if (!backend->needs_resampling) {
+-			// Just copy bytes for this case.
+-			memcpy(stream, &backend->sample_buffer[0], len);
++		const unsigned output_frames = len / sizeof(uint32_t);
++		const unsigned input_frames = backend->needs_resampling
++				? std::ceil(output_frames / backend->audioCvt.len_ratio) : output_frames;
++		unsigned consumed = input_frames;
++		if (backend->sample_count < input_frames)
++			consumed = backend->needs_resampling ? 0 : backend->sample_count;
++
++		if (backend->audio_probe)
++		{
++			backend->callbacks++;
++			if (backend->sample_count < input_frames)
++			{
++				backend->short_callbacks++;
++				backend->missing_frames += input_frames - backend->sample_count;
++				backend->silent_frames += backend->needs_resampling ? output_frames : output_frames - consumed;
++			}
++		}
++
++		if (consumed == 0 || !backend->needs_resampling)
++		{
++			// Play the queued native-rate frames even when a full block is unavailable.
++			const size_t bytes = consumed * sizeof(uint32_t);
++			memcpy(stream, backend->sample_buffer, bytes);
++			memset(stream + bytes, 0, len - bytes);
+ 		}
+ 		else
+ 		{
+ 			SDL_AudioCVT& cvt = backend->audioCvt;
+-			cvt.len = islen * sizeof(uint32_t);
+-			memcpy(cvt.buf, &backend->sample_buffer[0], cvt.len);
++			cvt.len = consumed * sizeof(uint32_t);
++			memcpy(cvt.buf, backend->sample_buffer, cvt.len);
+ 			SDL_ConvertAudio(&cvt);
+ 			memcpy(stream, cvt.buf, cvt.len_cvt);
+ 		}
+ 
+-		// Move samples in the buffer and consume them
+-		memmove(&backend->sample_buffer[0], &backend->sample_buffer[islen], (backend->sample_count - islen) * sizeof(uint32_t));
+-		backend->sample_count -= islen;
++		if (consumed != 0)
++		{
++			backend->sample_count -= consumed;
++			memmove(backend->sample_buffer, backend->sample_buffer + consumed,
++					backend->sample_count * sizeof(uint32_t));
++		}
+ 
+ 		backend->stream_mutex.unlock();
+ 		backend->read_wait.Set();
++	}
++
++	void reportAudioProbe()
++	{
++		const Uint32 now = SDL_GetTicks();
++		const Uint32 elapsed = now - report_start;
++		if (elapsed < 2000)
++			return;
++		report_start = now;
++		stream_mutex.lock();
++		const unsigned queued = sample_count;
++		const unsigned calls = callbacks;
++		const unsigned short_calls = short_callbacks;
++		const unsigned missing = missing_frames;
++		const unsigned silent = silent_frames;
++		callbacks = short_callbacks = missing_frames = silent_frames = 0;
++		stream_mutex.unlock();
++		std::fprintf(stderr, "plumos-flycast-audio t_ms=%u window_ms=%u callbacks=%u "
++				"short=%u missing=%u silent=%u queued=%u\n",
++				now, elapsed, calls, short_calls, missing, silent, queued);
+ 	}
+ 
+ public:
+@@ -81,6 +121,10 @@
+ 		sample_buffer_size = std::max<u32>(SAMPLE_COUNT * 2, config::AudioBufferSize);
+ 		sample_buffer = new uint32_t[sample_buffer_size]();
+ 		sample_count = 0;
++		playback_started = false;
++		audio_probe = std::getenv("PLUMOS_FLYCAST_AUDIO_PROBE") != nullptr;
++		report_start = SDL_GetTicks();
++		callbacks = short_callbacks = missing_frames = silent_frames = 0;
+ 
+ 		// Support 44.1KHz (native) but also upsampling to 48KHz
+ 		SDL_AudioSpec wav_spec, out_spec;
+@@ -125,10 +169,6 @@
+ 
+ 	u32 push(const void* frame, u32 samples, bool wait) override
+ 	{
+-		// Unpause the device shall it be paused.
+-		if (SDL_GetAudioDeviceStatus(audiodev) != SDL_AUDIO_PLAYING)
+-			SDL_PauseAudioDevice(audiodev, 0);
+-
+ 		// If wait, then wait for the buffer to be smaller than a certain size.
+ 		stream_mutex.lock();
+ 		if (wait) {
+@@ -144,7 +184,19 @@
+ 		unsigned tocopy = samples < free_samples ? samples : free_samples;
+ 		memcpy(&sample_buffer[sample_count], frame, tocopy * sizeof(uint32_t));
+ 		sample_count += tocopy;
++		// Prefill whole AICA writes, so a paused stream cannot block on a
++		// partial final write when the configured capacity is unaligned.
++		const unsigned prefill = std::min(sample_buffer_size / SAMPLE_COUNT, 4u) * SAMPLE_COUNT;
++		const bool start_playback = !playback_started && sample_count >= prefill;
++		if (start_playback)
++			playback_started = true;
++
+ 		stream_mutex.unlock();
++		// SDL starts its callback thread on unpause; release the queue lock first.
++		if (start_playback)
++			SDL_PauseAudioDevice(audiodev, 0);
++		if (audio_probe)
++			reportAudioProbe();
+ 
+ 		return 1;
+ 	}
