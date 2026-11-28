@@ -1,0 +1,46 @@
+#!/bin/bash
+set -euo pipefail
+
+if [ "$#" -ne 1 ]; then
+    echo "Usage: $0 NEW_OUTPUT_DIRECTORY" >&2
+    exit 2
+fi
+mkdir "$1"
+output=$(cd "$1" && pwd)
+image=plumos-rk3566-bubble-tools:ec81d42
+
+docker run --rm -i --platform linux/arm64 \
+    -v "$output:/out" "$image" bash -s <<'BUILD'
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y --no-install-recommends libsdl2-dev libcurl4-openssl-dev libzip-dev
+
+revision=12a7f18b81c0c7dc2e52c29b6615c7fe0d496ee5
+source=$(mktemp -d)
+git init --quiet "$source"
+git -C "$source" remote add origin https://github.com/flyinghead/flycast.git
+git -C "$source" fetch --depth=1 origin "$revision"
+git -C "$source" checkout --quiet --detach FETCH_HEAD
+test "$(git -C "$source" rev-parse HEAD)" = "$revision"
+cd "$source"
+git -c submodule.core/deps/freetype.url=https://github.com/freetype/freetype.git \
+    submodule update --init --depth 1 --recursive --jobs 6 \
+    core/deps/asio core/deps/DreamPicoPort-API core/deps/freetype \
+    core/deps/glslang core/deps/libchdr core/deps/libjuice core/deps/rcheevos \
+    core/deps/tinygettext core/deps/Vulkan-Headers core/deps/VulkanMemoryAllocator \
+    core/deps/websocketpp core/deps/xbyak
+
+cmake -S "$source" -B /tmp/flycast -G Ninja -DCMAKE_BUILD_TYPE=Release \
+    -DUSE_VULKAN=ON -DUSE_OPENGL=OFF -DUSE_HOST_SDL=ON -DUSE_LUA=OFF -DUSE_BREAKPAD=OFF \
+    -DUSE_ALSA=OFF -DUSE_PULSEAUDIO=OFF -DUSE_LIBAO=OFF \
+    -DCMAKE_C_FLAGS=-mcpu=cortex-a55 -DCMAKE_CXX_FLAGS=-mcpu=cortex-a55
+cmake --build /tmp/flycast --parallel 6
+
+install -m755 /tmp/flycast/flycast /out/flycast
+strip /out/flycast
+install -Dm644 /usr/lib/aarch64-linux-gnu/libzip.so.4 /out/lib/libzip.so.4
+install -Dm644 /usr/share/doc/libzip4/copyright /out/licenses/libzip-copyright
+install -m644 LICENSE /out/licenses/Flycast-LICENSE
+(cd /out && sha256sum flycast lib/libzip.so.4 > SHA256SUMS)
+BUILD
