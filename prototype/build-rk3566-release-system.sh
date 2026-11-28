@@ -23,6 +23,10 @@ if [ -n "${PLUMOS_FLYCAST_MALISX2_BUILD:-}" ]; then
     install -m755 "$PLUMOS_FLYCAST_MALISX2_BUILD/retroarch-vulkan" "$work/"
     install -m644 "$PLUMOS_FLYCAST_MALISX2_BUILD/flycast_malisx2_libretro.so" "$work/"
 fi
+if [ -n "${PLUMOS_FLYCAST2021_BUILD:-}" ]; then
+    install -m644 "$PLUMOS_FLYCAST2021_BUILD/flycast2021_libretro.so" "$work/"
+    install -m644 "$PLUMOS_FLYCAST2021_BUILD/Flycast2021-LICENSE" "$work/"
+fi
 mkdir "$work/source"
 git -C "$upstream" archive "$revision" src/frontend src/services/plumos_bubble_volume_keys.c \
     package/frontend-bubble/plumos \
@@ -58,6 +62,10 @@ fi
 if [ -f /build/retroarch-vulkan ]; then
     install -m755 /build/retroarch-vulkan "$frontend/bin/"
     install -m644 /build/flycast_malisx2_libretro.so "$frontend/cores/"
+fi
+if [ -f /build/flycast2021_libretro.so ]; then
+    install -m644 /build/flycast2021_libretro.so "$frontend/cores/"
+    install -m644 /build/Flycast2021-LICENSE "$frontend/licenses/"
 fi
 install -m755 /prototype/system/usr/lib/plumos-353m/{mount-frontend,start-frontend} "$payload/"
 python3 /prototype/normalize-rk3566-runtime.py "$payload"

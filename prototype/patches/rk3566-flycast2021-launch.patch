@@ -1,0 +1,27 @@
+--- a/bin/plumos-retroarch-launch
++++ b/bin/plumos-retroarch-launch
+@@ -221,2 +221,3 @@
+     *:km_puae_xtreme_amped:*|\
++    *:flycast2021:*|\
+     *:flycast:*|*:flycast_xtreme:*|*:km_duckswanstation_xtreme_amped:*|\
+@@ -240,2 +241,8 @@
+ esac
++if [ "$core_id" = flycast2021 ]; then
++    # Match ROCKNIX's RK3566 RetroArch pacing on the managed plumOS PCM.
++    printf '%s\n' 'video_vsync = "true"' 'video_hard_sync = "false"' \
++        'audio_driver = "alsathread"' 'audio_latency = "32"' 'audio_sync = "true"' \
++        >>"$append_config"
++fi
+ # Atari800's upstream default is the original 48K Atari 400/800. Modern
+@@ -364,2 +371,3 @@
+ cleanup() {
++    [ -z "${flycast2021_config:-}" ] || $BB rm -f "$flycast2021_config"
+     [ -z "$append_config" ] || $BB rm -f "$append_config"
+@@ -405,2 +413,7 @@
+ fi
++if [ "$core_id" = flycast2021 ]; then
++    flycast2021_config=$($BB mktemp "${config%/*}/.flycast2021-session.cfg.XXXXXX")
++    $BB cp "$config" "$flycast2021_config"
++    config=$flycast2021_config
++fi
+ set +e

@@ -36,6 +36,9 @@ fi
 "$prototype/emulators/stage-jelos-gpu.sh" "$stock" "$work/bubble/build/rg353m-jelos-gpu"
 PLUMOS_BUBBLE_INCLUDE_CAPTURED_VENDOR_GPU=1 ./scripts/build-standalone-bubble.sh
 "$prototype/emulators/assemble-runtime.sh" "$work/bubble" "$work/runtime"
+"$prototype/emulators/build-flycast2021.sh" "$work/flycast2021"
+install -m644 "$work/flycast2021/flycast2021_libretro.so" "$work/runtime/cores/"
+install -m644 "$work/flycast2021/Flycast2021-LICENSE" "$work/runtime/licenses/"
 if [ "${PLUMOS_ENABLE_FLYCAST_MALISX2:-0}" = 1 ]; then
     bash "$prototype/emulators/build-flycast-malisx2.sh" "$work/bubble" "$work/flycast-malisx2"
     install -m755 "$work/flycast-malisx2/retroarch-vulkan" "$work/runtime/bin/"

@@ -153,6 +153,28 @@ if flycast_vulkan:
     info.write_text(existing.replace('corename = "Flycast"', 'corename = "Flycast (MaliSX2)"'))
     changed.update((flycast_core, vulkan_frontend, info.relative_to(root).as_posix()))
 
+flycast2021_profile = "retroarch:flycast2021"
+flycast2021_core = "cores/flycast2021_libretro.so"
+flycast2021_license = "licenses/Flycast2021-LICENSE"
+flycast2021_info = "info/flycast2021_libretro.info"
+flycast2021 = (root / flycast2021_core).is_file()
+if flycast2021:
+    if not (root / flycast2021_license).is_file():
+        raise SystemExit("Flycast 2021 requires its upstream license")
+    launcher = root / "bin/plumos-retroarch-launch"
+    if 'if [ "$core_id" = flycast2021 ]; then' not in launcher.read_text():
+        with (prototype / "patches/rk3566-flycast2021-launch.patch").open() as patch:
+            subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
+                           stdin=patch, check=True)
+        changed.add("bin/plumos-retroarch-launch")
+    existing = (root / "info/flycast_libretro.info").read_text()
+    (root / flycast2021_info).write_text(
+        existing.replace('display_name = "Sega - Dreamcast/NAOMI (Flycast)"',
+                         'display_name = "Sega - Dreamcast/NAOMI (Flycast 2021)"')
+                .replace('corename = "Flycast"', 'corename = "Flycast 2021"')
+    )
+    changed.update((flycast2021_core, flycast2021_info, flycast2021_license))
+
 for path in (
     *root.glob("components/*/manifest.json"),
     *root.glob("config/frontend/*.json"),
@@ -172,13 +194,15 @@ for path in (
                 "visible": True,
                 "menu": "apps",
             })
-    elif flycast_vulkan and path == root / "config/frontend/systems.json":
+    elif path == root / "config/frontend/systems.json":
         dreamcast = next(system for system in updated["systems"] if system["id"] == "dreamcast")
-        if flycast_profile not in dreamcast["launch_profiles"]:
+        if flycast_vulkan and flycast_profile not in dreamcast["launch_profiles"]:
             dreamcast["launch_profiles"].append(flycast_profile)
-    elif flycast_vulkan and path == root / "config/frontend/runtime-coverage.json":
+        if flycast2021 and flycast2021_profile not in dreamcast["launch_profiles"]:
+            dreamcast["launch_profiles"].append(flycast2021_profile)
+    elif path == root / "config/frontend/runtime-coverage.json":
         dreamcast = next(system for system in updated["systems"] if system["system_id"] == "dreamcast")
-        if not any(route["profile"] == flycast_profile for route in dreamcast["routes"]):
+        if flycast_vulkan and not any(route["profile"] == flycast_profile for route in dreamcast["routes"]):
             flycast = next(route for route in dreamcast["routes"] if route["profile"] == "retroarch:flycast")
             dreamcast["routes"].append({
                 **flycast,
@@ -187,9 +211,20 @@ for path in (
                 "binary": flycast_core,
                 "renderer": "malisx2-vulkan-kmsdrm",
             })
-    elif flycast_vulkan and path == root / "components/libretro-cores/manifest.json":
+        if flycast2021 and not any(route["profile"] == flycast2021_profile for route in dreamcast["routes"]):
+            flycast = next(route for route in dreamcast["routes"] if route["profile"] == "retroarch:flycast")
+            dreamcast["routes"].append({
+                **flycast,
+                "profile": flycast2021_profile,
+                "runtime_id": "flycast2021",
+                "source_core_id": "flycast2021",
+                "binary": flycast2021_core,
+                "renderer": "hardware-gles",
+                "license": {**flycast["license"], "path": flycast2021_license},
+            })
+    elif path == root / "components/libretro-cores/manifest.json":
         cores = updated["cores"]
-        if not any(core["id"] == "flycast_malisx2" for core in cores):
+        if flycast_vulkan and not any(core["id"] == "flycast_malisx2" for core in cores):
             flycast = next(core for core in cores if core["id"] == "flycast")
             cores.append({
                 **flycast,
@@ -197,6 +232,15 @@ for path in (
                 "binary": Path(flycast_core).name,
                 "rendering": "malisx2-vulkan-kmsdrm",
                 "package_revision": "rk3566-malisx2-v1",
+            })
+        if flycast2021 and not any(core["id"] == "flycast2021" for core in cores):
+            cores.append({
+                **next(core for core in cores if core["id"] == "flycast"),
+                "id": "flycast2021",
+                "source": "https://github.com/metallic77/flycast.git",
+                "source_commit": "603814c9f73b773c455d9a497f389d2f93a257fd",
+                "binary": Path(flycast2021_core).name,
+                "package_revision": "ROCKNIX-20261101",
             })
     if updated != data:
         write(path, json.dumps(updated, ensure_ascii=False, indent=2) + "\n", text)
@@ -230,14 +274,17 @@ for path in root.glob("components/*/checksums.sha256"):
         if relative in changed:
             digest = hashlib.sha256((root / relative).read_bytes()).hexdigest()
         entries.append(f"{digest}  {relative}")
-    if flycast_vulkan:
-        new_files = {
-            "libretro-cores": (flycast_core, "info/flycast_malisx2_libretro.info"),
-            "retroarch": (vulkan_frontend,),
-        }.get(path.parent.name, ())
-        recorded = {line.split("  ", 1)[1] for line in entries}
-        for relative in new_files:
-            if relative not in recorded:
-                digest = hashlib.sha256((root / relative).read_bytes()).hexdigest()
-                entries.append(f"{digest}  {relative}")
+    new_files = ()
+    if path.parent.name == "libretro-cores":
+        if flycast_vulkan:
+            new_files += (flycast_core, "info/flycast_malisx2_libretro.info")
+        if flycast2021:
+            new_files += (flycast2021_core, flycast2021_info, flycast2021_license)
+    elif path.parent.name == "retroarch" and flycast_vulkan:
+        new_files = (vulkan_frontend,)
+    recorded = {line.split("  ", 1)[1] for line in entries}
+    for relative in new_files:
+        if relative not in recorded:
+            digest = hashlib.sha256((root / relative).read_bytes()).hexdigest()
+            entries.append(f"{digest}  {relative}")
     write(path, "\n".join(entries) + "\n", text)
