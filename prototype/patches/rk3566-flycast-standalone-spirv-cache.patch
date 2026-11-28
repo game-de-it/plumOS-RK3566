@@ -1,0 +1,159 @@
+--- a/core/rend/vulkan/compiler.cpp
++++ b/core/rend/vulkan/compiler.cpp
+@@ -20,11 +20,100 @@
+ */
+ #include "compiler.h"
+ #include "vulkan_context.h"
++#include "stdclass.h"
+ 
++#include <cstdio>
++#include <cstdlib>
++#include <unordered_map>
++#include <unistd.h>
++#include <xxhash.h>
++
+ #include <glslang/Public/ResourceLimits.h>
+ #include <glslang/Public/ShaderLang.h>
+ #include <glslang/SPIRV/GlslangToSpv.h>
+ 
++namespace {
++
++// This cache stores compiler output. The driver owns its separate pipeline cache.
++constexpr uint32_t CacheVersion = 0x46435301;
++constexpr uint32_t SpirvMagic = 0x07230203;
++constexpr size_t MaxCacheWords = 2 * 1024 * 1024;
++constexpr uint32_t MaxCacheEntries = 1024;
++std::unordered_map<uint64_t, std::vector<unsigned int>> cachedSpirv;
++size_t cacheWords;
++bool cacheDirty;
++
++std::string cachePath()
++{
++    return get_writable_config_path("plumos-vulkan-spirv-v1.cache");
++}
++
++void loadSpirvCache()
++{
++    const std::string path = cachePath();
++    FILE* file = std::fopen(path.c_str(), "rb");
++    if (file == nullptr)
++        return;
++    uint32_t header[2];
++    if (std::fread(header, sizeof(uint32_t), 2, file) == 2
++            && header[0] == CacheVersion && header[1] <= MaxCacheEntries)
++    {
++        for (uint32_t i = 0; i < header[1]; ++i)
++        {
++            uint64_t key;
++            uint64_t checksum;
++            uint32_t words;
++            if (std::fread(&key, sizeof(key), 1, file) != 1
++                    || std::fread(&words, sizeof(words), 1, file) != 1
++                    || std::fread(&checksum, sizeof(checksum), 1, file) != 1
++                    || words < 5 || words > MaxCacheWords - cacheWords)
++                break;
++            std::vector<unsigned int> spirv(words);
++            if (std::fread(spirv.data(), sizeof(unsigned int), words, file) != words
++                    || spirv.front() != SpirvMagic
++                    || XXH64(spirv.data(), words * sizeof(unsigned int), key) != checksum)
++                break;
++            if (cachedSpirv.emplace(key, std::move(spirv)).second)
++                cacheWords += words;
++        }
++    }
++    std::fclose(file);
++}
++
++void saveSpirvCache()
++{
++    if (!cacheDirty)
++        return;
++    const std::string path = cachePath();
++    std::string temp = path + ".XXXXXX";
++    int fd = mkstemp(temp.data());
++    if (fd < 0)
++        return;
++    FILE* file = fdopen(fd, "wb");
++    if (file == nullptr)
++    {
++        close(fd);
++        unlink(temp.c_str());
++        return;
++    }
++    const uint32_t header[] = { CacheVersion, static_cast<uint32_t>(cachedSpirv.size()) };
++    bool written = std::fwrite(header, sizeof(uint32_t), 2, file) == 2;
++    for (const auto& [key, spirv] : cachedSpirv)
++    {
++        const uint32_t words = spirv.size();
++        const uint64_t checksum = XXH64(spirv.data(), words * sizeof(unsigned int), key);
++        written = written && std::fwrite(&key, sizeof(key), 1, file) == 1
++                && std::fwrite(&words, sizeof(words), 1, file) == 1
++                && std::fwrite(&checksum, sizeof(checksum), 1, file) == 1
++                && std::fwrite(spirv.data(), sizeof(unsigned int), words, file) == words;
++    }
++    if (std::fclose(file) == 0 && written)
++        std::rename(temp.c_str(), path.c_str());
++    unlink(temp.c_str());
++}
++
++} // namespace
++
+ int ShaderCompiler::initCount;
+ 
+ void ShaderCompiler::Init()
+@@ -32,12 +121,19 @@
+ 	if (initCount++ == 0) {
+ 		bool rc = glslang::InitializeProcess();
+ 		verify(rc);
++		loadSpirvCache();
+ 	}
+ }
+ void ShaderCompiler::Term()
+ {
+ 	if (--initCount == 0)
+-		glslang::FinalizeProcess();
++    {
++        saveSpirvCache();
++        cachedSpirv.clear();
++        cacheWords = 0;
++        cacheDirty = false;
++        glslang::FinalizeProcess();
++    }
+ 	initCount = std::max(initCount, 0);
+ }
+ 
+@@ -106,10 +202,29 @@
+ 
+ vk::UniqueShaderModule ShaderCompiler::Compile(vk::ShaderStageFlagBits shaderStage, std::string const& shaderText)
+ {
+-	std::vector<unsigned int> shaderSPV;
+-	bool ok = GLSLtoSPV(shaderStage, shaderText, shaderSPV);
+-	verify(ok);
++    const uint64_t key = XXH64(shaderText.data(), shaderText.size(), static_cast<uint64_t>(shaderStage));
++    auto device = VulkanContext::Instance()->GetDevice();
++    auto cached = cachedSpirv.find(key);
++    if (cached != cachedSpirv.end())
++    {
++        try {
++            return device.createShaderModuleUnique(vk::ShaderModuleCreateInfo({}, cached->second));
++        } catch (const vk::SystemError&) {
++            cacheWords -= cached->second.size();
++            cachedSpirv.erase(cached);
++            cacheDirty = true;
++        }
++    }
+ 
+-	return VulkanContext::Instance()->GetDevice().createShaderModuleUnique
+-			(vk::ShaderModuleCreateInfo(vk::ShaderModuleCreateFlags(), shaderSPV));
++    std::vector<unsigned int> shaderSPV;
++    bool ok = GLSLtoSPV(shaderStage, shaderText, shaderSPV);
++    verify(ok);
++    auto shader = device.createShaderModuleUnique(vk::ShaderModuleCreateInfo({}, shaderSPV));
++    if (shaderSPV.size() <= MaxCacheWords - cacheWords && cachedSpirv.size() < MaxCacheEntries)
++    {
++        cacheWords += shaderSPV.size();
++        cachedSpirv.emplace(key, std::move(shaderSPV));
++        cacheDirty = true;
++    }
++    return shader;
+ }
