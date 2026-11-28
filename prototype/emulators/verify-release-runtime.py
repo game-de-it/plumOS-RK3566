@@ -65,6 +65,13 @@ if flycast_vulkan:
     require("bin/retroarch-vulkan", executable=True)
     require("info/flycast_malisx2_libretro.info")
 
+flycast2021 = routes.get(("dreamcast", "retroarch:flycast2021"))
+if flycast2021:
+    if flycast2021["renderer"] != "hardware-gles":
+        raise SystemExit("Flycast 2021 requires the KMS GLES renderer")
+    require("info/flycast2021_libretro.info")
+    require("licenses/Flycast2021-LICENSE")
+
 apps = json.loads((frontend / "apps.json").read_text())["apps"]
 internal_tools = {
     "internal:scraping": ("bin/plumos-thumbnail-scraper", "bin/curl", "scraper/lib/plumos-curl"),
