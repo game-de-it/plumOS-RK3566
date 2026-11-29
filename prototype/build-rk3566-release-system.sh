@@ -30,6 +30,9 @@ if [ -n "${PLUMOS_FLYCAST2021_BUILD:-}" ]; then
     install -m644 "$PLUMOS_FLYCAST2021_BUILD/flycast2021_libretro.so" "$work/"
     install -m644 "$PLUMOS_FLYCAST2021_BUILD/Flycast2021-LICENSE" "$work/"
 fi
+if [ -n "${PLUMOS_ARMSX2_BUILD:-}" ]; then
+    cp -a "$PLUMOS_ARMSX2_BUILD" "$work/armsx2"
+fi
 mkdir "$work/source"
 git -C "$upstream" archive "$revision" src/frontend src/services/plumos_bubble_volume_keys.c \
     package/frontend-bubble/plumos \
@@ -76,6 +79,10 @@ fi
 if [ -f /build/flycast2021_libretro.so ]; then
     install -m644 /build/flycast2021_libretro.so "$frontend/cores/"
     install -m644 /build/Flycast2021-LICENSE "$frontend/licenses/"
+fi
+if [ -d /build/armsx2 ]; then
+    mkdir -p "$frontend/emulator/standalone/armsx2"
+    cp -a /build/armsx2/. "$frontend/emulator/standalone/armsx2/"
 fi
 install -m755 /prototype/system/usr/lib/plumos-353m/{mount-frontend,start-frontend} "$payload/"
 bash /prototype/emulators/stage-malisx2-kms.sh "$frontend"

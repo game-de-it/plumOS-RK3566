@@ -59,6 +59,17 @@ for dependency in (
     require(ppsspp_driver / dependency)
 require("frontend/lib/libplumos-malisx2-legacy-kms.so")
 
+armsx2 = routes.get(("ps2", "standalone:armsx2"))
+if armsx2:
+    if armsx2["renderer"] != "malisx2-vulkan-direct":
+        raise SystemExit("PS2 launch profile requires the direct-display MaliSX2 renderer")
+    require("bin/plumos-armsx2-launch", executable=True)
+    require("factory-defaults/standalone/armsx2/PCSX2.ini")
+    require("emulator/lib/libgbm.so.1")
+    require("emulator/standalone/armsx2/resources/GameIndex.yaml")
+    require("emulator/standalone/armsx2/resources/fonts/Roboto-Regular.ttf")
+    require("emulator/standalone/armsx2/licenses/SOURCE.txt")
+
 flycast_vulkan = routes.get(("dreamcast", "retroarch:flycast_malisx2"))
 if flycast_vulkan:
     if flycast_vulkan["renderer"] != "malisx2-vulkan-kmsdrm":

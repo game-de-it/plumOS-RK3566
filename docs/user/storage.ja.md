@@ -34,6 +34,7 @@ v0.2.0のフロントエンドから起動した場合、以下のパスはSD1�
 | YabaSanshiro（SA、セガサターン） | `config/standalone/yabasanshiro/home/.yabasanshiro/backup.bin` | 同じ `.yabasanshiro/` にある `.yss` |
 | OpenBOR（SA） | `config/standalone/openbor/data/Saves/` | 非対応 |
 | PPSSPP（SA、PSP） | [PPSSPPの保存先](#ppsspp) | [PPSSPPの保存先](#ppsspp) |
+| ARMSX2（SA、PS2、試験経路搭載ビルド） | `state/standalone/armsx2/ARMSX2/memcards/` の `.ps2` | `state/standalone/armsx2/ARMSX2/sstates/` の `.p2s` |
 
 RetroArchではコアやROMの親フォルダで分けられたサブフォルダも確認してください。セーブやステートへの対応とファイル形式はコアによって異なります。書き込み可能なディスクイメージを使うゲームでは、ディスク自体に変更が保存される場合もあります。
 
