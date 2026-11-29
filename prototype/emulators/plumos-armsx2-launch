@@ -51,6 +51,42 @@ elif ! grep -Eiq '^[[:space:]]*vuThread[[:space:]]*=' "$ini"; then
     mv "$ini.next" "$ini"
 fi
 
+# Move stock bindings to the DualShock face-button positions without changing
+# SDL menu controls or overriding a customized Pad 1 layout.
+awk '
+    BEGIN {
+        previous["Triangle"] = "North"; replacement["Triangle"] = "West"
+        previous["Circle"] = "East"; replacement["Circle"] = "South"
+        previous["Cross"] = "South"; replacement["Cross"] = "East"
+        previous["Square"] = "West"; replacement["Square"] = "North"
+    }
+    /^[[:space:]]*\[/ { pad = ($0 ~ /^[[:space:]]*\[Pad1\][[:space:]]*$/) }
+    { lines[NR] = $0 }
+    pad && /^[[:space:]]*(Triangle|Circle|Cross|Square)[[:space:]]*=/ {
+        equals = index($0, "=")
+        key = substr($0, 1, equals - 1)
+        gsub(/[[:space:]]/, "", key)
+        seen[key]++
+        value[key] = substr($0, equals + 1)
+        gsub(/[[:space:]]/, "", value[key])
+        row[key] = NR
+    }
+    END {
+        stock = 1
+        for (key in previous)
+            if (seen[key] != 1 || value[key] != "SDL-0/Face" previous[key]) stock = 0
+        if (stock)
+            for (key in replacement)
+                lines[row[key]] = key " = SDL-0/Face" replacement[key]
+        for (i = 1; i <= NR; i++) print lines[i]
+    }
+' "$ini" >"$ini.next"
+if cmp -s "$ini" "$ini.next"; then
+    rm -f "$ini.next"
+else
+    mv "$ini.next" "$ini"
+fi
+
 # Direct-display Vulkan opens GBM itself. Use the RK3566 vendor GBM without
 # replacing the rest of the emulator's system libraries.
 ln -sfn "$root/emulator/lib/libgbm.so.1" "$work/libgbm.so.1"
@@ -63,7 +99,8 @@ if [ "$(uname -r)" = 4.19.172 ]; then
     export LD_PRELOAD="$root/frontend/lib/libplumos-malisx2-legacy-kms.so"
 fi
 export SDL_AUDIO_DRIVER=alsa
-export SDL_GAMECONTROLLERCONFIG='190000004b4800000111000000010000,retrogame_joypad,a:b1,b:b0,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b10,leftstick:b11,rightstick:b12,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a3,righty:a4,platform:Linux,'
+# retrogame_joypad exposes ABS_X, ABS_Y, ABS_RX and ABS_RY in that order.
+export SDL_GAMECONTROLLERCONFIG='190000004b4800000111000000010000,retrogame_joypad,a:b1,b:b0,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b10,leftstick:b11,rightstick:b12,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,'
 
 if [ -x "$root/bin/plumos-volume-control" ]; then
     "$root/bin/plumos-volume-control" apply >"$log" 2>&1 || true
