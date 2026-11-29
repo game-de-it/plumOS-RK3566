@@ -52,3 +52,18 @@ Androidの共通設定はAutoTuneがON、`DynamicEECycleRate` がOFF。このタ
 共通のAutoTuneと `SLPM-62401` の動的EEクロックを一時的にOFFにした。Android版は起動時にSharedPreferencesから実行用INIを再生成するため、退避した内部設定を使って両方の値をそろえた。実行用INIで両方がOFF、EEサイクルレートとスキップがともに0であることを確認した。実行ログにも動的EEが無効と出力され、計測中の実効EEレート切り替えは0件だった。[Android版の設定の読み込み](https://github.com/ARMSX2/ARMSX2/blob/1d1c26d8a2/platforms/android/app/src/main/java/com/armsx2/config/ConfigStore.kt#L59-L69)
 
 前回と同じAndroidのステートを2回読み込み、各回の冒頭約30秒を計測した。`PerfLog` の集計には読み込み前の実行を各約0.8秒、約1.2秒含む。結果は **49.5、49.3 fps、平均49.4 fps**。前回の両方ONの結果は49.8 fps、plumOSは平均40.2 fpsで、両方OFFでも9.2 fps（約23%）の差が残った。AndroidのCPUは1.8 GHz、メモリは1056 MHzだった。試験後に内部設定と外部の設定ファイルを元のバイト列へ戻し、ステートのSHA-256が一致することを確認した。
+
+## Androidのステートでのメモリクロック比較
+
+RG353MをplumOSで起動し、Androidで採取した上記のステートを、同じSHA-256のまま計測用プロファイルで読み込んだ。ARMSX2 SDLとMaliSX2を使い、1×解像度とMTVUを維持した。ステートを読み込んだ約1秒後にSTARTを入力してゲーム内のポーズを解除した。事前試行で、崩落直後から敵の攻撃まで画面が進むことを内蔵画面のキャプチャで確認した。
+
+事前試行の後、780 → 1056 → 1056 → 780 MHzの順で計測した。各試行の最初の `PerfLog` は、ポーズ解除前の約1秒を含む約30秒の集計。メモリガバナーは `dmc_ondemand`、CPUガバナーは `ondemand`。1秒ごとの採取点では、メモリは各試行の設定値、CPUは全試行で1.992 GHzだった。
+
+| メモリ下限 | 1回目 | 2回目 | 平均 |
+| --- | ---: | ---: | ---: |
+| 780 MHz | 39.9 fps | 39.9 fps | 39.9 fps |
+| 1056 MHz | 42.5 fps | 41.7 fps | 42.1 fps |
+
+1056 MHzで **2.2 fps（5.5%）** 向上した。各試行の `PerfLog` 出力時のEE使用率は100%、GPU使用率は26%だった。AutoTuneと動的EEクロックをOFFにしたAndroidの49.4 fpsとの差は7.3 fps。Android側はCPUガバナー、CPU実クロック、エミュレータとVulkanドライバーの版、計測窓の開始条件が異なる。
+
+計測後、メモリ下限はアイドル時の324 MHzに戻り、フロントエンドが再表示された。既存のARMSX2設定、ユーザーのステート、Androidのステートの作業用コピーが計測前後で同じSHA-256であることを確認した。通常のARMSX2ランチャーの780 MHz設定は維持した。
