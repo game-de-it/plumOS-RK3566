@@ -7,10 +7,11 @@ if [ "$#" -ne 1 ]; then
 fi
 mkdir "$1"
 output=$(cd "$1" && pwd)
+prototype=$(cd "$(dirname "$0")/.." && pwd)
 image=plumos-rk3566-bubble-tools:ec81d42
 
 docker run --rm -i --platform linux/arm64 \
-    -v "$output:/out" "$image" bash -s <<'BUILD'
+    -v "$output:/out" -v "$prototype/patches:/patches:ro" "$image" bash -s <<'BUILD'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
@@ -37,6 +38,7 @@ apply_rocknix_patch() {
 apply_rocknix_patch 01-fix-gcc14.patch c8a480c2007174d6b59613b83d42b08e969397dce8b6b44e8a3d4d716ad27070
 apply_rocknix_patch 02-fix-postprocess-render.patch db0bda5440bc9e84364335f79b5ac54823bcbfbe251faed7b6a7ba8f75f96987
 apply_rocknix_patch aarch64/000-platform.patch 30a57e10d69ab5df54743bd3b5a9e5ec355af6a25a9b16673ffa380e5ce0e999
+git apply /patches/rk3566-flycast2021-vulkan-clip-depth.patch
 sed -i 's/define CORE_OPTION_NAME "reicast"/define CORE_OPTION_NAME "flycast2021"/' core/libretro/libretro_core_option_defines.h
 grep -q 'define CORE_OPTION_NAME "flycast2021"' core/libretro/libretro_core_option_defines.h
 # Give RetroArch a separate core name for options and save states.

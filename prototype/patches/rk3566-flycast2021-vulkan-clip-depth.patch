@@ -1,0 +1,13 @@
+--- a/core/rend/vulkan/shaders.cpp
++++ b/core/rend/vulkan/shaders.cpp
+@@ -53,7 +53,9 @@
+ 	vtx_uv = in_uv;
+ 	vec4 vpos = uniformBuffer.normal_matrix * in_pos;
+ 	vpos.w = 1.0 / vpos.z;
+-	vpos.z = vpos.w;
++	// Keep clip-space Z away from the far plane. The fragment shader writes
++	// the emulated depth explicitly, so this only affects primitive clipping.
++	vpos.z = 0.5 * vpos.w;
+ 	vpos.xy *= vpos.w; 
+ 	gl_Position = vpos;
+ }
