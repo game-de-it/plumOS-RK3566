@@ -1,0 +1,166 @@
+--- a/pcsx2/ImGui/ImGuiFullscreen.cpp
++++ b/pcsx2/ImGui/ImGuiFullscreen.cpp
+@@ -32,6 +32,7 @@
+ #include <plutovg.h>
+ #include <plutosvg.h>
+ 
++#include <algorithm>
+ #include <array>
+ #include <cmath>
+ #include <condition_variable>
+@@ -667,8 +668,10 @@
+ void ImGuiFullscreen::UpdateFontScale()
+ {
+ 	g_standard_font.second = ImGuiManager::GetFontSizeStandard();
+-	g_medium_font.second = ImGuiFullscreen::LayoutScale(ImGuiFullscreen::LAYOUT_MEDIUM_FONT_SIZE);
+-	g_large_font.second = ImGuiFullscreen::LayoutScale(ImGuiFullscreen::LAYOUT_LARGE_FONT_SIZE);
++	// Improve readability below the 960-pixel layout width without scaling the game OSD.
++	const float compact = std::clamp((0.75f - g_layout_scale) * 4.0f, 0.0f, 1.0f);
++	g_medium_font.second = LayoutScale(LAYOUT_MEDIUM_FONT_SIZE + 6.0f * compact);
++	g_large_font.second = LayoutScale(LAYOUT_LARGE_FONT_SIZE + 8.0f * compact);
+ }
+ 
+ ImRect ImGuiFullscreen::CenterImage(const ImVec2& fit_size, const ImVec2& image_size, bool fill)
+@@ -1158,7 +1161,8 @@
+ 
+ 	if (y_align != 0.0f)
+ 	{
+-		const float real_item_height = LayoutScale(item_height) + (LayoutScale(y_padding) * 2.0f);
++		const float real_item_height = std::max(LayoutScale(item_height), GetLineHeight(g_large_font)) +
++			(LayoutScale(y_padding) * 2.0f);
+ 		const float total_size = (static_cast<float>(num_items) * real_item_height) + (LayoutScale(y_padding) * 2.0f);
+ 		const float window_height = ImGui::GetWindowHeight();
+ 		if (window_height > total_size)
+@@ -1232,7 +1236,8 @@
+ {
+ 	ImGuiWindow* window = ImGui::GetCurrentWindow();
+ 	*pos = window->DC.CursorPos;
+-	*size = ImVec2(ImGui::GetContentRegionAvail().x, LayoutScale(height) + ImGui::GetStyle().FramePadding.y * 2.0f);
++	const float text_height = std::max(LayoutScale(height), GetLineHeight(g_large_font));
++	*size = ImVec2(ImGui::GetContentRegionAvail().x, text_height + ImGui::GetStyle().FramePadding.y * 2.0f);
+ }
+ 
+ void ImGuiFullscreen::DrawMenuButtonFrame(const ImVec2& p_min, const ImVec2& p_max, ImU32 fill_col,
+@@ -1885,13 +1890,14 @@
+ bool ImGuiFullscreen::MenuButtonWithValue(
+ 	const char* title, const char* summary, const char* value, bool enabled, float height, std::pair<ImFont*, float> font, std::pair<ImFont*, float> summary_font)
+ {
+-	const ImVec2 value_size(ImGui::CalcTextSize(value));
++	const float value_width = font.first->CalcTextSizeA(font.second, FLT_MAX, 0.0f, value).x;
++	const float value_column_width = value_width + (value[0] ? LayoutScale(8.0f) : 0.0f);
+ 	float dynamic_height = height;
+ 	float avail_summary_width = 0.0f;
+ 	const float frame_width = ImGui::GetContentRegionAvail().x;
+ 	if (summary && summary[0])
+ 	{
+-		avail_summary_width = frame_width - ImGui::GetStyle().FramePadding.x * 2.0f - value_size.x;
++		avail_summary_width = frame_width - ImGui::GetStyle().FramePadding.x * 2.0f - value_column_width;
+ 		if (avail_summary_width > 0.0f)
+ 		{
+ 			const float wrapped_summary_height =
+@@ -1908,7 +1914,7 @@
+ 		return false;
+ 
+ 	const float midpoint = bb.Min.y + GetLineHeight(font) + LayoutScale(4.0f);
+-	const float text_end = bb.Max.x - value_size.x;
++	const float text_end = bb.Max.x - value_column_width;
+ 	const ImRect title_bb(bb.Min, ImVec2(text_end, midpoint));
+ 	const ImRect summary_bb(ImVec2(bb.Min.x, midpoint), ImVec2(text_end, bb.Max.y));
+ 
+@@ -2033,7 +2039,9 @@
+ 	ImGuiWindow* window = ImGui::GetCurrentWindow();
+ 	const ImGuiStyle& style = ImGui::GetStyle();
+ 
+-	const float total_item_width = style.FramePadding.x * 2.0f + style.FrameBorderSize + style.ItemSpacing.x + LayoutScale(item_width);
++	// NavButton includes spacing in ItemSize, and SameLine adds it again.
++	const float total_item_width = LayoutScale(item_width) + style.FramePadding.x * 2.0f +
++		style.FrameBorderSize + style.ItemSpacing.x * 2.0f;
+ 	const float margin = total_item_width * static_cast<float>(num_items);
+ 	ImGui::SetCursorPosX(window->InnerClipRect.Max.x - margin - style.FramePadding.x);
+ }
+@@ -2570,10 +2578,11 @@
+ 	ImGui::PushStyleColor(ImGuiCol_PopupBg, UIPopupBackgroundColor);
+ 
+ 	const float width = LayoutScale(600.0f);
+-	const float title_height = g_large_font.second + ImGui::GetStyle().FramePadding.y * 2.0f + ImGui::GetStyle().WindowPadding.y * 2.0f;
+-	const float height = std::min(LayoutScale(480.0f), title_height + (LayoutScale(LAYOUT_MENU_BUTTON_HEIGHT_NO_SUMMARY) +
+-																		  LayoutScale(LAYOUT_MENU_BUTTON_Y_PADDING) * 2.0f) *
+-																		  static_cast<float>(s_choice_dialog_options.size()));
++	const ImGuiStyle& style = ImGui::GetStyle();
++	const float title_height = g_large_font.second + (style.FramePadding.y + style.WindowPadding.y) * 2.0f;
++	const float row_height = std::max(LayoutScale(LAYOUT_MENU_BUTTON_HEIGHT_NO_SUMMARY), GetLineHeight(g_large_font)) +
++		style.FramePadding.y * 2.0f;
++	const float height = std::min(LayoutScale(480.0f), title_height + row_height * static_cast<float>(s_choice_dialog_options.size()));
+ 	ImGui::SetNextWindowSize(ImVec2(width, height));
+ 	ImGui::SetNextWindowPos((ImGui::GetIO().DisplaySize - LayoutScale(0.0f, LAYOUT_FOOTER_HEIGHT)) * 0.5f,
+ 		ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+--- a/pcsx2/ImGui/FullscreenUI.cpp
++++ b/pcsx2/ImGui/FullscreenUI.cpp
+@@ -1708,7 +1708,8 @@
+ 		}
+ 	}
+ 
+-	const ImVec2 window_size(LayoutScale(500.0f, LAYOUT_SCREEN_HEIGHT));
++	const float menu_width = ImGuiFullscreen::g_layout_scale < 0.75f ? 600.0f : 500.0f;
++	const ImVec2 window_size(LayoutScale(menu_width, LAYOUT_SCREEN_HEIGHT));
+ 	const ImVec2 window_pos(0.0f, display_size.y - LayoutScale(LAYOUT_FOOTER_HEIGHT) - window_size.y);
+ 
+ 	if (BeginFullscreenWindow(window_pos, window_size, "pause_menu", ImVec4(0.0f, 0.0f, 0.0f, 0.0f), 0.0f,
+--- a/pcsx2/ImGui/FullscreenUI_Settings.cpp
++++ b/pcsx2/ImGui/FullscreenUI_Settings.cpp
+@@ -1820,8 +1820,10 @@
+ void FullscreenUI::DrawSettingsWindow()
+ {
+ 	ImGuiIO& io = ImGui::GetIO();
++	const float heading_height = ImGuiFullscreen::LayoutUnscale(
++		std::max(LayoutScale(LAYOUT_MENU_BUTTON_HEIGHT_NO_SUMMARY), GetLineHeight(g_large_font)));
+ 	const ImVec2 heading_size =
+-		ImVec2(io.DisplaySize.x, LayoutScale(LAYOUT_MENU_BUTTON_HEIGHT_NO_SUMMARY) +
++		ImVec2(io.DisplaySize.x, LayoutScale(heading_height) +
+ 									 (LayoutScale(LAYOUT_MENU_BUTTON_Y_PADDING) * 2.0f) + LayoutScale(2.0f));
+ 
+ 	const bool using_custom_bg = !VMManager::HasValidVM() && s_custom_background_enabled && s_custom_background_texture;
+@@ -1930,7 +1932,10 @@
+ 			}
+ 		}
+ 
+-		BeginNavBar();
++		// Leave room for the page title alongside the full row of categories.
++		const bool compact = ImGuiFullscreen::g_layout_scale < 0.75f;
++		const std::pair<ImFont*, float> icon_font{g_large_font.first, LayoutScale(LAYOUT_LARGE_FONT_SIZE)};
++		BeginNavBar(compact ? 9.0f : LAYOUT_MENU_BUTTON_X_PADDING);
+ 
+ 		if (!ImGui::IsPopupOpen(0u, ImGuiPopupFlags_AnyPopup))
+ 		{
+@@ -1951,7 +1956,7 @@
+ 			}
+ 		}
+ 
+-		if (NavButton(ICON_PF_BACKWARD, true, true))
++		if (NavButton(ICON_PF_BACKWARD, true, true, -1.0f, heading_height, icon_font))
+ 		{
+ 			if (VMManager::HasValidVM())
+ 				ReturnToPreviousWindow();
+@@ -1962,18 +1967,18 @@
+ 		if (s_game_settings_entry)
+ 		{
+ 			NavTitle(SmallString::from_format(
+-				"{} ({})", Host::TranslateToCString(TR_CONTEXT, titles[static_cast<u32>(pages[index])]), s_game_settings_entry->GetTitle(s_prefer_english_titles)));
++				"{} ({})", Host::TranslateToCString(TR_CONTEXT, titles[static_cast<u32>(pages[index])]), s_game_settings_entry->GetTitle(s_prefer_english_titles)), heading_height);
+ 		}
+ 		else
+ 		{
+-			NavTitle(Host::TranslateToCString(TR_CONTEXT, titles[static_cast<u32>(pages[index])]));
++			NavTitle(Host::TranslateToCString(TR_CONTEXT, titles[static_cast<u32>(pages[index])]), heading_height);
+ 		}
+ 
+-		RightAlignNavButtons(count, ITEM_WIDTH, LAYOUT_MENU_BUTTON_HEIGHT_NO_SUMMARY);
++		RightAlignNavButtons(count, ITEM_WIDTH, heading_height);
+ 
+ 		for (u32 i = 0; i < count; i++)
+ 		{
+-			if (NavButton(icons[i], i == index, true, ITEM_WIDTH, LAYOUT_MENU_BUTTON_HEIGHT_NO_SUMMARY))
++			if (NavButton(icons[i], i == index, true, ITEM_WIDTH, heading_height, icon_font))
+ 			{
+ 				s_settings_page = pages[i];
+ 				QueueResetFocus(FocusResetType::WindowChanged);
