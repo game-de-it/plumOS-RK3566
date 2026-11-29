@@ -81,8 +81,8 @@ if [ -f /build/flycast2021_libretro.so ]; then
     install -m644 /build/Flycast2021-LICENSE "$frontend/licenses/"
 fi
 if [ -d /build/armsx2 ]; then
-    mkdir -p "$frontend/emulator/standalone/armsx2"
-    cp -a /build/armsx2/. "$frontend/emulator/standalone/armsx2/"
+    rm -rf "$frontend/emulator/standalone/armsx2"
+    cp -a /build/armsx2 "$frontend/emulator/standalone/armsx2"
 fi
 install -m755 /prototype/system/usr/lib/plumos-353m/{mount-frontend,start-frontend} "$payload/"
 bash /prototype/emulators/stage-malisx2-kms.sh "$frontend"

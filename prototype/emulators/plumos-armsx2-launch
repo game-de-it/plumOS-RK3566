@@ -55,7 +55,7 @@ fi
 # replacing the rest of the emulator's system libraries.
 ln -sfn "$root/emulator/lib/libgbm.so.1" "$work/libgbm.so.1"
 export XDG_CONFIG_HOME="$state"
-export LD_LIBRARY_PATH="$vulkan:$work:/usr/lib/aarch64-linux-gnu"
+export LD_LIBRARY_PATH="$vulkan:$work:$runtime/lib:/usr/lib/aarch64-linux-gnu"
 export VK_DRIVER_FILES="$vulkan/malisx2_icd.json"
 export VK_ICD_FILENAMES="$VK_DRIVER_FILES"
 unset VK_ADD_DRIVER_FILES LD_PRELOAD WAYLAND_DISPLAY WAYLAND_SOCKET DISPLAY
