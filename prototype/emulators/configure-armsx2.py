@@ -40,6 +40,9 @@ helper.chmod(0o755)
 defaults = root / "factory-defaults/standalone/armsx2/PCSX2.ini"
 defaults.parent.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(source / "armsx2-defaults.ini", defaults)
+system_logo = root / "themes/default/logos/systems/ps2.png"
+system_logo.parent.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(source / "ps2.png", system_logo)
 
 profile = "standalone:armsx2"
 aliases = [{"name": "ps2", "source": "plumos", "priority": 10}]
@@ -90,7 +93,8 @@ checksums = component / "checksums.sha256"
 entries = dict(line.split("  ", 1)[::-1] for line in checksums.read_text().splitlines())
 runtime_prefix = runtime.relative_to(root).as_posix() + "/"
 entries = {path: digest for path, digest in entries.items() if not path.startswith(runtime_prefix)}
-for path in (launcher, helper, defaults, component / "manifest.json", *sorted(runtime.rglob("*"))):
+for path in (launcher, helper, defaults, system_logo, component / "manifest.json",
+             *sorted(runtime.rglob("*"))):
     if path.is_file():
         entries[path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
 checksums.write_text("".join(f"{digest}  {path}\n" for path, digest in entries.items()))
