@@ -7,7 +7,8 @@ vulkan=$root/emulator/standalone/ppsspp/vulkan
 state=$root/state/standalone/armsx2
 data=$state/ARMSX2
 bios=${PLUMOS_BIOS_ROOT:?}/ps2
-work=${PLUMOS_RUNTIME_ROOT:-/run/plumos}/standalone/armsx2
+RUNTIME_ROOT=${PLUMOS_RUNTIME_ROOT:-/run/plumos}
+work=$RUNTIME_ROOT/standalone/armsx2
 log=$root/logs/armsx2-standalone.log
 
 [ -c /dev/dri/card0 ] && [ -c /dev/mali0 ] &&
@@ -67,4 +68,23 @@ export SDL_GAMECONTROLLERCONFIG='190000004b4800000111000000010000,retrogame_joyp
 if [ -x "$root/bin/plumos-volume-control" ]; then
     "$root/bin/plumos-volume-control" apply >"$log" 2>&1 || true
 fi
-exec "$runtime/armsx2-sdl" "$1" >>"$log" 2>&1
+
+. "$root/share/runtime/dmc-floor.sh"
+armsx2_pid=
+stop_armsx2() {
+    trap '' HUP INT TERM
+    if [ -n "$armsx2_pid" ]; then
+        kill -TERM "$armsx2_pid" 2>/dev/null || :
+        wait "$armsx2_pid" || :
+    fi
+    exit "$1"
+}
+trap 'plumos_dmc_restore || printf "ARMSX2: could not restore memory clock floor\n" >>"$log"' EXIT
+trap 'stop_armsx2 129' HUP
+trap 'stop_armsx2 130' INT
+trap 'stop_armsx2 143' TERM
+plumos_dmc_apply 780000000 >>"$log" 2>&1 ||
+    printf 'ARMSX2: could not set memory clock floor\n' >>"$log"
+"$runtime/armsx2-sdl" "$1" >>"$log" 2>&1 8>&- &
+armsx2_pid=$!
+wait "$armsx2_pid"

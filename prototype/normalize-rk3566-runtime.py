@@ -202,11 +202,19 @@ if flycast2021_malisx2:
 
 if flycast2021:
     launcher = root / "bin/plumos-retroarch-launch"
-    if "restore_flycast_dmc() {" not in launcher.read_text():
+    text = launcher.read_text()
+    if "restore_flycast_dmc() {" not in text and "plumos_dmc_apply 780000000" not in text:
         with (prototype / "patches/rk3566-flycast2021-dmc.patch").open() as patch:
             subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
                            stdin=patch, check=True)
         changed.add("bin/plumos-retroarch-launch")
+
+dmc_floor = "share/runtime/dmc-floor.sh"
+if flycast2021 or (root / "emulator/standalone/armsx2/armsx2-sdl").is_file():
+    path = root / dmc_floor
+    path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(prototype / "emulators/dmc-floor.sh", path)
+    changed.add(dmc_floor)
 
 if flycast_vulkan and (root / malisx2_legacy_kms).is_file():
     launcher = root / "bin/plumos-retroarch-launch"
@@ -351,8 +359,11 @@ for path in root.glob("components/*/checksums.sha256"):
             new_files += (flycast2021_malisx2_core, flycast2021_malisx2_info)
     elif path.parent.name == "retroarch" and flycast_vulkan:
         new_files = (vulkan_frontend,)
-    elif path.parent.name == "standalone" and (root / malisx2_legacy_kms).is_file():
-        new_files = (malisx2_legacy_kms,)
+    elif path.parent.name == "standalone":
+        if (root / malisx2_legacy_kms).is_file():
+            new_files += (malisx2_legacy_kms,)
+        if dmc_floor in changed:
+            new_files += (dmc_floor,)
     recorded = {line.split("  ", 1)[1] for line in entries}
     for relative in new_files:
         if relative not in recorded:
