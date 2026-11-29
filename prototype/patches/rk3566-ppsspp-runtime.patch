@@ -1,0 +1,37 @@
+--- a/bin/plumos-standalone-launch
++++ b/bin/plumos-standalone-launch
+@@ -139,6 +139,24 @@
+         "$BB" mv "$active_system/ppsspp.ini.next" \
+             "$active_system/ppsspp.ini"
+     fi
++    if [ "$ppsspp_menu" -eq 1 ]; then
++        ppsspp_ini="$active_system/ppsspp.ini"
++        browse_dir=$("$BB" sed -n 's/^CurrentDirectory[[:blank:]]*=[[:blank:]]*//p' "$ppsspp_ini")
++        if [ "$browse_dir" = /storage/Roms/PSP ] || [ ! -d "$browse_dir" ]; then
++            for alias in PSP PPSSPP psp; do
++                psp_rom_dir="$PLUMOS_ROM_ROOT/$alias"
++                [ -d "$psp_rom_dir" ] || continue
++                [ "$browse_dir" != "$psp_rom_dir" ] || break
++                PLUMOS_PPSSPP_BROWSE_DIR="$psp_rom_dir" "$BB" awk '
++                    /^CurrentDirectory[[:blank:]]*=/ { next }
++                    { print }
++                    /^\[General\]$/ { print "CurrentDirectory = " ENVIRON["PLUMOS_PPSSPP_BROWSE_DIR"] }
++                ' "$ppsspp_ini" > "$ppsspp_ini.next"
++                "$BB" mv "$ppsspp_ini.next" "$ppsspp_ini"
++                break
++            done
++        fi
++    fi
+     if ! "$BB" pidof PPSSPPSDL >/dev/null 2>&1; then
+         "$BB" rm -f /dev/shm/PPSSPP_ID /run/shm/PPSSPP_ID \
+             >/dev/null 2>&1 || true
+@@ -189,6 +207,9 @@
+         export VK_DRIVER_FILES="$vulkan/malisx2_icd.json"
+         export VK_ICD_FILENAMES="$VK_DRIVER_FILES"
+         unset VK_ADD_DRIVER_FILES LD_PRELOAD SDL_VIDEO_EGL_DRIVER SDL_VIDEO_GL_DRIVER
++        if [ "$("$BB" uname -r)" = 4.19.172 ]; then
++            export LD_PRELOAD="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"
++        fi
+         export SDL_VIDEODRIVER=kmsdrm
+         export SDL_AUDIODRIVER=alsa
+         export AUDIODEV="$alsa_device"

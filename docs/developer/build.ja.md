@@ -60,6 +60,8 @@ rawイメージとして配布するときは、検証済みの `.img.gz` と対
 
 RGB10 Max 3のWi-Fi試験版などを基にする場合は、`prototype/build-rk3566-release-system.sh BASE_SYSTEM "$BUBBLE_GIT" "$RELEASE_VERSION" NEW_OUTPUT_DIRECTORY` でFEを再ビルドし、検証済みのドライバーとエミュレータを含むSYSTEMを再梱包します。診断名を変更したRetroArchを組み込む場合は、ビルド済みバイナリを第5引数に渡します。共通SDイメージの生成には、上記と同じJELOS入力、起動素材、共通U-Boot FITを渡します。
 
+v0.2.1以前のSYSTEMを基にv0.2.2を作る場合は、現行ソースでビルドした `PPSSPPSDL` のパスを `PLUMOS_PPSSPP_BUILD` に指定します。フルビルドではPPSSPPの修正もソースから適用されます。
+
 全エミュレータのビルドで `PLUMOS_ENABLE_FLYCAST_MALISX2=1` を指定すると、FlycastのVulkan経路を比較用に収録できます。SYSTEMを再梱包するときは、`prototype/emulators/prepare-bubble-source.sh` で準備したソースを使い、`bash prototype/emulators/build-flycast-malisx2.sh PREPARED_BUBBLE_SOURCE NEW_OUTPUT_DIRECTORY` で2つのバイナリを生成します。その出力先を `PLUMOS_FLYCAST_MALISX2_BUILD` に指定してください。実機ではDreamcastのゲームのコア選択から `RA: flycast_malisx2` を選びます。
 
 v0.2.0試験イメージは `prototype/verify-rk3566-update.sh IMG BUILD_RUNTIME_UPDATE_PY SIGNING_KEY` で確認できます。Docker内でイメージの標準System Updateメニューを操作し、内蔵公開鍵で署名を照合します。次回起動相当の適用、未確定時の復旧、正常確定も同じ更新プログラムで試験します。
