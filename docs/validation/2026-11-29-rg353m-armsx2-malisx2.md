@@ -46,3 +46,9 @@ Android 11の純正環境で、ARMSX2 `2.9.5-nightly.20261120.1d1c26d8a2` を実
 前回の `PerfLog` 出力の約0.7秒後にポーズし、Androidのステートを読み込んでから約30秒の実行を計測した。先頭にポーズ直前の約0.7秒を含む集計で、Androidは **49.8 fps**、EE 97%、GS 64%、VU 68%。目標の59.94 Hzに対して約83%。ほかの区間では40.1〜59.9 fpsを記録した。plumOS側の崩落場面は平均40.2 fpsで、エミュレータの版・設定・ドライバー・クロックが異なる。[Android版の計測実装](https://github.com/ARMSX2/ARMSX2/blob/1d1c26d8a2/pcsx2/PerformanceMetrics.cpp#L449-L471)
 
 Androidの共通設定はAutoTuneがON、`DynamicEECycleRate` がOFF。このタイトルの上書きには `DynamicEECycleRate = true` が保存されていた。実行ログでは、設定上の `EECycleRate = 0` に対し、負荷に応じて実効値が `0`、`-1`、`-2` と切り替わった。49.8 fpsの集計区間では `0` と `-1` の切り替えを確認した。描画は内部解像度1×のVulkan、純正Mali-G52ドライバー、MTVUはON。CPUは `performance` で1.8 GHz、メモリは `performance` で1056 MHzだった。[ARMSX2の自動調整の説明](https://github.com/ARMSX2/ARMSX2/releases)
+
+### AndroidでAutoTuneと動的EEクロックをOFFにした比較
+
+共通のAutoTuneと `SLPM-62401` の動的EEクロックを一時的にOFFにした。Android版は起動時にSharedPreferencesから実行用INIを再生成するため、退避した内部設定を使って両方の値をそろえた。実行用INIで両方がOFF、EEサイクルレートとスキップがともに0であることを確認した。実行ログにも動的EEが無効と出力され、計測中の実効EEレート切り替えは0件だった。[Android版の設定の読み込み](https://github.com/ARMSX2/ARMSX2/blob/1d1c26d8a2/platforms/android/app/src/main/java/com/armsx2/config/ConfigStore.kt#L59-L69)
+
+前回と同じAndroidのステートを2回読み込み、各回の冒頭約30秒を計測した。`PerfLog` の集計には読み込み前の実行を各約0.8秒、約1.2秒含む。結果は **49.5、49.3 fps、平均49.4 fps**。前回の両方ONの結果は49.8 fps、plumOSは平均40.2 fpsで、両方OFFでも9.2 fps（約23%）の差が残った。AndroidのCPUは1.8 GHz、メモリは1056 MHzだった。試験後に内部設定と外部の設定ファイルを元のバイト列へ戻し、ステートのSHA-256が一致することを確認した。
