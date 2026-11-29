@@ -72,6 +72,16 @@ if flycast2021:
     require("info/flycast2021_libretro.info")
     require("licenses/Flycast2021-LICENSE")
 
+flycast2021_malisx2 = routes.get(("dreamcast", "retroarch:flycast2021_malisx2"))
+if bool(flycast2021_malisx2) != bool(flycast2021 and flycast_vulkan):
+    raise SystemExit("Flycast 2021 MaliSX2 requires the Flycast 2021 core and Vulkan runtime")
+if flycast2021_malisx2:
+    if flycast2021_malisx2["renderer"] != "malisx2-vulkan-kmsdrm":
+        raise SystemExit("Flycast 2021 MaliSX2 requires the Vulkan renderer")
+    require("info/flycast2021_malisx2_libretro.info")
+    if require(flycast2021_malisx2["binary"]).read_bytes() != require(flycast2021["binary"]).read_bytes():
+        raise SystemExit("Both Flycast 2021 routes must use the same core build")
+
 apps = json.loads((frontend / "apps.json").read_text())["apps"]
 internal_tools = {
     "internal:scraping": ("bin/plumos-thumbnail-scraper", "bin/curl", "scraper/lib/plumos-curl"),
