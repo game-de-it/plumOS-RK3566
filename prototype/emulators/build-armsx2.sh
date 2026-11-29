@@ -4,8 +4,10 @@ set -euo pipefail
 destination=${1:?Output directory is required}
 mkdir "$destination"
 destination=$(cd "$destination" && pwd)
+recipe=$(cd "$(dirname "$0")" && pwd)
 
 docker run --rm -i --platform linux/arm64 -v "$destination:/out" \
+    -v "$recipe/armsx2-handheld-font.patch:/handheld-font.patch:ro" \
     debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e bash -s <<'BUILD'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -21,7 +23,7 @@ jobs=5
 
 apt-get update -qq
 apt-get install -y --no-install-recommends clang-19 llvm-19 lld-19 build-essential \
-    cmake ninja-build pkg-config ca-certificates curl libasound2-dev libcurl4-openssl-dev \
+    cmake ninja-build pkg-config patch ca-certificates curl libasound2-dev libcurl4-openssl-dev \
     libdbus-1-dev libdrm-dev libegl-dev libevdev-dev libgbm-dev libudev-dev libfontconfig-dev \
     libjpeg-dev libpcap-dev libssl-dev libwebp-dev liblz4-dev zlib1g-dev libshaderc-dev \
     spirv-tools glslang-dev libfmt-dev
@@ -35,6 +37,7 @@ fetch() {
     tar --strip-components=1 -xf "$name.tar.gz" -C "$name"
 }
 fetch source "$archive" 970287e015ccc7684506d42e38297ffcdfca010d23d27797e399bca71f63aac3
+patch -d source -p1 < /handheld-font.patch
 printf '%s  %s\n' "$profile_sha256" "source/$profile" | sha256sum --check
 llvm-profdata-19 show "source/$profile"
 
