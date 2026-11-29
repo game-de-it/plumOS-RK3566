@@ -88,6 +88,8 @@ set_record(component / "manifest.json", "emulators", "id", {
 
 checksums = component / "checksums.sha256"
 entries = dict(line.split("  ", 1)[::-1] for line in checksums.read_text().splitlines())
+runtime_prefix = runtime.relative_to(root).as_posix() + "/"
+entries = {path: digest for path, digest in entries.items() if not path.startswith(runtime_prefix)}
 for path in (launcher, helper, defaults, component / "manifest.json", *sorted(runtime.rglob("*"))):
     if path.is_file():
         entries[path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
