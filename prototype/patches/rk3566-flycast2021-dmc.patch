@@ -1,0 +1,69 @@
+--- a/bin/plumos-retroarch-launch
++++ b/bin/plumos-retroarch-launch
+@@ -375,7 +375,51 @@
+     printf 'audio_device = "%s"\n' "$managed_audio_device" >>"$append_config"
+ retroarch_pid=
+ session_config=
++dmc=/sys/class/devfreq/dmc
++dmc_min_freq=$dmc/min_freq
++dmc_snapshot=
++restore_flycast_dmc() {
++    [ -n "$dmc_snapshot" ] && [ -s "$dmc_snapshot" ] || return 0
++    read -r previous applied <"$dmc_snapshot" || return 1
++    read -r current <"$dmc_min_freq" || return 1
++    if [ "$current" = "$applied" ]; then
++        printf '%s\n' "$previous" >"$dmc_min_freq" || return 1
++    fi
++    $BB rm -f "$dmc_snapshot"
++}
++apply_flycast_dmc() {
++    [ -w "$dmc_min_freq" ] && command -v flock >/dev/null 2>&1 || return 0
++    exec 8>>"$RUNTIME_ROOT/retroarch/flycast-dmc.lock"
++    flock -n 8 || return 0
++    dmc_snapshot=$RUNTIME_ROOT/retroarch/flycast-dmc-min-freq
++    # Recover the floor if the previous launcher could not run its cleanup.
++    restore_flycast_dmc || return 1
++    read -r minimum <"$dmc_min_freq" &&
++        read -r maximum <"$dmc/max_freq" || return 0
++    case "$minimum:$maximum" in
++        :*|*:|*[!0-9:]*) return 0 ;;
++    esac
++
++    # The DFI governor can leave memory at 324 MHz during SH-4 emulation.
++    # Keep its bandwidth scaling and the board's own upper limit.
++    floor=$("$BB" awk -v cap="$maximum" '
++        {
++            for (i = 1; i <= NF; i++)
++                if ($i > floor && $i <= 780000000 && (!cap || $i <= cap))
++                    floor = $i
++        }
++        END { if (floor) print floor }
++    ' "$dmc/available_frequencies") || return 0
++    [ -n "$floor" ] && [ "$floor" -gt "$minimum" ] || return 0
++    printf '%s %s\n' "$minimum" "$floor" >"$dmc_snapshot.next" &&
++        $BB mv "$dmc_snapshot.next" "$dmc_snapshot" || return 1
++    if ! printf '%s\n' "$floor" >"$dmc_min_freq"; then
++        $BB rm -f "$dmc_snapshot"
++        return 1
++    fi
++}
+ cleanup() {
++    restore_flycast_dmc || echo 'RetroArch: could not restore Flycast memory clock floor' >&2
+     [ -z "${flycast2021_config:-}" ] || $BB rm -f "$flycast2021_config"
+     [ -z "$append_config" ] || $BB rm -f "$append_config"
+     [ -z "$session_config" ] || $BB rm -f "$session_config"
+@@ -429,8 +473,13 @@
+ [ -z "$shader_preset" ] || set -- "$@" --set-shader "$shader_preset"
+ set -- "$@" -L "$core"
+ [ "$no_content" -eq 1 ] || set -- "$@" "$rom"
++case "$core_id" in
++    flycast2021|flycast2021_malisx2)
++        apply_flycast_dmc || echo 'RetroArch: could not set Flycast memory clock floor' >&2
++        ;;
++esac
+ LD_PRELOAD="$drm_preload" \
+-    "$@" >>"$PLUMOS_ROOT/logs/retroarch-${system}-${core_id}.log" 2>&1 &
++    "$@" >>"$PLUMOS_ROOT/logs/retroarch-${system}-${core_id}.log" 2>&1 8>&- &
+ retroarch_pid=$!
+ if [ "$core_id" = mrboom ]; then
+     PLUMOS_ROOT="$PLUMOS_ROOT" PLUMOS_RUNTIME_ROOT="$RUNTIME_ROOT" \

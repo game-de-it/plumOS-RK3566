@@ -195,6 +195,14 @@ if flycast2021_malisx2:
     )
     changed.update((flycast2021_malisx2_core, flycast2021_malisx2_info))
 
+if flycast2021:
+    launcher = root / "bin/plumos-retroarch-launch"
+    if "restore_flycast_dmc() {" not in launcher.read_text():
+        with (prototype / "patches/rk3566-flycast2021-dmc.patch").open() as patch:
+            subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
+                           stdin=patch, check=True)
+        changed.add("bin/plumos-retroarch-launch")
+
 if flycast_vulkan and (root / malisx2_legacy_kms).is_file():
     launcher = root / "bin/plumos-retroarch-launch"
     original = launcher.read_text()
