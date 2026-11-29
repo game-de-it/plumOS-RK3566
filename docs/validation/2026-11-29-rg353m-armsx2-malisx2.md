@@ -67,3 +67,26 @@ RG353MをplumOSで起動し、Androidで採取した上記のステートを、�
 1056 MHzで **2.2 fps（5.5%）** 向上した。各試行の `PerfLog` 出力時のEE使用率は100%、GPU使用率は26%だった。AutoTuneと動的EEクロックをOFFにしたAndroidの49.4 fpsとの差は7.3 fps。Android側はCPUガバナー、CPU実クロック、エミュレータとVulkanドライバーの版、計測窓の開始条件が異なる。
 
 計測後、メモリ下限はアイドル時の324 MHzに戻り、フロントエンドが再表示された。既存のARMSX2設定、ユーザーのステート、Androidのステートの作業用コピーが計測前後で同じSHA-256であることを確認した。通常のARMSX2ランチャーの780 MHz設定は維持した。
+
+## 1056 MHzの共通ランチャーとAndroidとの差の切り分け
+
+ARMSX2の共通ランチャーを1056 MHzに変更した。機種や現在の上限が1056 MHzに対応しない場合は、共有処理がその範囲内で最も高い対応周波数を選ぶ。RG353MへADBで適用し、通常のスタンドアロン起動経路で起動中は1056 MHz、ゲーム内メニューから終了すると元の324 MHzに復元され、復元記録も消えることを確認した。CPUガバナーは起動前・起動中・終了後とも `ondemand`。Dockerで再梱包処理を通し、200件のFE起動経路とランチャーのチェックサムを照合した。共有処理のモックでは上限、同時起動、復元記録からの復旧も確認した。
+
+Androidの同じステートを使い、メモリを1056 MHz、CPUを `ondemand` として最初の約30秒を再計測した。CPUクロックは1秒ごとの観測点で1.992 GHzだった。Androidの前回計測時には、CPUは1.8 GHz、GPUは800 MHzだった。
+
+| plumOSの試験条件 | FPS |
+| --- | ---: |
+| 通常のMaliSX2 VulkanとSDL ALSA（GPUは主に600 MHz） | 42.0、41.6 |
+| GPUを800 MHzに固定 | 42.1、42.3 |
+| 音声出力をNullに変更 | 42.1 |
+| 描画をNullに変更 | 44.9 |
+| EE・VU・GSを別々のCPUコアに固定 | 41.4、41.6 |
+| VUのAOTコンパイルとプログラムキャッシュを無効化 | 42.9、42.3 |
+
+GPUを800 MHzに固定するとGPU使用率は26〜28%から19〜20%に下がり、FPSの差は0.4にとどまった。音声出力の変更も測定のばらつきに収まった。Null描画では約3 fps上がり、EEスレッドの使用率は100%だった。この試行は画面描画全体を省くため、Vulkanのどの処理が寄与したかは区別できない。Null描画の試行だけは計測後の終了時にシグナル11で終了した。
+
+Linux側でスレッドをコアごとに固定してもFPSは上がらなかった。Androidの実行ログでは4コアすべてを許可する `Performance Cores` モードが使われていた。Linux側でVUのAOTコンパイルとキャッシュを切ると平均0.8 fpsの差にとどまり、VU使用率は61〜63%から76〜79%に上がった。いずれも計測用プロファイルで試した。
+
+Androidは純正MaliのAndroid Surfaceで `MAILBOX`、plumOSはMaliSX2のVulkan Direct Displayで `FIFO` を使用した。描画経路の差は確認できたが、表示モードだけの影響は未計測。Android版の夜間ビルドはNDK 29でプロファイル誘導最適化（PGO）を適用し、Linux SDL配布版はClang 17でリンク時最適化（LTO）を使用する。両版のソース差分にはARM64のEE/VU再コンパイラとVulkanバックエンドの変更もある。Androidと同じリビジョンのLinux SDL配布物は取得時に404となり、版とビルド条件は揃えて比較できなかった。 [Vulkanの表示方式](https://docs.vulkan.org/refpages/latest/refpages/source/VkPresentModeKHR.html) [Android版のビルド](https://github.com/ARMSX2/ARMSX2/blob/1d1c26d8a2a7db715c674a2831176b13a256f868/.github/workflows/nightly.yml#L278-L318) [Linux SDL版のビルド](https://github.com/ARMSX2/ARMSX2/blob/c727c2d13c973a8144cf5abfb553b060d0c90d01/.github/workflows/linux_build_sdl.yml#L105-L125) [ARM64のEE/VU同期の変更例](https://github.com/ARMSX2/ARMSX2/commit/422500e619e8261703b4abd46ae1f0ab93f62673)
+
+試験後にGPU下限は200 MHz、メモリ下限は324 MHzへ戻り、フロントエンドが起動した。両方の計測で見比べたステートと既存のINIは、前後のSHA-256が一致した。
