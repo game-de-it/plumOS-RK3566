@@ -78,6 +78,8 @@ if flycast_vulkan:
     require("info/flycast_malisx2_libretro.info")
 
 flycast2021 = routes.get(("dreamcast", "retroarch:flycast2021"))
+if armsx2 or flycast2021:
+    require("share/runtime/dmc-floor.sh")
 if flycast2021:
     if flycast2021["renderer"] != "hardware-gles":
         raise SystemExit("Flycast 2021 requires the KMS GLES renderer")
