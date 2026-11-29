@@ -64,3 +64,25 @@ index 67cc21e..126599a 100644
  	Native_UpdateScreenScale(w * g_DesktopDPI, h * g_DesktopDPI, UIScaleFactorToMultiplier(g_Config.iUIScaleFactor));
  
  	bool mainThreadIsRender = g_Config.iGPUBackend == (int)GPUBackend::OPENGL;
+diff --git a/Common/System/Display.cpp b/Common/System/Display.cpp
+--- a/Common/System/Display.cpp
++++ b/Common/System/Display.cpp
+@@ -33,7 +33,7 @@
+ 		T origX = rect.x;
+ 		T origY = rect.y;
+ 		T rth = curRTWidth;
+-		rect.x = clamp_value(rth - rect.h - origY, T{}, curRTHeight);
++		rect.x = clamp_value(rth - rect.h - origY, T{}, curRTWidth);
+ 		rect.y = origX;
+ 		T temp = rect.w;
+ 		rect.w = rect.h;
+@@ -45,7 +45,8 @@
+ 		T origY = rect.y;
+ 		T rtw = curRTHeight;
+ 		rect.x = origY;
+-		rect.y = clamp_value(rtw - rect.w - origX, T{}, curRTWidth);
++		// Keep the clipping rectangle within the physical target height.
++		rect.y = clamp_value(rtw - rect.w - origX, T{}, curRTHeight);
+ 		T temp = rect.w;
+ 		rect.w = rect.h;
+ 		rect.h = temp;

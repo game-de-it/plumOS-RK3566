@@ -1,0 +1,276 @@
+--- a/src/frontend/plumos_library_scan.c
++++ b/src/frontend/plumos_library_scan.c
+@@ -126,11 +126,24 @@
+   return 1;
+ }
+ 
++struct artwork_entry {
++  char *name;
++  size_t order;
++};
++
++struct artwork_index {
++  char *path;
++  struct artwork_entry *entries;
++  size_t count;
++  struct artwork_index *next;
++};
++
+ struct scan_ctx {
+   const char *sdcard_root;
+   const char *plumos_root;
+   const char *system_filter;
+   int resolve_thumbnails;
++  struct artwork_index *artwork_index;
+   struct system_def *systems;
+   size_t system_count;
+   struct rom_vector roms;
+@@ -696,37 +709,159 @@
+   return 0;
+ }
+ 
+-static int find_thumbnail_in_dir(const char *art_dir, const char *relative_stem,
+-                                 const char *flat_stem, char *out, size_t out_size) {
+-  static const char *image_exts[] = {"png", "jpg", "jpeg", "webp"};
+-  size_t e;
+-
+-  for (e = 0; e < sizeof(image_exts) / sizeof(image_exts[0]); e++) {
+-    char stem_path[PATH_MAX];
++static const char *const thumbnail_extensions[] = {"png", "jpg", "jpeg", "webp"};
++
++static int compare_artwork_entries(const void *a, const void *b) {
++  const struct artwork_entry *first = a;
++  const struct artwork_entry *second = b;
++  int name_order = strcasecmp(first->name, second->name);
++  return name_order ? name_order : (first->order > second->order) - (first->order < second->order);
++}
++
++static void free_artwork_index(struct artwork_index *index) {
++  while (index) {
++    struct artwork_index *next = index->next;
++    for (size_t i = 0; i < index->count; i++) {
++      free(index->entries[i].name);
++    }
++    free(index->entries);
++    free(index->path);
++    free(index);
++    index = next;
++  }
++}
++
++static struct artwork_index *get_artwork_index(struct scan_ctx *ctx, const char *path) {
++  struct artwork_index *index;
++  struct dirent *entry;
++  size_t capacity = 0;
++  DIR *dir;
++
++  for (index = ctx->artwork_index; index; index = index->next) {
++    if (strcmp(index->path, path) == 0) {
++      return index;
++    }
++  }
++
++  index = calloc(1, sizeof(*index));
++  if (!index) {
++    return NULL;
++  }
++  index->path = strdup(path);
++  if (!index->path) {
++    free_artwork_index(index);
++    return NULL;
++  }
++
++  dir = opendir(path);
++  if (dir) {
++    while ((entry = readdir(dir)) != NULL) {
++      const char *extension = file_extension(entry->d_name);
++      size_t e;
++      char *name;
++      for (e = 0; e < sizeof(thumbnail_extensions) / sizeof(thumbnail_extensions[0]); e++) {
++        if (strcasecmp(extension, thumbnail_extensions[e]) == 0) {
++          break;
++        }
++      }
++      if (e == sizeof(thumbnail_extensions) / sizeof(thumbnail_extensions[0]) ||
++          ignored_sidecar_name(entry->d_name)) {
++        continue;
++      }
++      if (index->count == capacity) {
++        size_t next_capacity = capacity ? capacity * 2 : 32;
++        void *entries = realloc(index->entries, next_capacity * sizeof(*index->entries));
++        if (!entries) {
++          closedir(dir);
++          free_artwork_index(index);
++          return NULL;
++        }
++        index->entries = entries;
++        capacity = next_capacity;
++      }
++      name = strdup(entry->d_name);
++      if (!name) {
++        closedir(dir);
++        free_artwork_index(index);
++        return NULL;
++      }
++      index->entries[index->count].name = name;
++      index->entries[index->count].order = index->count;
++      index->count++;
++    }
++    closedir(dir);
++    if (index->count > 1) {
++      qsort(index->entries, index->count, sizeof(*index->entries), compare_artwork_entries);
++    }
++  }
++
++  index->next = ctx->artwork_index;
++  ctx->artwork_index = index;
++  return index;
++}
++
++static int find_artwork_file(struct scan_ctx *ctx, const char *candidate,
++                             char *out, size_t out_size) {
++  char parent[PATH_MAX];
++  const char *base;
++  const struct artwork_index *index;
++  size_t low = 0;
++  size_t high;
++
++  if (is_regular_file(candidate)) {
++    return copy_string(out, out_size, candidate);
++  }
++  if (!path_parent(parent, sizeof(parent), candidate)) {
++    return 0;
++  }
++  index = get_artwork_index(ctx, parent);
++  if (!index) {
++    return find_case_insensitive_file(candidate, out, out_size);
++  }
++
++  base = path_basename(candidate);
++  high = index->count;
++  while (low < high) {
++    size_t mid = low + (high - low) / 2;
++    if (strcasecmp(index->entries[mid].name, base) < 0) {
++      low = mid + 1;
++    } else {
++      high = mid;
++    }
++  }
++  for (; low < index->count && strcasecmp(index->entries[low].name, base) == 0; low++) {
++    char path[PATH_MAX];
++    if (join_path(path, sizeof(path), parent, index->entries[low].name) &&
++        is_regular_file(path)) {
++      return copy_string(out, out_size, path);
++    }
++  }
++  return 0;
++}
++
++static int find_thumbnail_for_stem(struct scan_ctx *ctx, const char *art_dir, const char *stem,
++                                   char *out, size_t out_size) {
++  for (size_t e = 0; e < sizeof(thumbnail_extensions) / sizeof(thumbnail_extensions[0]); e++) {
+     char candidate[PATH_MAX];
+     char name[PATH_MAX];
+-    if (build_stem_ext_name(name, sizeof(name), relative_stem, image_exts[e]) &&
+-        join_path(stem_path, sizeof(stem_path), art_dir, name) &&
+-        find_case_insensitive_file(stem_path, candidate, sizeof(candidate))) {
+-      return copy_string(out, out_size, candidate);
+-    }
+-  }
+-
+-  for (e = 0; e < sizeof(image_exts) / sizeof(image_exts[0]); e++) {
+-    char stem_path[PATH_MAX];
+-    char candidate[PATH_MAX];
+-    char name[PATH_MAX];
+-    if (build_stem_ext_name(name, sizeof(name), flat_stem, image_exts[e]) &&
+-        join_path(stem_path, sizeof(stem_path), art_dir, name) &&
+-        find_case_insensitive_file(stem_path, candidate, sizeof(candidate))) {
+-      return copy_string(out, out_size, candidate);
+-    }
+-  }
+-
++    if (build_stem_ext_name(name, sizeof(name), stem, thumbnail_extensions[e]) &&
++        join_path(candidate, sizeof(candidate), art_dir, name) &&
++        find_artwork_file(ctx, candidate, out, out_size)) {
++      return 1;
++    }
++  }
+   return 0;
+ }
+ 
+-static int find_thumbnail(const struct scan_ctx *ctx, const struct system_def *system,
++static int find_thumbnail_in_dir(struct scan_ctx *ctx, const char *art_dir,
++                                 const char *relative_stem, const char *flat_stem,
++                                 char *out, size_t out_size) {
++  return find_thumbnail_for_stem(ctx, art_dir, relative_stem, out, out_size) ||
++         (strcmp(relative_stem, flat_stem) != 0 &&
++          find_thumbnail_for_stem(ctx, art_dir, flat_stem, out, out_size));
++}
++
++static int find_thumbnail(struct scan_ctx *ctx, const struct system_def *system,
+                           const char *directory_alias, const char *relative_stem,
+                           const char *flat_stem, char *out, size_t out_size) {
+   size_t i;
+@@ -740,7 +875,7 @@
+     char alias_art_dir[PATH_MAX];
+     if (join_path(images_dir, sizeof(images_dir), ctx->sdcard_root, "Images") &&
+         join_path(alias_art_dir, sizeof(alias_art_dir), images_dir, directory_alias) &&
+-        find_thumbnail_in_dir(alias_art_dir, relative_stem, flat_stem, out, out_size)) {
++        find_thumbnail_in_dir(ctx, alias_art_dir, relative_stem, flat_stem, out, out_size)) {
+       return 1;
+     }
+   }
+@@ -750,7 +885,7 @@
+     if (!resolve_artwork_dir(ctx, &system->artwork[i], art_dir, sizeof(art_dir))) {
+       continue;
+     }
+-    if (find_thumbnail_in_dir(art_dir, relative_stem, flat_stem, out, out_size)) {
++    if (find_thumbnail_in_dir(ctx, art_dir, relative_stem, flat_stem, out, out_size)) {
+       return 1;
+     }
+   }
+@@ -845,6 +980,8 @@
+     char child_path[PATH_MAX];
+     char child_rel[PATH_MAX];
+     const char *name = ent->d_name;
++    unsigned char type = ent->d_type;
++    struct stat st;
+ 
+     if (name[0] == '.' || ignored_sidecar_name(name)) {
+       continue;
+@@ -862,7 +999,17 @@
+       copy_string(child_rel, sizeof(child_rel), name);
+     }
+ 
+-    if (is_directory(child_path)) {
++    if (type == DT_UNKNOWN || type == DT_LNK) {
++      if (stat(child_path, &st) != 0) {
++        continue;
++      }
++      if (S_ISDIR(st.st_mode)) {
++        type = DT_DIR;
++      } else if (S_ISREG(st.st_mode)) {
++        type = DT_REG;
++      }
++    }
++    if (type == DT_DIR) {
+       if (scan_directory_is_excluded(ctx, name)) {
+         ctx->directories_excluded++;
+         continue;
+@@ -875,7 +1022,7 @@
+                          child_rel);
+       continue;
+     }
+-    if (!is_regular_file(child_path)) {
++    if (type != DT_REG) {
+       continue;
+     }
+ 
+@@ -1427,6 +1574,7 @@
+   printf("output: %s\n", output_path);
+ 
+   scan_systems(&ctx);
++  free_artwork_index(ctx.artwork_index);
+   scanned_ms = now_ms();
+   qsort(ctx.roms.items, ctx.roms.count, sizeof(ctx.roms.items[0]), cmp_rom_entries);
+   sorted_ms = now_ms();

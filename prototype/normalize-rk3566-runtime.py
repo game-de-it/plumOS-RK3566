@@ -135,6 +135,11 @@ if 'ppsspp_menu=0\n' not in launcher.read_text():
         subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
                        stdin=patch, check=True)
     changed.add("bin/plumos-standalone-launch")
+if 'PLUMOS_PPSSPP_BROWSE_DIR=' not in launcher.read_text():
+    with (prototype / "patches/rk3566-ppsspp-runtime.patch").open() as patch:
+        subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
+                       stdin=patch, check=True)
+    changed.add("bin/plumos-standalone-launch")
 
 flycast_profile = "retroarch:flycast_malisx2"
 flycast_core = "cores/flycast_malisx2_libretro.so"
@@ -346,8 +351,8 @@ for path in root.glob("components/*/checksums.sha256"):
             new_files += (flycast2021_malisx2_core, flycast2021_malisx2_info)
     elif path.parent.name == "retroarch" and flycast_vulkan:
         new_files = (vulkan_frontend,)
-        if (root / malisx2_legacy_kms).is_file():
-            new_files += (malisx2_legacy_kms,)
+    elif path.parent.name == "standalone" and (root / malisx2_legacy_kms).is_file():
+        new_files = (malisx2_legacy_kms,)
     recorded = {line.split("  ", 1)[1] for line in entries}
     for relative in new_files:
         if relative not in recorded:

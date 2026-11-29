@@ -19,6 +19,9 @@ revision=ec81d42c0c2c39e7a32973bfe4df9b3027512a5d
 if [ "$#" -eq 5 ]; then
     install -m755 "$5" "$work/retroarch"
 fi
+if [ -n "${PLUMOS_PPSSPP_BUILD:-}" ]; then
+    install -m755 "$PLUMOS_PPSSPP_BUILD" "$work/PPSSPPSDL"
+fi
 if [ -n "${PLUMOS_FLYCAST_MALISX2_BUILD:-}" ]; then
     install -m755 "$PLUMOS_FLYCAST_MALISX2_BUILD/retroarch-vulkan" "$work/"
     install -m644 "$PLUMOS_FLYCAST_MALISX2_BUILD/flycast_malisx2_libretro.so" "$work/"
@@ -58,6 +61,13 @@ if [ -f /build/retroarch ]; then
     digest=$(sha256sum /build/retroarch | cut -d ' ' -f 1)
     sed -i "s|^[[:xdigit:]]\{64\}  bin/retroarch\$|$digest  bin/retroarch|" \
         "$frontend/components/retroarch/checksums.sha256"
+fi
+if [ -f /build/PPSSPPSDL ]; then
+    ppsspp=emulator/standalone/ppsspp/bin/PPSSPPSDL
+    install -m755 /build/PPSSPPSDL "$frontend/$ppsspp"
+    digest=$(sha256sum /build/PPSSPPSDL | cut -d ' ' -f 1)
+    sed -i "s|^[[:xdigit:]]\{64\}  $ppsspp\$|$digest  $ppsspp|" \
+        "$frontend/components/standalone/checksums.sha256"
 fi
 if [ -f /build/retroarch-vulkan ]; then
     install -m755 /build/retroarch-vulkan "$frontend/bin/"
