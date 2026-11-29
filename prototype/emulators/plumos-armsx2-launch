@@ -34,6 +34,20 @@ ini=$data/inis/PCSX2.ini
 if [ ! -e "$ini" ]; then
     cp "$root/factory-defaults/standalone/armsx2/PCSX2.ini" "$ini.next"
     mv "$ini.next" "$ini"
+elif ! grep -Eiq '^[[:space:]]*vuThread[[:space:]]*=' "$ini"; then
+    # The original plumOS INI skipped the upstream first-run CPU defaults.
+    # Fill the missing MTVU setting and keep any explicit preference.
+    awk '
+        !added && tolower($0) ~ /^[[:space:]]*\[emucore\/speedhacks\][[:space:]]*$/ {
+            print
+            print "vuThread = true"
+            added = 1
+            next
+        }
+        { print }
+        END { if (!added) print "\n[EmuCore/Speedhacks]\nvuThread = true" }
+    ' "$ini" >"$ini.next"
+    mv "$ini.next" "$ini"
 fi
 
 # Direct-display Vulkan opens GBM itself. Use the RK3566 vendor GBM without
