@@ -83,7 +83,7 @@ trap 'plumos_dmc_restore || printf "ARMSX2: could not restore memory clock floor
 trap 'stop_armsx2 129' HUP
 trap 'stop_armsx2 130' INT
 trap 'stop_armsx2 143' TERM
-plumos_dmc_apply 780000000 >>"$log" 2>&1 ||
+plumos_dmc_apply 1056000000 >>"$log" 2>&1 ||
     printf 'ARMSX2: could not set memory clock floor\n' >>"$log"
 "$runtime/armsx2-sdl" "$1" >>"$log" 2>&1 8>&- &
 armsx2_pid=$!
