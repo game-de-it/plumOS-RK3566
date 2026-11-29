@@ -65,6 +65,7 @@ if armsx2:
         raise SystemExit("PS2 launch profile requires the direct-display MaliSX2 renderer")
     require("bin/plumos-armsx2-launch", executable=True)
     require("factory-defaults/standalone/armsx2/PCSX2.ini")
+    require("themes/default/logos/systems/ps2.png")
     require("emulator/lib/libgbm.so.1")
     require("emulator/standalone/armsx2/resources/GameIndex.yaml")
     require("emulator/standalone/armsx2/resources/fonts/Roboto-Regular.ttf")
