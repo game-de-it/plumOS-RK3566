@@ -90,3 +90,22 @@ Linux側でスレッドをコアごとに固定してもFPSは上がらなかっ
 Androidは純正MaliのAndroid Surfaceで `MAILBOX`、plumOSはMaliSX2のVulkan Direct Displayで `FIFO` を使用した。描画経路の差は確認できたが、表示モードだけの影響は未計測。Android版の夜間ビルドはNDK 29でプロファイル誘導最適化（PGO）を適用し、Linux SDL配布版はClang 17でリンク時最適化（LTO）を使用する。両版のソース差分にはARM64のEE/VU再コンパイラとVulkanバックエンドの変更もある。Androidと同じリビジョンのLinux SDL配布物は取得時に404となり、版とビルド条件は揃えて比較できなかった。 [Vulkanの表示方式](https://docs.vulkan.org/refpages/latest/refpages/source/VkPresentModeKHR.html) [Android版のビルド](https://github.com/ARMSX2/ARMSX2/blob/1d1c26d8a2a7db715c674a2831176b13a256f868/.github/workflows/nightly.yml#L278-L318) [Linux SDL版のビルド](https://github.com/ARMSX2/ARMSX2/blob/c727c2d13c973a8144cf5abfb553b060d0c90d01/.github/workflows/linux_build_sdl.yml#L105-L125) [ARM64のEE/VU同期の変更例](https://github.com/ARMSX2/ARMSX2/commit/422500e619e8261703b4abd46ae1f0ab93f62673)
 
 試験後にGPU下限は200 MHz、メモリ下限は324 MHzへ戻り、フロントエンドが起動した。両方の計測で見比べたステートと既存のINIは、前後のSHA-256が一致した。
+
+## Androidと同じリビジョンでのLinux SDL版PGO比較
+
+Androidで計測した `1d1c26d8a2a7db715c674a2831176b13a256f868` のソースから、Linux AArch64 SDL版をDockerでビルドした。両方ともDebian 12、Clang 19.1.7、`Release`（`-O3`）、ThinLTO、4 KiBページ、SDL 3.2.26、共通の依存ライブラリと同じリビジョンのリソースを使用した。PGOありには、Androidのnightlyビルドが参照する同じコミットの `platforms/android/pgo/armsx2.profdata`（SHA-256 `c6ad983b23293b2daa8dd15636c3d749bdf8b51e7e599b2c7ec0b3d7c3836627`）を `-fprofile-use` でコンパイルとリンクに適用した。 [上流のLinux SDLビルド](https://github.com/ARMSX2/ARMSX2/blob/1d1c26d8a2a7db715c674a2831176b13a256f868/.github/workflows/linux_build_sdl.yml) [Androidのプロファイル指定](https://github.com/ARMSX2/ARMSX2/blob/1d1c26d8a2a7db715c674a2831176b13a256f868/platforms/android/tools/ci-nightly-dualcore.sh#L44-L67)
+
+コンパイル後のLLVM IRで、ARM64のEE再コンパイラの36関数、microVUの75関数などに非ゼロのプロファイルカウントを確認した。対照ビルドの同じオブジェクトにはカウントがなかった。Clangが制御フローのハッシュ不一致として破棄したカウンターもあるため、この測定が示すのはAndroidで採取したプロファイルをLinuxビルドに適用した効果。
+
+両方の実行ファイルで `--version` が `1d1c26d8a2` を返し、PGO関連の引数とビルドディレクトリを除いた807件のコンパイルコマンド、および動的依存ライブラリが一致した。実行ファイルのSHA-256はPGOなしが `a84644085b5efeb32a04995e10424b45075f02a9f2243ff438f99a977e616a44`、PGOありが `d7d7152d2ca8f1a124ab9581429850b10e9f20141d62b9da8bb7e28eda3d65ef`。
+
+SDを書き直さず、RG353Mの `/run` に各ビルドを配置した。両方で同じMaliSX2のVulkan Direct Display、640×480出力、内部解像度1×、MTVU、SDL ALSAを使った。『デスクリムゾンOX』の同じAndroidステートを使用し、事前試行の後にPGOなし → あり → あり → なし → なし → ありの順で計測した。ステート読み込み後の最初の `PerfLog`（読み込みから約30.2〜30.4秒）を採用した。予備試行でゲーム内ポーズが残ったため、本計測では各試行2枚のフレームを採取し、ポーズ解除と画面の進行を確認した。
+
+| Linux SDLの条件 | 1回目 | 2回目 | 3回目 | 平均 |
+| --- | ---: | ---: | ---: | ---: |
+| PGOなし | 44.3 fps | 45.1 fps | 44.0 fps | 44.47 fps |
+| PGOあり | 47.7 fps | 46.9 fps | 46.8 fps | 47.13 fps |
+
+同一リビジョンのLinux SDL版で、Androidのプロファイルを使ったPGOにより平均約2.7 fps（6.0%）向上した。前回のAndroid計測値49.4 fpsとの間には約2.3 fpsの差が残った。CPUガバナーは全測定点で `ondemand`、CPUクロックは1.992 GHz、メモリの実クロックは1056 MHzだった。GPUは162測定点のうち161点で600 MHzだった。
+
+試験はすべて通常終了し、メモリ下限が324 MHzに復元され、フロントエンドへ戻ることを確認した。計測前後でステートと既存のINIのSHA-256は一致した。
