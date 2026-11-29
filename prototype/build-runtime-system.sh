@@ -137,6 +137,7 @@ python3 /prototype/emulators/configure-retroarch-aspect.py "$payload/frontend"
 python3 /prototype/emulators/configure-standalone-menu-chords.py "$payload/frontend"
 python3 /prototype/emulators/install-mrboom-diagnostics.py "$payload/frontend"
 python3 /prototype/configure-ssh-auth.py "$payload/frontend"
+bash /prototype/emulators/stage-malisx2-kms.sh "$payload/frontend"
 python3 /prototype/normalize-rk3566-runtime.py "$payload"
 python3 /prototype/emulators/verify-release-runtime.py "$payload/frontend"
 # The preserved initramfs requires this pathname at check and switch_root.

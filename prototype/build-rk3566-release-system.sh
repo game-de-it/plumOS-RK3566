@@ -68,6 +68,7 @@ if [ -f /build/flycast2021_libretro.so ]; then
     install -m644 /build/Flycast2021-LICENSE "$frontend/licenses/"
 fi
 install -m755 /prototype/system/usr/lib/plumos-353m/{mount-frontend,start-frontend} "$payload/"
+bash /prototype/emulators/stage-malisx2-kms.sh "$frontend"
 python3 /prototype/normalize-rk3566-runtime.py "$payload"
 for file in "$frontend/VERSION" "$root/etc/plumos-system-version"; do
     printf '%s\n' "$1" > "$file"
