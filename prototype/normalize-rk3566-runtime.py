@@ -4,6 +4,7 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -175,6 +176,24 @@ if flycast2021:
     )
     changed.update((flycast2021_core, flycast2021_info, flycast2021_license))
 
+flycast2021_malisx2_id = "flycast2021_malisx2"
+flycast2021_malisx2_profile = f"retroarch:{flycast2021_malisx2_id}"
+flycast2021_malisx2_core = f"cores/{flycast2021_malisx2_id}_libretro.so"
+flycast2021_malisx2_info = f"info/{flycast2021_malisx2_id}_libretro.info"
+flycast2021_malisx2 = flycast2021 and flycast_vulkan
+if flycast2021_malisx2:
+    launcher = root / "bin/plumos-retroarch-launch"
+    if 'flycast_malisx2|flycast2021_malisx2)' not in launcher.read_text():
+        with (prototype / "patches/rk3566-flycast2021-malisx2-launch.patch").open() as patch:
+            subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
+                           stdin=patch, check=True)
+        changed.add("bin/plumos-retroarch-launch")
+    shutil.copyfile(root / flycast2021_core, root / flycast2021_malisx2_core)
+    (root / flycast2021_malisx2_info).write_text(
+        (root / flycast2021_info).read_text().replace("Flycast 2021", "Flycast 2021 (MaliSX2)")
+    )
+    changed.update((flycast2021_malisx2_core, flycast2021_malisx2_info))
+
 for path in (
     *root.glob("components/*/manifest.json"),
     *root.glob("config/frontend/*.json"),
@@ -200,6 +219,8 @@ for path in (
             dreamcast["launch_profiles"].append(flycast_profile)
         if flycast2021 and flycast2021_profile not in dreamcast["launch_profiles"]:
             dreamcast["launch_profiles"].append(flycast2021_profile)
+        if flycast2021_malisx2 and flycast2021_malisx2_profile not in dreamcast["launch_profiles"]:
+            dreamcast["launch_profiles"].append(flycast2021_malisx2_profile)
     elif path == root / "config/frontend/runtime-coverage.json":
         dreamcast = next(system for system in updated["systems"] if system["system_id"] == "dreamcast")
         if flycast_vulkan and not any(route["profile"] == flycast_profile for route in dreamcast["routes"]):
@@ -222,6 +243,15 @@ for path in (
                 "renderer": "hardware-gles",
                 "license": {**flycast["license"], "path": flycast2021_license},
             })
+        if flycast2021_malisx2 and not any(route["profile"] == flycast2021_malisx2_profile for route in dreamcast["routes"]):
+            flycast = next(route for route in dreamcast["routes"] if route["profile"] == flycast2021_profile)
+            dreamcast["routes"].append({
+                **flycast,
+                "profile": flycast2021_malisx2_profile,
+                "runtime_id": flycast2021_malisx2_id,
+                "binary": flycast2021_malisx2_core,
+                "renderer": "malisx2-vulkan-kmsdrm",
+            })
     elif path == root / "components/libretro-cores/manifest.json":
         cores = updated["cores"]
         if flycast_vulkan and not any(core["id"] == "flycast_malisx2" for core in cores):
@@ -241,6 +271,14 @@ for path in (
                 "source_commit": "603814c9f73b773c455d9a497f389d2f93a257fd",
                 "binary": Path(flycast2021_core).name,
                 "package_revision": "ROCKNIX-20261101",
+            })
+        if flycast2021_malisx2 and not any(core["id"] == flycast2021_malisx2_id for core in cores):
+            flycast = next(core for core in cores if core["id"] == "flycast2021")
+            cores.append({
+                **flycast,
+                "id": flycast2021_malisx2_id,
+                "binary": Path(flycast2021_malisx2_core).name,
+                "rendering": "malisx2-vulkan-kmsdrm",
             })
     if updated != data:
         write(path, json.dumps(updated, ensure_ascii=False, indent=2) + "\n", text)
@@ -280,6 +318,8 @@ for path in root.glob("components/*/checksums.sha256"):
             new_files += (flycast_core, "info/flycast_malisx2_libretro.info")
         if flycast2021:
             new_files += (flycast2021_core, flycast2021_info, flycast2021_license)
+        if flycast2021_malisx2:
+            new_files += (flycast2021_malisx2_core, flycast2021_malisx2_info)
     elif path.parent.name == "retroarch" and flycast_vulkan:
         new_files = (vulkan_frontend,)
     recorded = {line.split("  ", 1)[1] for line in entries}

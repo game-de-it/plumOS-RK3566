@@ -1,0 +1,42 @@
+--- a/bin/plumos-retroarch-launch
++++ b/bin/plumos-retroarch-launch
+@@ -158,7 +158,11 @@
+ core_id=${core_id%_libretro.so}
+ retroarch=$PLUMOS_ROOT/bin/retroarch
+ drm_preload=${PLUMOS_DRM_SHARE_LIBRARY:-}
+-if [ "$core_id" = flycast_malisx2 ]; then
++case "$core_id" in
++    flycast_malisx2|flycast2021_malisx2) malisx2=1 ;;
++    *) malisx2=0 ;;
++esac
++if [ "$malisx2" -eq 1 ]; then
+     retroarch=$PLUMOS_ROOT/bin/retroarch-vulkan
+     driver=$PLUMOS_ROOT/emulator/standalone/ppsspp/vulkan
+     if [ ! -x "$retroarch" ] || [ ! -s "$driver/malisx2_icd.json" ]; then
+@@ -201,7 +205,7 @@
+         ;;
+ esac
+ case "$renderer_hint:$core_id:$menu_driver" in
+-    *:flycast_malisx2:*)
++    *:flycast_malisx2:*|*:flycast2021_malisx2:*)
+         {
+             printf '%s\n' 'video_driver = "vulkan"' 'video_context_driver = "khr_display"'
+             printf '%s\n' 'video_fullscreen = "true"' 'video_threaded = "false"'
+@@ -239,7 +243,7 @@
+         } >"$append_config"
+         ;;
+ esac
+-if [ "$core_id" = flycast2021 ]; then
++if [ "$core_id" = flycast2021 ] || [ "$core_id" = flycast2021_malisx2 ]; then
+     # Match ROCKNIX's RK3566 RetroArch pacing on the managed plumOS PCM.
+     printf '%s\n' 'video_vsync = "true"' 'video_hard_sync = "false"' \
+         'audio_driver = "alsathread"' 'audio_latency = "32"' 'audio_sync = "true"' \
+@@ -405,7 +409,7 @@
+ # RetroArch serializes appended settings on exit and on Save Current
+ # Configuration. Keep explicit Game Gear geometry in a disposable cfg beside
+ # the shared one so relative paths and config includes resolve as usual.
+-if [ "$core_id" = flycast_malisx2 ] ||
++if [ "$malisx2" -eq 1 ] ||
+    { [ -n "$shader_preset" ] && [ "$gamegear_geometry" != core ]; }; then
+     session_config=$($BB mktemp "${config%/*}/.$core_id-session.cfg.XXXXXX")
+     $BB cp "$config" "$session_config"
