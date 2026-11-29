@@ -1,0 +1,129 @@
+--- a/SDL/SDLMain.cpp
++++ b/SDL/SDLMain.cpp
+@@ -1453,12 +1453,12 @@
+ 	SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+ #endif
+ 
+-	bool vulkanMayBeAvailable = false;
+-	if (VulkanMayBeAvailable()) {
+-		fprintf(stderr, "DEBUG: Vulkan might be available.\n");
+-		vulkanMayBeAvailable = true;
+-	} else {
+-		fprintf(stderr, "DEBUG: Vulkan is not available, not using Vulkan.\n");
++	const char *plumosBackend = getenv("PLUMOS_PPSSPP_BACKEND");
++	const bool useOpenGL = plumosBackend && strcmp(plumosBackend, "gles2") == 0;
++	if (!useOpenGL && !VulkanMayBeAvailable()) {
++		fprintf(stderr, "plumOS PPSSPP: the MaliSX2 Vulkan driver is unavailable\n");
++		glslang::FinalizeProcess();
++		return 1;
+ 	}
+ 
+ 	SDL_version compiled;
+@@ -1677,53 +1677,30 @@
+ 	GraphicsContext *graphicsContext = nullptr;
+ 	SDL_Window *window = nullptr;
+ 
+-	// Switch away from Vulkan if not available.
+-	if (g_Config.iGPUBackend == (int)GPUBackend::VULKAN && !vulkanMayBeAvailable) {
+-		g_Config.iGPUBackend = (int)GPUBackend::OPENGL;
+-	}
+-
+-	std::string error_message;
+-	if (g_Config.iGPUBackend == (int)GPUBackend::OPENGL) {
+-		SDLGLGraphicsContext *glctx = new SDLGLGraphicsContext();
++	// The frontend selects the renderer and supplies its matching driver environment.
++	const GPUBackend backend = useOpenGL ? GPUBackend::OPENGL : GPUBackend::VULKAN;
++	g_Config.iGPUBackend = (int)backend;
++	SetGPUBackend(backend);
++	std::string error_message;
++	if (useOpenGL) {
++		auto *glctx = new SDLGLGraphicsContext();
+ 		if (glctx->Init(window, x, y, w, h, mode, &error_message, force_gl_version) != 0) {
+-			// Let's try the fallback once per process run.
+-			fprintf(stderr, "GL init error '%s' - falling back to Vulkan\n", error_message.c_str());
+-			g_Config.iGPUBackend = (int)GPUBackend::VULKAN;
+-			SetGPUBackend((GPUBackend)g_Config.iGPUBackend);
++			fprintf(stderr, "plumOS PPSSPP: OpenGL ES initialization failed: %s\n", error_message.c_str());
+ 			delete glctx;
+-
+-			// NOTE : This should match the lines below in the Vulkan case.
+-			SDLVulkanGraphicsContext *vkctx = new SDLVulkanGraphicsContext();
+-			if (!vkctx->Init(window, x, y, w, h, mode | SDL_WINDOW_VULKAN, &error_message)) {
+-				fprintf(stderr, "Vulkan fallback failed: %s\n", error_message.c_str());
+-				return 1;
+-			}
+-			graphicsContext = vkctx;
+-		} else {
+-			graphicsContext = glctx;
++			return 1;
+ 		}
+-#if !PPSSPP_PLATFORM(SWITCH)
+-	} else if (g_Config.iGPUBackend == (int)GPUBackend::VULKAN) {
+-		SDLVulkanGraphicsContext *vkctx = new SDLVulkanGraphicsContext();
++		graphicsContext = glctx;
++	} else {
++		auto *vkctx = new SDLVulkanGraphicsContext();
+ 		if (!vkctx->Init(window, x, y, w, h, mode | SDL_WINDOW_VULKAN, &error_message)) {
+-			// Let's try the fallback once per process run.
+-
+-			fprintf(stderr, "Vulkan init error '%s' - falling back to GL\n", error_message.c_str());
+-			g_Config.iGPUBackend = (int)GPUBackend::OPENGL;
+-			SetGPUBackend((GPUBackend)g_Config.iGPUBackend);
++			fprintf(stderr, "plumOS PPSSPP: Vulkan initialization failed: %s\n", error_message.c_str());
+ 			delete vkctx;
+-
+-			// NOTE : This should match the three lines above in the OpenGL case.
+-			SDLGLGraphicsContext *glctx = new SDLGLGraphicsContext();
+-			if (glctx->Init(window, x, y, w, h, mode, &error_message, force_gl_version) != 0) {
+-				fprintf(stderr, "GL fallback failed: %s\n", error_message.c_str());
+-				return 1;
+-			}
+-			graphicsContext = glctx;
+-		} else {
+-			graphicsContext = vkctx;
++			NativeShutdown();
++			SDL_Quit();
++			glslang::FinalizeProcess();
++			return 1;
+ 		}
+-#endif
++		graphicsContext = vkctx;
+ 	}
+ 
+ 	UpdateScreenDPI(window);
+--- a/UI/NativeApp.cpp
++++ b/UI/NativeApp.cpp
+@@ -751,7 +751,11 @@
+ 
+ 	// We do this here, instead of in NativeInitGraphics, because the display may be reset.
+ 	// When it's reset we don't want to forget all our managed things.
+-	CheckFailedGPUBackends();
++	if (const char *backend = getenv("PLUMOS_PPSSPP_BACKEND")) {
++		g_Config.iGPUBackend = (int)(strcmp(backend, "gles2") == 0 ? GPUBackend::OPENGL : GPUBackend::VULKAN);
++	} else {
++		CheckFailedGPUBackends();
++	}
+ 	SetGPUBackend((GPUBackend)g_Config.iGPUBackend);
+ 	renderCounter = 0;
+ 
+--- a/UI/GameSettingsScreen.cpp
++++ b/UI/GameSettingsScreen.cpp
+@@ -19,6 +19,7 @@
+ #include "ppsspp_config.h"
+ 
+ #include <algorithm>
++#include <cstdlib>
+ #include <set>
+ 
+ #include "Common/Net/Resolve.h"
+@@ -321,8 +322,8 @@
+ 			choice->HideChoice((int)GPUBackend::VULKAN);
+ 	});
+ 
+-	if (!IsFirstInstance()) {
+-		// If we're not the first instance, can't save the setting, and it requires a restart, so...
++	// The RK3566 frontend supplies the requested renderer before launch.
++	if (!IsFirstInstance() || std::getenv("PLUMOS_PPSSPP_BACKEND")) {
+ 		renderingBackendChoice->SetEnabled(false);
+ 	}
+ #endif

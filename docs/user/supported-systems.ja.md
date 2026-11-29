@@ -51,7 +51,7 @@ RAはRetroArch、PICOはPicoArch、SAは単体エミュレータです。フロ�
 | GBC | `Roms/GBC/`<br>`Roms/GB/`<br>`Roms/gbc/` | `.gbc`, `.zip`, `.7z` | RA `gambatte` | RA `mgba`, `gearboy`, `tgbdual`, `vbam`<br>PICO `gambatte`, `gearboy`, `vbam` |
 | GBA | `Roms/GBA/`<br>`Roms/gba/` | `.gba`, `.zip`, `.7z` | RA `gpsp` | RA `mgba`, `mednafen_gba`, `meteor`, `vba_next`<br>PICO `gpsp`, `mgba` |
 | Game Gear | `Roms/GG/`<br>`Roms/GameGear/`<br>`Roms/MD/`<br>`Roms/gamegear/` | `.gg`, `.zip`, `.7z` | RA `genesis_plus_gx` | RA `picodrive`, `gearsystem`<br>PICO `genesis_plus_gx`, `picodrive`, `gearsystem` |
-| PSP | `Roms/PSP/`<br>`Roms/PPSSPP/`<br>`Roms/psp/` | `.iso`, `.cso`, `.chd`, `.pbp` | `SA: PPSSPP-MALISX2` | — |
+| PSP | `Roms/PSP/`<br>`Roms/PPSSPP/`<br>`Roms/psp/` | `.iso`, `.cso`, `.chd`, `.pbp` | `SA: PPSSPP-MALISX2` | `SA: PPSSPP-OpenGL ES` |
 | Nintendo DS | `Roms/NDS/`<br>`Roms/nds/` | `.nds` | SA `drastic` | — |
 | NGP | `Roms/NGP/`<br>`Roms/ngp/` | `.ngp`, `.zip`, `.7z` | RA `mednafen_ngp` | — |
 | NGPC | `Roms/NGPC/`<br>`Roms/NGP/`<br>`Roms/ngpc/` | `.ngc`, `.ngpc`, `.zip`, `.7z` | RA `mednafen_ngp` | — |
@@ -68,6 +68,8 @@ RAはRetroArch、PICOはPicoArch、SAは単体エミュレータです。フロ�
 PSPの通常セーブとステートの保存先は、[PPSSPPの保存先](storage.ja.md#ppsspp)を参照してください。
 
 PSPの自作ゲームが `EBOOT.PBP` と付属ファイルの入ったフォルダで配布されている場合は、フォルダごとSD1またはSD2の `Roms/PSP/` に置きます。たとえば `Roms/PSP/MARIO_FUSION/EBOOT.PBP` は一覧に `MARIO_FUSION` と表示されます。PPSSPPだけを開くには `START` → `Apps` → `PPSSPP` を選びます。
+
+OpenGL ESで起動するには、PSP一覧でゲームにカーソルを合わせ、`SELECT` → `CORES` から `SA: PPSSPP-OpenGL ES` を選択します。両方の経路で同じセーブ先を使います。
 
 ## アーケード
 

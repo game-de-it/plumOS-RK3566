@@ -51,7 +51,7 @@ RA means RetroArch, PICO means PicoArch, and SA means standalone emulator. Highl
 | GBC | `Roms/GBC/`<br>`Roms/GB/`<br>`Roms/gbc/` | `.gbc`, `.zip`, `.7z` | RA `gambatte` | RA `mgba`, `gearboy`, `tgbdual`, `vbam`<br>PICO `gambatte`, `gearboy`, `vbam` |
 | GBA | `Roms/GBA/`<br>`Roms/gba/` | `.gba`, `.zip`, `.7z` | RA `gpsp` | RA `mgba`, `mednafen_gba`, `meteor`, `vba_next`<br>PICO `gpsp`, `mgba` |
 | Game Gear | `Roms/GG/`<br>`Roms/GameGear/`<br>`Roms/MD/`<br>`Roms/gamegear/` | `.gg`, `.zip`, `.7z` | RA `genesis_plus_gx` | RA `picodrive`, `gearsystem`<br>PICO `genesis_plus_gx`, `picodrive`, `gearsystem` |
-| PSP | `Roms/PSP/`<br>`Roms/PPSSPP/`<br>`Roms/psp/` | `.iso`, `.cso`, `.chd`, `.pbp` | `SA: PPSSPP-MALISX2` | — |
+| PSP | `Roms/PSP/`<br>`Roms/PPSSPP/`<br>`Roms/psp/` | `.iso`, `.cso`, `.chd`, `.pbp` | `SA: PPSSPP-MALISX2` | `SA: PPSSPP-OpenGL ES` |
 | Nintendo DS | `Roms/NDS/`<br>`Roms/nds/` | `.nds` | SA `drastic` | — |
 | NGP | `Roms/NGP/`<br>`Roms/ngp/` | `.ngp`, `.zip`, `.7z` | RA `mednafen_ngp` | — |
 | NGPC | `Roms/NGPC/`<br>`Roms/NGP/`<br>`Roms/ngpc/` | `.ngc`, `.ngpc`, `.zip`, `.7z` | RA `mednafen_ngp` | — |
@@ -68,6 +68,8 @@ RA means RetroArch, PICO means PicoArch, and SA means standalone emulator. Highl
 See [PPSSPP save locations](storage.md#ppsspp) for backing up PSP saves and save states.
 
 For PSP homebrew distributed as a folder with `EBOOT.PBP` and supporting files, copy the entire folder into `Roms/PSP/` on SD1 or SD2. For example, `Roms/PSP/MARIO_FUSION/EBOOT.PBP` appears in the list as `MARIO_FUSION`. To open PPSSPP directly, select `START` → `Apps` → `PPSSPP`.
+
+To launch with OpenGL ES, highlight a PSP game and select `SELECT` → `CORES` → `SA: PPSSPP-OpenGL ES`. Both launch options use the same save location.
 
 ## Arcade
 

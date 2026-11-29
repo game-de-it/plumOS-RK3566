@@ -1,0 +1,120 @@
+--- a/bin/plumos-standalone-launch
++++ b/bin/plumos-standalone-launch
+@@ -8,6 +8,11 @@
+ RUNTIME_ROOT="${PLUMOS_RUNTIME_ROOT:-/run/plumos}"
+ BB="${PLUMOS_BUSYBOX:-/bin/busybox}"
+ emulator_id="${1:-}"
++ppsspp_backend=vulkan
++if [ "$emulator_id" = ppsspp-gles ]; then
++    emulator_id=ppsspp
++    ppsspp_backend=gles2
++fi
+ content="${2:-}"
+ cpu_policy="${PLUMOS_STANDALONE_CPU_POLICY:-performance}"
+ cpu_control="$PLUMOS_ROOT/bin/plumos-cpu-control"
+@@ -86,3 +91,14 @@
++# Keep the private SDL2 outside the normal library search path.
++rgb10_sdl_dir=
++case $("$BB" tr -d '\000' </proc/device-tree/model 2>/dev/null || :) in
++    "Powkiddy RGB10 Max 3"|"Powkiddy RGB10MAX3")
++        candidate="$PLUMOS_ROOT/lib/rgb10max3"
++        if [ -r "$candidate/libSDL2-2.0.so.0" ]; then
++            rgb10_sdl_dir=$candidate
++        fi
++        ;;
++esac
++
+ if [ "$emulator_id" = ppsspp ]; then
+     runtime="$PLUMOS_ROOT/emulator/standalone/ppsspp"
+     ppsspp="$runtime/bin/PPSSPPSDL"
+@@ -95,10 +111,18 @@
+     log="$PLUMOS_ROOT/logs/ppsspp-standalone.log"
+     ppsspp_pid=""
+ 
+-    [ -x "$ppsspp" ] && [ -d "$runtime/assets" ] &&
++    if [ "$ppsspp_backend" = vulkan ]; then
+         [ -s "$vulkan/libvulkan.so.1" ] &&
+-        [ -s "$vulkan/libvulkan_malisx2.so" ] &&
+-        [ -s "$vulkan/malisx2_icd.json" ] &&
++            [ -s "$vulkan/libvulkan_malisx2.so" ] &&
++            [ -s "$vulkan/malisx2_icd.json" ] || {
++            printf 'plumos-standalone-launch: PPSSPP MaliSX2 runtime is missing\n' >&2
++            exit 1
++        }
++        renderer=malisx2-vulkan
++    else
++        renderer=mali-g52-gles
++    fi
++    [ -x "$ppsspp" ] && [ -d "$runtime/assets" ] &&
+         [ -f "$PLUMOS_ROOT/emulator/lib/libstdc++.so.6" ] || {
+         printf 'plumos-standalone-launch: PPSSPP runtime is missing\n' >&2
+         exit 1
+@@ -194,8 +218,8 @@
+     if [ -x "$PLUMOS_ROOT/bin/plumos-volume-control" ]; then
+         "$BB" sh "$PLUMOS_ROOT/bin/plumos-volume-control" apply >>"$log" 2>&1 || true
+     fi
+-    printf 'ppsspp_start=renderer-malisx2-vulkan content-%s\n' \
+-        "${content##*/}" >>"$log"
++    printf 'ppsspp_start=renderer-%s content-%s\n' \
++        "$renderer" "${content##*/}" >>"$log"
+     set +e
+     (
+         cd "$runtime"
+@@ -203,12 +227,24 @@
+         export XDG_CONFIG_HOME="$config_root"
+         export XDG_DATA_HOME="$state_root/data"
+         export XDG_CACHE_HOME="$cache_root"
+-        export LD_LIBRARY_PATH="$vulkan:/usr/lib/aarch64-linux-gnu:$PLUMOS_ROOT/emulator/lib:$runtime/lib:/usr/lib"
+-        export VK_DRIVER_FILES="$vulkan/malisx2_icd.json"
+-        export VK_ICD_FILENAMES="$VK_DRIVER_FILES"
+-        unset VK_ADD_DRIVER_FILES LD_PRELOAD SDL_VIDEO_EGL_DRIVER SDL_VIDEO_GL_DRIVER
+-        if [ "$("$BB" uname -r)" = 4.19.172 ]; then
+-            export LD_PRELOAD="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"
++        export PLUMOS_PPSSPP_BACKEND="$ppsspp_backend"
++        if [ "$ppsspp_backend" = gles2 ]; then
++            unset VK_DRIVER_FILES VK_ICD_FILENAMES VK_ADD_DRIVER_FILES
++            export LD_LIBRARY_PATH="${rgb10_sdl_dir:+$rgb10_sdl_dir:}$PLUMOS_ROOT/emulator/lib:$runtime/lib:/usr/lib"
++            # SDL and PPSSPP must resolve EGL/GLES symbols to the same Mali instance.
++            export LD_PRELOAD="$mali_preload"
++            export SDL_VIDEO_EGL_DRIVER="$PLUMOS_ROOT/emulator/lib/libmali.so.1"
++            export SDL_VIDEO_GL_DRIVER="$SDL_VIDEO_EGL_DRIVER"
++            graphics=gles2.0
++        else
++            export LD_LIBRARY_PATH="$vulkan:/usr/lib/aarch64-linux-gnu:$PLUMOS_ROOT/emulator/lib:$runtime/lib:/usr/lib"
++            export VK_DRIVER_FILES="$vulkan/malisx2_icd.json"
++            export VK_ICD_FILENAMES="$VK_DRIVER_FILES"
++            unset VK_ADD_DRIVER_FILES LD_PRELOAD SDL_VIDEO_EGL_DRIVER SDL_VIDEO_GL_DRIVER
++            if [ "$("$BB" uname -r)" = 4.19.172 ]; then
++                export LD_PRELOAD="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"
++            fi
++            graphics=vulkan
+         fi
+         export SDL_VIDEODRIVER=kmsdrm
+         export SDL_AUDIODRIVER=alsa
+@@ -220,7 +256,7 @@
+         else
+             set --
+         fi
+-        exec "$ppsspp" --fullscreen --graphics=vulkan "$@"
++        exec "$ppsspp" --fullscreen --graphics="$graphics" "$@"
+     ) >>"$log" 2>&1 &
+     ppsspp_pid=$!
+ 
+@@ -235,17 +271,6 @@
+     exit "$rc"
+ fi
+ 
+-# Keep the private SDL2 outside the normal library search path.
+-rgb10_sdl_dir=
+-case $("$BB" tr -d '\000' </proc/device-tree/model 2>/dev/null || :) in
+-    "Powkiddy RGB10 Max 3"|"Powkiddy RGB10MAX3")
+-        candidate="$PLUMOS_ROOT/lib/rgb10max3"
+-        if [ -r "$candidate/libSDL2-2.0.so.0" ]; then
+-            rgb10_sdl_dir=$candidate
+-        fi
+-        ;;
+-esac
+-
+ if [ "$emulator_id" = openbor ]; then
+     runtime="$PLUMOS_ROOT/emulator/standalone/openbor"
+     openbor="$runtime/bin/OpenBOR"

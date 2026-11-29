@@ -4,7 +4,7 @@
  BUILD_DIR="$ROOT_DIR/build/ppsspp-bubble/build"
  OUT_ROOT="$ROOT_DIR/${PLUMOS_BUBBLE_PPSSPP_OUT:-output/ppsspp/bubble}"
  PATCH_FILE="$ROOT_DIR/package/standalone-bubble/patches/ppsspp/ppsspp-1.20.4-bubble-no-sdl2-ttf.patch"
-+VULKAN_PATCH="$ROOT_DIR/package/standalone-bubble/patches/ppsspp/rk3566-ppsspp-vulkan-only.patch"
++BACKEND_PATCH="$ROOT_DIR/package/standalone-bubble/patches/ppsspp/rk3566-ppsspp-fe-backend.patch"
 +PANEL_PATCH="$ROOT_DIR/package/standalone-bubble/patches/ppsspp/rk3566-ppsspp-rgb10max3-panel.patch"
 +DEPTH_PATCH="$ROOT_DIR/package/standalone-bubble/patches/ppsspp/rk3566-ppsspp-depth-worker.patch"
  PPSSPP_REPO="${PLUMOS_BUBBLE_PPSSPP_REPO:-https://github.com/hrydgard/ppsspp.git}"
@@ -16,7 +16,7 @@
  restore_source() {
 +    git -C "$SOURCE_DIR" apply --reverse "$DEPTH_PATCH" >/dev/null 2>&1 || true
 +    git -C "$SOURCE_DIR" apply --reverse "$PANEL_PATCH" >/dev/null 2>&1 || true
-+    git -C "$SOURCE_DIR" apply --reverse "$VULKAN_PATCH" >/dev/null 2>&1 || true
++    git -C "$SOURCE_DIR" apply --reverse "$BACKEND_PATCH" >/dev/null 2>&1 || true
      git -C "$SOURCE_DIR" apply --reverse "$PATCH_FILE" >/dev/null 2>&1 ||
          true
  }
@@ -24,7 +24,7 @@
  
  git -C "$SOURCE_DIR" apply --check "$PATCH_FILE"
  git -C "$SOURCE_DIR" apply "$PATCH_FILE"
-+git -C "$SOURCE_DIR" apply "$VULKAN_PATCH"
++git -C "$SOURCE_DIR" apply "$BACKEND_PATCH"
 +git -C "$SOURCE_DIR" apply "$PANEL_PATCH"
 +git -C "$SOURCE_DIR" apply "$DEPTH_PATCH"
  
@@ -74,7 +74,7 @@
  COMMON_FLAGS="${PLUMOS_BUBBLE_PPSSPP_COMPILER_FLAGS:--O3 -mcpu=cortex-a55 -mtune=cortex-a55 -fomit-frame-pointer}"
  ARTIFACT_ORIGIN="${PLUMOS_BUBBLE_PPSSPP_ARTIFACT_ORIGIN:-source-built in the plumOS Bubble ARM64 toolchain}"
 -SOURCE_PATCHES="${PLUMOS_BUBBLE_PPSSPP_SOURCE_PATCHES:-ppsspp-1.20.4-bubble-no-sdl2-ttf.patch}"
-+SOURCE_PATCHES="${PLUMOS_BUBBLE_PPSSPP_SOURCE_PATCHES:-ppsspp-1.20.4-bubble-no-sdl2-ttf.patch,rk3566-ppsspp-vulkan-only.patch,rk3566-ppsspp-rgb10max3-panel.patch,rk3566-ppsspp-depth-worker.patch}"
++SOURCE_PATCHES="${PLUMOS_BUBBLE_PPSSPP_SOURCE_PATCHES:-ppsspp-1.20.4-bubble-no-sdl2-ttf.patch,rk3566-ppsspp-fe-backend.patch,rk3566-ppsspp-rgb10max3-panel.patch,rk3566-ppsspp-depth-worker.patch}"
  READELF="${READELF:-$(command -v readelf || command -v llvm-readelf || true)}"
  
  [ -x "$BINARY" ]

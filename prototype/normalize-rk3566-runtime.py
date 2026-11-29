@@ -140,6 +140,13 @@ if 'PLUMOS_PPSSPP_BROWSE_DIR=' not in launcher.read_text():
         subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
                        stdin=patch, check=True)
     changed.add("bin/plumos-standalone-launch")
+if 'export PLUMOS_PPSSPP_BACKEND=' not in launcher.read_text():
+    with (prototype / "patches/rk3566-ppsspp-opengles-launch.patch").open() as patch:
+        subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
+                       stdin=patch, check=True)
+    changed.add("bin/plumos-standalone-launch")
+
+ppsspp_gles_profile = "standalone:ppsspp-gles"
 
 flycast_profile = "retroarch:flycast_malisx2"
 flycast_core = "cores/flycast_malisx2_libretro.so"
@@ -251,6 +258,9 @@ for path in (
                 "menu": "apps",
             })
     elif path == root / "config/frontend/systems.json":
+        psp = next(system for system in updated["systems"] if system["id"] == "psp")
+        if ppsspp_gles_profile not in psp["launch_profiles"]:
+            psp["launch_profiles"].append(ppsspp_gles_profile)
         dreamcast = next(system for system in updated["systems"] if system["id"] == "dreamcast")
         if flycast_vulkan and flycast_profile not in dreamcast["launch_profiles"]:
             dreamcast["launch_profiles"].append(flycast_profile)
@@ -259,6 +269,16 @@ for path in (
         if flycast2021_malisx2 and flycast2021_malisx2_profile not in dreamcast["launch_profiles"]:
             dreamcast["launch_profiles"].append(flycast2021_malisx2_profile)
     elif path == root / "config/frontend/runtime-coverage.json":
+        psp = next(system for system in updated["systems"] if system["system_id"] == "psp")
+        if not any(route["profile"] == ppsspp_gles_profile for route in psp["routes"]):
+            ppsspp = next(route for route in psp["routes"] if route["profile"] == "standalone:ppsspp")
+            psp["routes"].append({
+                **ppsspp,
+                "profile": ppsspp_gles_profile,
+                "runtime_id": "ppsspp-gles",
+                "renderer": "mali-g52-kmsdrm-gles2",
+                "rendering": "mali-g52-kmsdrm-gles2",
+            })
         dreamcast = next(system for system in updated["systems"] if system["system_id"] == "dreamcast")
         if flycast_vulkan and not any(route["profile"] == flycast_profile for route in dreamcast["routes"]):
             flycast = next(route for route in dreamcast["routes"] if route["profile"] == "retroarch:flycast")
