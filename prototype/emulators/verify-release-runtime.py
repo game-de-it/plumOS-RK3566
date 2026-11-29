@@ -46,11 +46,23 @@ for route in routes.values():
         require(route["license"]["path"])
     require(coverage["ownership_policies"][route["runtime"]]["loader"], executable=True)
 
-psp_routes = [route for (system_id, _), route in routes.items() if system_id == "psp"]
-if len(psp_routes) != 1 or psp_routes[0]["profile"] != "standalone:ppsspp":
-    raise SystemExit("PSP must expose exactly one launch profile, with the existing saved core ID")
-if psp_routes[0]["renderer"] != "malisx2-vulkan-kmsdrm":
-    raise SystemExit("PSP launch profile requires the MaliSX2 Vulkan renderer")
+psp = next(system for system in catalog["systems"] if system["id"] == "psp")
+psp_renderers = {
+    "standalone:ppsspp": "malisx2-vulkan-kmsdrm",
+    "standalone:ppsspp-gles": "mali-g52-kmsdrm-gles2",
+}
+if (psp["default_launch_profile"] != "standalone:ppsspp" or
+        psp["launch_profiles"] != list(psp_renderers)):
+    raise SystemExit("PSP requires MaliSX2 as its default with OpenGL ES available as an alternative")
+ppsspp = "emulator/standalone/ppsspp/bin/PPSSPPSDL"
+for profile, renderer in psp_renderers.items():
+    route = routes[("psp", profile)]
+    if route["renderer"] != renderer or route["binary"] != ppsspp:
+        raise SystemExit(f"Unexpected PPSSPP renderer or binary for {profile}")
+if b"PLUMOS_PPSSPP_BACKEND\0" not in require(ppsspp, executable=True).read_bytes():
+    raise SystemExit("Rebuild PPSSPP with the FE backend patch and set PLUMOS_PPSSPP_BUILD for a SYSTEM repack")
+for dependency in ("libmali.so.1", "libEGL.so.1", "libGLESv2.so.2", "libgbm.so.1"):
+    require(Path("emulator/lib") / dependency)
 ppsspp_driver = Path("emulator/standalone/ppsspp/vulkan")
 for dependency in (
     "libvulkan.so.1", "libvulkan_malisx2.so", "malisx2_icd.json", "MANIFEST.json",

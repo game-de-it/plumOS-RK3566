@@ -198,7 +198,7 @@ replace(standalone, '"source": "Bubble stockOS read-only capture",',
 replace(standalone, '    "distribution": "public-with-gkd-vendor-notice",\n    "release_eligible": true,\n', "", 1)
 PY
 patch -s -d "$destination" -p1 < "$scripts/rk3566-ppsspp-malisx2.patch"
-cp "$scripts/rk3566-ppsspp-vulkan-only.patch" "$destination/package/standalone-bubble/patches/ppsspp/"
+cp "$scripts/rk3566-ppsspp-fe-backend.patch" "$destination/package/standalone-bubble/patches/ppsspp/"
 cp "$scripts/rk3566-ppsspp-rgb10max3-panel.patch" "$destination/package/standalone-bubble/patches/ppsspp/"
 cp "$scripts/rk3566-ppsspp-depth-worker.patch" "$destination/package/standalone-bubble/patches/ppsspp/"
 cp "$scripts/stage-ppsspp-malisx2.sh" "$destination/scripts/"

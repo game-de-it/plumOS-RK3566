@@ -7,8 +7,8 @@
 -    value = profile + 11;
 +    value = profile + 11;
 +    if (strcmp(value, "ppsspp") == 0) value = "PPSSPP-MALISX2";
++    if (strcmp(value, "ppsspp-gles") == 0) value = "PPSSPP-OpenGL ES";
 +    if (strcmp(value, "armsx2") == 0) value = "ARMSX2-MALISX2";
-+
    }
    if (label && value && value[0]) {
      snprintf(out, out_size, "%s: %s", label, value);
@@ -21,8 +21,8 @@
 -    value = profile + 11;
 +    value = profile + 11;
 +    if (strcmp(value, "ppsspp") == 0) value = "PPSSPP-MALISX2";
++    if (strcmp(value, "ppsspp-gles") == 0) value = "PPSSPP-OpenGL ES";
 +    if (strcmp(value, "armsx2") == 0) value = "ARMSX2-MALISX2";
-+
    }
    if (label && value && value[0]) {
      snprintf(display, sizeof(display), "%s: %s", label, value);
