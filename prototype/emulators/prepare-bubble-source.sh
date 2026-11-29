@@ -200,4 +200,5 @@ PY
 patch -s -d "$destination" -p1 < "$scripts/rk3566-ppsspp-malisx2.patch"
 cp "$scripts/rk3566-ppsspp-vulkan-only.patch" "$destination/package/standalone-bubble/patches/ppsspp/"
 cp "$scripts/rk3566-ppsspp-rgb10max3-panel.patch" "$destination/package/standalone-bubble/patches/ppsspp/"
+cp "$scripts/rk3566-ppsspp-depth-worker.patch" "$destination/package/standalone-bubble/patches/ppsspp/"
 cp "$scripts/stage-ppsspp-malisx2.sh" "$destination/scripts/"
