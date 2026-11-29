@@ -139,6 +139,7 @@ if 'ppsspp_menu=0\n' not in launcher.read_text():
 flycast_profile = "retroarch:flycast_malisx2"
 flycast_core = "cores/flycast_malisx2_libretro.so"
 vulkan_frontend = "bin/retroarch-vulkan"
+malisx2_legacy_kms = "frontend/lib/libplumos-malisx2-legacy-kms.so"
 flycast_vulkan = (root / flycast_core).is_file()
 if flycast_vulkan != (root / vulkan_frontend).is_file():
     raise SystemExit("Flycast MaliSX2 requires both its core and Vulkan RetroArch")
@@ -193,6 +194,21 @@ if flycast2021_malisx2:
         (root / flycast2021_info).read_text().replace("Flycast 2021", "Flycast 2021 (MaliSX2)")
     )
     changed.update((flycast2021_malisx2_core, flycast2021_malisx2_info))
+
+if flycast_vulkan and (root / malisx2_legacy_kms).is_file():
+    launcher = root / "bin/plumos-retroarch-launch"
+    original = launcher.read_text()
+    anchor = "    unset VK_ADD_DRIVER_FILES\n    drm_preload=\n"
+    configured = anchor + (
+        '    if [ "$(uname -r)" = 4.19.172 ]; then\n'
+        '        drm_preload="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"\n'
+        '    fi\n'
+    )
+    if configured not in original:
+        if original.count(anchor) != 1:
+            raise SystemExit("Cannot locate the MaliSX2 DRM preload setting")
+        write(launcher, original.replace(anchor, configured), original)
+    changed.add(malisx2_legacy_kms)
 
 for path in (
     *root.glob("components/*/manifest.json"),
@@ -322,6 +338,8 @@ for path in root.glob("components/*/checksums.sha256"):
             new_files += (flycast2021_malisx2_core, flycast2021_malisx2_info)
     elif path.parent.name == "retroarch" and flycast_vulkan:
         new_files = (vulkan_frontend,)
+        if (root / malisx2_legacy_kms).is_file():
+            new_files += (malisx2_legacy_kms,)
     recorded = {line.split("  ", 1)[1] for line in entries}
     for relative in new_files:
         if relative not in recorded:

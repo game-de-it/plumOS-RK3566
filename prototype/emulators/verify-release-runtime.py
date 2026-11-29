@@ -63,6 +63,7 @@ if flycast_vulkan:
     if flycast_vulkan["renderer"] != "malisx2-vulkan-kmsdrm":
         raise SystemExit("Flycast MaliSX2 requires the Vulkan renderer")
     require("bin/retroarch-vulkan", executable=True)
+    require("frontend/lib/libplumos-malisx2-legacy-kms.so")
     require("info/flycast_malisx2_libretro.info")
 
 flycast2021 = routes.get(("dreamcast", "retroarch:flycast2021"))
