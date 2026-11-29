@@ -359,3 +359,5 @@ for path in root.glob("components/*/checksums.sha256"):
             digest = hashlib.sha256((root / relative).read_bytes()).hexdigest()
             entries.append(f"{digest}  {relative}")
     write(path, "\n".join(entries) + "\n", text)
+
+subprocess.run([sys.executable, str(prototype / "emulators/configure-armsx2.py"), str(root)], check=True)

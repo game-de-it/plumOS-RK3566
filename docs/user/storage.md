@@ -34,6 +34,7 @@ These paths apply to games launched through the v0.2.0 frontend. They are relati
 | YabaSanshiro (SA, Sega Saturn) | `config/standalone/yabasanshiro/home/.yabasanshiro/backup.bin` | `.yss` files in the same `.yabasanshiro/` folder |
 | OpenBOR (SA) | `config/standalone/openbor/data/Saves/` | Unavailable |
 | PPSSPP (SA, PSP) | [PPSSPP save locations](#ppsspp) | [PPSSPP save locations](#ppsspp) |
+| ARMSX2 (SA, PS2, builds with the experimental route) | `.ps2` memory cards in `state/standalone/armsx2/ARMSX2/memcards/` | `.p2s` files in `state/standalone/armsx2/ARMSX2/sstates/` |
 
 For RetroArch, also check subfolders named for the core or the ROM's parent folder. Save and state support and file formats depend on the core. Games using writable disk images can also store changes in the disk image itself.
 
