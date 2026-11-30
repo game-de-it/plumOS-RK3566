@@ -71,6 +71,16 @@ for dependency in (
     require(ppsspp_driver / dependency)
 require("frontend/lib/libplumos-malisx2-legacy-kms.so")
 
+n64_malisx2 = routes.get(("n64", "retroarch:mupen64plus_next_malisx2"))
+if n64_malisx2:
+    n64 = next(system for system in catalog["systems"] if system["id"] == "n64")
+    if (n64["default_launch_profile"] != "retroarch:parallel_n64" or
+            n64_malisx2["renderer"] != "malisx2-vulkan-kmsdrm"):
+        raise SystemExit("N64 must retain its default core and expose MaliSX2 as a Vulkan alternative")
+    require("bin/retroarch-vulkan", executable=True)
+    require("info/mupen64plus_next_malisx2_libretro.info")
+    require("licenses/Mupen64Plus-Next-MaliSX2-LICENSE")
+
 armsx2 = routes.get(("ps2", "standalone:armsx2"))
 if armsx2:
     if armsx2["renderer"] != "malisx2-vulkan-direct":

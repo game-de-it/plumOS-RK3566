@@ -43,10 +43,15 @@ if [ "${PLUMOS_ENABLE_ARMSX2:-0}" = 1 ]; then
     bash "$prototype/emulators/build-armsx2.sh" "$work/runtime/emulator/standalone/armsx2"
 fi
 if [ "${PLUMOS_ENABLE_FLYCAST_MALISX2:-0}" = 1 ]; then
-    bash "$prototype/emulators/build-flycast-malisx2.sh" "$work/bubble" "$work/flycast-malisx2"
-    install -m755 "$work/flycast-malisx2/retroarch-vulkan" "$work/runtime/bin/"
-    install -m644 "$work/flycast-malisx2/flycast_malisx2_libretro.so" "$work/runtime/cores/"
+    bash "$prototype/emulators/build-flycast-malisx2.sh" "$work/bubble" "$work/vulkan"
+    install -m644 "$work/vulkan/flycast_malisx2_libretro.so" "$work/runtime/cores/"
+else
+    bash "$prototype/emulators/build-flycast-malisx2.sh" "$work/bubble" "$work/vulkan" --retroarch-only
 fi
+install -m755 "$work/vulkan/retroarch-vulkan" "$work/runtime/bin/"
+bash "$prototype/emulators/build-n64-malisx2.sh" "$work/n64-malisx2"
+install -m644 "$work/n64-malisx2/mupen64plus_next_malisx2_libretro.so" "$work/runtime/cores/"
+install -m644 "$work/n64-malisx2/Mupen64Plus-Next-MaliSX2-LICENSE" "$work/runtime/licenses/"
 display="$prototype/emulators/display"
 private_display="$work/runtime/lib/rgb10max3"
 "$display/build-rgb10max3-sdl.sh" "$work/bubble/build/downloads/SDL2-2.32.0.tar.gz" \

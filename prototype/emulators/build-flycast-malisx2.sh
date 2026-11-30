@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 
-if [ "$#" -ne 2 ]; then
-    echo "Usage: $0 PREPARED_BUBBLE_SOURCE NEW_OUTPUT_DIRECTORY" >&2
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ] || { [ "$#" -eq 3 ] && [ "$3" != --retroarch-only ]; }; then
+    echo "Usage: $0 PREPARED_BUBBLE_SOURCE NEW_OUTPUT_DIRECTORY [--retroarch-only]" >&2
     exit 2
 fi
 source=$(cd "$1" && pwd)
@@ -11,7 +11,7 @@ output=$(cd "$2" && pwd)
 image=plumos-rk3566-bubble-tools:ec81d42
 
 docker run --rm -i --platform linux/arm64 \
-    -v "$source:/base:ro" -v "$output:/out" "$image" bash -s <<'BUILD'
+    -v "$source:/base:ro" -v "$output:/out" "$image" bash -s -- "${3:-}" <<'BUILD'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
@@ -55,6 +55,16 @@ build_flycast() (
     install -m644 flycast_libretro.so /out/flycast_malisx2_libretro.so
     strip --strip-unneeded /out/flycast_malisx2_libretro.so
 )
+
+if [ "${1:-}" = --retroarch-only ]; then
+    build_retroarch > /out/retroarch-build.log 2>&1 &
+    wait "$!" || {
+        tail -n 30 /out/retroarch-build.log >&2
+        exit 1
+    }
+    (cd /out && sha256sum retroarch-vulkan > SHA256SUMS)
+    exit 0
+fi
 
 build_retroarch > /out/retroarch-build.log 2>&1 &
 retroarch_job=$!

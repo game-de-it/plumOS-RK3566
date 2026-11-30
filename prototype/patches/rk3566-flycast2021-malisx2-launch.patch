@@ -22,15 +22,6 @@
          {
              printf '%s\n' 'video_driver = "vulkan"' 'video_context_driver = "khr_display"'
              printf '%s\n' 'video_fullscreen = "true"' 'video_threaded = "false"'
-@@ -239,7 +243,7 @@
-         } >"$append_config"
-         ;;
- esac
--if [ "$core_id" = flycast2021 ]; then
-+if [ "$core_id" = flycast2021 ] || [ "$core_id" = flycast2021_malisx2 ]; then
-     # Match ROCKNIX's RK3566 RetroArch pacing on the managed plumOS PCM.
-     printf '%s\n' 'video_vsync = "true"' 'video_hard_sync = "false"' \
-         'audio_driver = "alsathread"' 'audio_latency = "32"' 'audio_sync = "true"' \
 @@ -405,7 +409,7 @@
  # RetroArch serializes appended settings on exit and on Save Current
  # Configuration. Keep explicit Game Gear geometry in a disposable cfg beside
