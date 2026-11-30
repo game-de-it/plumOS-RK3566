@@ -70,6 +70,8 @@ v0.2.1以前のSYSTEMを基にv0.2.2を作る場合は、現行ソースでビ�
 
 v0.2.0試験イメージは `prototype/verify-rk3566-update.sh IMG BUILD_RUNTIME_UPDATE_PY SIGNING_KEY` で確認できます。Docker内でイメージの標準System Updateメニューを操作し、内蔵公開鍵で署名を照合します。次回起動相当の適用、未確定時の復旧、正常確定も同じ更新プログラムで試験します。
 
+ParaLLEl N64とares N64をSYSTEMへ追加する場合は、`prototype/emulators/build-parallel-n64-vulkan.sh` と `prototype/emulators/build-ares-n64.sh` でビルドします。SYSTEM再構成時は、それぞれの出力ディレクトリを `PLUMOS_PARALLEL_N64_VULKAN_BUILD` と `PLUMOS_ARES_N64_BUILD` に指定します。両コアのVulkan経路は、ほかのMaliSX2コアとRetroArch Vulkanを共有します。
+
 ## ランタイム更新パッケージ
 
 新規ビルドには `prototype/update/rk3566-update-public.pem` を収録します。配布用パッケージはこの公開鍵に対応するRK3566の秘密鍵を使い、署名前に秘密鍵から取り出した公開鍵が収録済みの公開鍵と一致することを確認します。秘密鍵はビルド成果物やGitに含めず、保護された場所に保管します。[ユーザー向け更新手順とv0.1.xからの移行](../user/updates.ja.md)

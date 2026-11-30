@@ -40,6 +40,8 @@ RetroArchではコアやROMの親フォルダで分けられたサブフォル�
 
 N64の `RA: MUPEN64-MALISX2` は、通常セーブを `saves/N64/Mupen64Plus-Next (MaliSX2)/`、ステートを `states/N64/Mupen64Plus-Next (MaliSX2)/` に保存します。コアを切り替えても、それぞれのセーブは残ります。
 
+`RA: PARALLEL-N64 GLES` と `RA: PARALLEL-N64 VK` は `saves/N64/ParaLLEl N64 (GLideN64)/` と `states/N64/ParaLLEl N64 (GLideN64)/` を共有します。`RA: ARES N64` は `saves/N64/ares N64/Nintendo 64/` と `states/N64/ares N64/` を使います。
+
 PyxelとPortsの保存先はゲームごとに異なります。ホームフォルダに保存するPyxelゲームでは `state/pyxel-home/` を確認してください。PortMasterから起動するPortsでは `state/portmaster/home/` と `state/portmaster/data/upstream/` も確認してください。ゲーム自身がゲームフォルダに保存する場合もあるので、SD2のゲームフォルダもバックアップ対象に含めてください。Pyxelの共通ステート機能はなく、Portsのステートは各移植版の実装によります。
 
 バックアップ前にエミュレータを終了してください。カード全体をバックアップするか、SFTPやADBで該当フォルダをコピーします。PicoArch、PCSX-ReARMed、YabaSanshiroではドットで始まるフォルダも含めてください。ステートを移行する場合は、作成時と同じエミュレータとコアを使ってください。

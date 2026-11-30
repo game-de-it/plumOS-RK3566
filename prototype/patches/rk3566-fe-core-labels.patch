@@ -1,10 +1,13 @@
 --- a/src/frontend/plumos_text_ui.c
 +++ b/src/frontend/plumos_text_ui.c
-@@ -1482,12 +1482,16 @@
+@@ -1482,12 +1482,19 @@
    if (strncmp(profile, "retroarch:", 10) == 0) {
      label = "RA";
      value = profile + 10;
 +    if (strcmp(value, "mupen64plus_next_malisx2") == 0) value = "MUPEN64-MALISX2";
++    if (strcmp(value, "parallel_n64_gles") == 0) value = "PARALLEL-N64 GLES";
++    if (strcmp(value, "parallel_n64_malisx2") == 0) value = "PARALLEL-N64 VK";
++    if (strcmp(value, "ares_n64") == 0) value = "ARES N64";
    } else if (strncmp(profile, "picoarch:", 9) == 0) {
      label = "PICO";
      value = profile + 9;
@@ -19,11 +22,14 @@
      snprintf(out, out_size, "%s: %s", label, value);
 --- a/src/frontend/plumos_controller_ui.c
 +++ b/src/frontend/plumos_controller_ui.c
-@@ -8595,12 +8595,16 @@
+@@ -8595,12 +8595,19 @@
    if (strncmp(profile, "retroarch:", 10) == 0) {
      label = "RA";
      value = profile + 10;
 +    if (strcmp(value, "mupen64plus_next_malisx2") == 0) value = "MUPEN64-MALISX2";
++    if (strcmp(value, "parallel_n64_gles") == 0) value = "PARALLEL-N64 GLES";
++    if (strcmp(value, "parallel_n64_malisx2") == 0) value = "PARALLEL-N64 VK";
++    if (strcmp(value, "ares_n64") == 0) value = "ARES N64";
    } else if (strncmp(profile, "picoarch:", 9) == 0) {
      label = "PICO";
      value = profile + 9;

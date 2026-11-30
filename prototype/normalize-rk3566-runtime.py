@@ -158,8 +158,35 @@ n64_malisx2_core = f"cores/{n64_malisx2_id}_libretro.so"
 n64_malisx2_info = f"info/{n64_malisx2_id}_libretro.info"
 n64_malisx2_license = "licenses/Mupen64Plus-Next-MaliSX2-LICENSE"
 n64_malisx2 = (root / n64_malisx2_core).is_file()
+parallel_n64_vulkan = (root / "cores/parallel_n64_malisx2_libretro.so").is_file()
+ares_n64 = (root / "cores/ares_n64_libretro.so").is_file()
+n64_alternatives = {}
+if parallel_n64_vulkan:
+    parallel_binary = root / "cores/parallel_n64_malisx2_libretro.so"
+    shutil.copyfile(parallel_binary, root / "cores/parallel_n64_gles_libretro.so")
+    for core_id, renderer in (
+        ("parallel_n64_gles", "hardware-gles"),
+        ("parallel_n64_malisx2", "malisx2-vulkan-kmsdrm"),
+    ):
+        n64_alternatives[core_id] = {
+            "renderer": renderer,
+            "source": "https://github.com/libretro/parallel-n64.git",
+            "source_commit": "7baf0f5ceb592682c945d2212eb76faf8d6dd681",
+            "license": "licenses/ParaLLEl-N64-Vulkan-LICENSE",
+            "spdx": "GPL-2.0-only",
+            "name": "ParaLLEl N64 (GLideN64)",
+        }
+if ares_n64:
+    n64_alternatives["ares_n64"] = {
+        "renderer": "malisx2-vulkan-kmsdrm",
+        "source": "https://github.com/altiereslima/Ares-n64-Libretro.git",
+        "source_commit": "920026ea1117bea52b0f6d616ebe28f9d79d7260",
+        "license": "licenses/ares-N64-LICENSE",
+        "spdx": "ISC",
+        "name": "ares N64",
+    }
 flycast_vulkan = (root / flycast_core).is_file()
-vulkan_retroarch = flycast_vulkan or n64_malisx2
+vulkan_retroarch = flycast_vulkan or n64_malisx2 or bool(n64_alternatives)
 if vulkan_retroarch:
     if not (root / vulkan_frontend).is_file():
         raise SystemExit("MaliSX2 cores require Vulkan RetroArch")
@@ -203,21 +230,44 @@ flycast2021_malisx2_profile = f"retroarch:{flycast2021_malisx2_id}"
 flycast2021_malisx2_core = f"cores/{flycast2021_malisx2_id}_libretro.so"
 flycast2021_malisx2_info = f"info/{flycast2021_malisx2_id}_libretro.info"
 flycast2021_malisx2 = flycast2021 and flycast_vulkan
-if flycast2021_malisx2 or n64_malisx2:
+if flycast2021_malisx2 or n64_malisx2 or n64_alternatives:
     launcher = root / "bin/plumos-retroarch-launch"
     if 'flycast_malisx2|flycast2021_malisx2' not in launcher.read_text():
         with (prototype / "patches/rk3566-flycast2021-malisx2-launch.patch").open() as patch:
             subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
                            stdin=patch, check=True)
         changed.add("bin/plumos-retroarch-launch")
-if n64_malisx2:
-    if not (root / n64_malisx2_license).is_file():
-        raise SystemExit("N64 MaliSX2 requires its upstream license")
-    if f"|{n64_malisx2_id})" not in launcher.read_text():
+if n64_malisx2 or n64_alternatives:
+    if f"|{n64_malisx2_id}" not in launcher.read_text():
         with (prototype / "patches/rk3566-n64-malisx2-launch.patch").open() as patch:
             subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
                            stdin=patch, check=True)
         changed.add("bin/plumos-retroarch-launch")
+if n64_alternatives:
+    if 'parallel_n64_malisx2|ares_n64) malisx2=1' not in launcher.read_text():
+        with (prototype / "patches/rk3566-n64-alternatives-launch.patch").open() as patch:
+            subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
+                           stdin=patch, check=True)
+        changed.add("bin/plumos-retroarch-launch")
+    for core_id, core in n64_alternatives.items():
+        if not (root / core["license"]).is_file():
+            raise SystemExit(f"{core_id} requires its upstream license")
+        extensions = "n64|v64|z64|zip" if core_id == "ares_n64" else "n64|v64|z64|zip|7z"
+        api = "OpenGL ES 3.x" if core_id == "parallel_n64_gles" else "Vulkan"
+        (root / f"info/{core_id}_libretro.info").write_text(
+            f'display_name = "Nintendo 64 ({core["name"]}, {api})"\n'
+            f'corename = "{core["name"]}"\n'
+            f'supported_extensions = "{extensions}"\n'
+            f'license = "{core["spdx"]}"\n'
+            f'required_hw_api = "{api}"\n'
+            'categories = "Emulator"\nsystemname = "Nintendo 64"\n'
+            'database = "Nintendo - Nintendo 64"\nhw_render = "true"\n'
+            'is_experimental = "true"\nsavestate = "true"\n'
+        )
+        changed.update((f"cores/{core_id}_libretro.so", f"info/{core_id}_libretro.info", core["license"]))
+if n64_malisx2:
+    if not (root / n64_malisx2_license).is_file():
+        raise SystemExit("N64 MaliSX2 requires its upstream license")
     source = (root / "info/mupen64plus_next_libretro.info").read_text()
     source = source.replace('corename = "Mupen64Plus-Next"', 'corename = "Mupen64Plus-Next (MaliSX2)"')
     source = source.replace('64 (Mupen64Plus-Next)"', '64 (Mupen64Plus-Next / MaliSX2)"')
@@ -292,10 +342,12 @@ for path in (
                 "menu": "apps",
             })
     elif path == root / "config/frontend/systems.json":
-        if n64_malisx2:
+        if n64_malisx2 or n64_alternatives:
             n64 = next(system for system in updated["systems"] if system["id"] == "n64")
-            if n64_malisx2_profile not in n64["launch_profiles"]:
-                n64["launch_profiles"].append(n64_malisx2_profile)
+            profiles = ([n64_malisx2_profile] if n64_malisx2 else []) + [
+                f"retroarch:{core_id}" for core_id in n64_alternatives
+            ]
+            n64["launch_profiles"].extend(profile for profile in profiles if profile not in n64["launch_profiles"])
         psp = next(system for system in updated["systems"] if system["id"] == "psp")
         if ppsspp_gles_profile not in psp["launch_profiles"]:
             psp["launch_profiles"].append(ppsspp_gles_profile)
@@ -307,6 +359,29 @@ for path in (
         if flycast2021_malisx2 and flycast2021_malisx2_profile not in dreamcast["launch_profiles"]:
             dreamcast["launch_profiles"].append(flycast2021_malisx2_profile)
     elif path == root / "config/frontend/runtime-coverage.json":
+        if n64_alternatives:
+            n64 = next(system for system in updated["systems"] if system["system_id"] == "n64")
+            for core_id, core in n64_alternatives.items():
+                profile = f"retroarch:{core_id}"
+                base = next(route for route in n64["routes"] if route["runtime_id"] == "parallel_n64")
+                ares = core_id == "ares_n64"
+                extensions = ["z64", "n64", "v64", "zip"]
+                route = {
+                    **base,
+                    "profile": profile,
+                    "runtime_id": core_id,
+                    "source_core_id": "ares_n64" if ares else "parallel_n64",
+                    "binary": f"cores/{core_id}_libretro.so",
+                    "renderer": core["renderer"],
+                    "content_extensions": extensions if ares else [*extensions, "7z"],
+                    "core_supported_extensions": extensions if ares else [*extensions, "7z", "bin", "u1", "ndd"],
+                    "bios": {**base["bios"], "files": []} if ares else base["bios"],
+                    "license": {**base["license"], "path": core["license"], "declared": core["spdx"]},
+                    "save_supported": True,
+                }
+                index = next((i for i, old in enumerate(n64["routes"]) if old["profile"] == profile),
+                             len(n64["routes"]))
+                n64["routes"][index:index + 1] = [route]
         if n64_malisx2:
             n64 = next(system for system in updated["systems"] if system["system_id"] == "n64")
             if not any(route["profile"] == n64_malisx2_profile for route in n64["routes"]):
@@ -362,6 +437,20 @@ for path in (
             })
     elif path == root / "components/libretro-cores/manifest.json":
         cores = updated["cores"]
+        for core_id, core in n64_alternatives.items():
+            record = {
+                "id": core_id,
+                "source": core["source"],
+                "source_commit": core["source_commit"],
+                "binary": f"{core_id}_libretro.so",
+                "binary_aliases": [],
+                "rendering": core["renderer"],
+                "package_revision": "rk3566-n64-alternatives-v1",
+                "system_asset_root": "",
+                "runtime_libraries": [],
+            }
+            index = next((i for i, item in enumerate(cores) if item["id"] == core_id), len(cores))
+            cores[index:index + 1] = [record]
         if n64_malisx2:
             mupen = next(core for core in cores if core["id"] == "mupen64plus_next")
             n64_core = {
@@ -436,6 +525,8 @@ for path in root.glob("components/*/checksums.sha256"):
         entries.append(f"{digest}  {relative}")
     new_files = ()
     if path.parent.name == "libretro-cores":
+        for core_id, core in n64_alternatives.items():
+            new_files += (f"cores/{core_id}_libretro.so", f"info/{core_id}_libretro.info", core["license"])
         if n64_malisx2:
             new_files += (n64_malisx2_core, n64_malisx2_info, n64_malisx2_license)
         if flycast_vulkan:

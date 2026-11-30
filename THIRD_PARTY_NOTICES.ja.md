@@ -30,6 +30,8 @@ plumOS-RK3566が独自に作成したソフトウェアと文書には[MITライ
 | PPSSPP単体版 | GPL-2.0-or-laterです。PSPSDKなどに個別の著作権・ライセンス表示があり、`licenses/ppsspp-LICENSE.txt` に収録されています。[上流](https://github.com/hrydgard/ppsspp) |
 | MaliSX2とVulkanローダー | PPSSPP、N64、Flycast、ARMSX2のVulkan経路で使用します。MaliSX2 0.6.1はMITで、同梱のMesaコードには個別の条件があります。DebianのVulkanローダーはApache-2.0などのファイル別条件に従います。`emulator/standalone/ppsspp/vulkan/licenses/` に各文書を収録します。[MaliSX2のソース](https://github.com/bmdhacks/malisx2/tree/v0.6.1) |
 | Mupen64Plus-NextとParaLLEl-RDP・ParaLLEl-RSP | N64のMaliSX2経路で使用します。上流のGPL-2.0と、同梱するRDP、RSP、GNU lightningのライセンス文書は `licenses/Mupen64Plus-Next-MaliSX2-LICENSE` に収録します。[使用したソース](https://github.com/libretro/mupen64plus-libretro-nx/tree/98c1b0d877542b01314b3b04272282ba223b65b3) |
+| ParaLLEl N64 | GLESとVulkanで同じGPLのコアを使います。コアと各コンポーネントのライセンス文書は `licenses/ParaLLEl-N64-Vulkan-LICENSE` に収録します。[使用したソース](https://github.com/libretro/parallel-n64/tree/7baf0f5ceb592682c945d2212eb76faf8d6dd681) |
+| ares N64 libretro | コアのISCライセンスと、ParaLLEl-RDP、SLJITのライセンス文書は `licenses/ares-N64-LICENSE` に収録します。[使用したソース](https://github.com/altiereslima/Ares-n64-Libretro/tree/920026ea1117bea52b0f6d616ebe28f9d79d7260) |
 | ARMSX2単体版（追加のPS2経路） | ARM64 SDL版のGPLv3ライセンスとソース・ビルド手順の参照先を `emulator/standalone/armsx2/licenses/` に収録します。同梱素材のライセンス表示は `resources/` 以下にあります。[対応するソースとビルド手順](https://github.com/ARMSX2/ARMSX2/tree/c727c2d13c973a8144cf5abfb553b060d0c90d01) |
 | OpenBOR単体版 | エンジンはBSD-3-Clauseです。ゲームパックには個別の条件があります。同梱の `licenses/openbor-LICENSE` を参照してください。 |
 | DraStic | `steward-fu/nds` の統合コードはLGPL-2.1-onlyです。DraSticの実行ファイルはプロプライエタリで、統合コードのライセンス表記と上流のリリースREADMEだけでは公開再配布の権限を確認できていません。同梱の `licenses/steward-fu-nds-LGPL-2.1` と `licenses/drastic-upstream-NOTICE.txt` を参照してください。 |
