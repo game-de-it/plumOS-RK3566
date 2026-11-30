@@ -40,6 +40,8 @@ For RetroArch, also check subfolders named for the core or the ROM's parent fold
 
 The optional N64 core `RA: MUPEN64-MALISX2` uses `saves/N64/Mupen64Plus-Next (MaliSX2)/` and `states/N64/Mupen64Plus-Next (MaliSX2)/`. Switching cores leaves both sets of saves available.
 
+`RA: PARALLEL-N64 GLES` and `RA: PARALLEL-N64 VK` share `saves/N64/ParaLLEl N64 (GLideN64)/` and `states/N64/ParaLLEl N64 (GLideN64)/`. `RA: ARES N64` uses `saves/N64/ares N64/Nintendo 64/` and `states/N64/ares N64/`.
+
 Pyxel and Ports save locations depend on the game. For Pyxel games that write to their home directory, check `state/pyxel-home/`. For ports launched through PortMaster, also check `state/portmaster/home/` and `state/portmaster/data/upstream/`. Include the game's own folder in backups, even on SD2, because a game can save there. Pyxel has no shared save-state feature. Save states for ports depend on the individual port.
 
 Exit the emulator before backing up. Back up the whole card or copy the relevant folders over SFTP or ADB. Include the folders starting with a dot for PicoArch, PCSX-ReARMed, and YabaSanshiro. Use the same emulator and core when restoring save states.

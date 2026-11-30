@@ -81,6 +81,26 @@ if n64_malisx2:
     require("info/mupen64plus_next_malisx2_libretro.info")
     require("licenses/Mupen64Plus-Next-MaliSX2-LICENSE")
 
+parallel_gles = routes.get(("n64", "retroarch:parallel_n64_gles"))
+parallel_vulkan = routes.get(("n64", "retroarch:parallel_n64_malisx2"))
+if parallel_gles or parallel_vulkan:
+    if not parallel_gles or not parallel_vulkan:
+        raise SystemExit("ParaLLEl N64 requires both GLideN64 launch profiles")
+    if parallel_gles["renderer"] != "hardware-gles" or parallel_vulkan["renderer"] != "malisx2-vulkan-kmsdrm":
+        raise SystemExit("Unexpected ParaLLEl N64 renderer")
+    if require(parallel_gles["binary"]).read_bytes() != require(parallel_vulkan["binary"]).read_bytes():
+        raise SystemExit("Both ParaLLEl N64 routes must use the same core build")
+    require("info/parallel_n64_gles_libretro.info")
+    require("info/parallel_n64_malisx2_libretro.info")
+    require("bin/retroarch-vulkan", executable=True)
+
+ares_n64 = routes.get(("n64", "retroarch:ares_n64"))
+if ares_n64:
+    if ares_n64["renderer"] != "malisx2-vulkan-kmsdrm":
+        raise SystemExit("ares N64 requires the Vulkan renderer")
+    require("info/ares_n64_libretro.info")
+    require("bin/retroarch-vulkan", executable=True)
+
 armsx2 = routes.get(("ps2", "standalone:armsx2"))
 if armsx2:
     if armsx2["renderer"] != "malisx2-vulkan-direct":
