@@ -1,11 +1,16 @@
 --- a/src/frontend/plumos_text_ui.c
 +++ b/src/frontend/plumos_text_ui.c
-@@ -1487,7 +1487,10 @@
+@@ -1482,12 +1482,16 @@
+   if (strncmp(profile, "retroarch:", 10) == 0) {
+     label = "RA";
+     value = profile + 10;
++    if (strcmp(value, "mupen64plus_next_malisx2") == 0) value = "MUPEN64-MALISX2";
+   } else if (strncmp(profile, "picoarch:", 9) == 0) {
+     label = "PICO";
      value = profile + 9;
    } else if (strncmp(profile, "standalone:", 11) == 0) {
      label = "SA";
--    value = profile + 11;
-+    value = profile + 11;
+     value = profile + 11;
 +    if (strcmp(value, "ppsspp") == 0) value = "PPSSPP-MALISX2";
 +    if (strcmp(value, "ppsspp-gles") == 0) value = "PPSSPP-OpenGL ES";
 +    if (strcmp(value, "armsx2") == 0) value = "ARMSX2-MALISX2";
@@ -14,12 +19,17 @@
      snprintf(out, out_size, "%s: %s", label, value);
 --- a/src/frontend/plumos_controller_ui.c
 +++ b/src/frontend/plumos_controller_ui.c
-@@ -8600,7 +8600,10 @@
+@@ -8595,12 +8595,16 @@
+   if (strncmp(profile, "retroarch:", 10) == 0) {
+     label = "RA";
+     value = profile + 10;
++    if (strcmp(value, "mupen64plus_next_malisx2") == 0) value = "MUPEN64-MALISX2";
+   } else if (strncmp(profile, "picoarch:", 9) == 0) {
+     label = "PICO";
      value = profile + 9;
    } else if (strncmp(profile, "standalone:", 11) == 0) {
      label = "SA";
--    value = profile + 11;
-+    value = profile + 11;
+     value = profile + 11;
 +    if (strcmp(value, "ppsspp") == 0) value = "PPSSPP-MALISX2";
 +    if (strcmp(value, "ppsspp-gles") == 0) value = "PPSSPP-OpenGL ES";
 +    if (strcmp(value, "armsx2") == 0) value = "ARMSX2-MALISX2";

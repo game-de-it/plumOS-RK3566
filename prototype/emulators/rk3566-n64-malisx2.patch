@@ -1,0 +1,148 @@
+--- a/libretro/libretro.c
++++ b/libretro/libretro.c
+@@ -651,7 +651,7 @@
+ 
+ void retro_get_system_info(struct retro_system_info *info)
+ {
+-    info->library_name = "Mupen64Plus-Next";
++    info->library_name = "Mupen64Plus-Next (MaliSX2)";
+     info->library_version = "2.8" FLAVOUR_VERSION GIT_VERSION;
+     info->valid_extensions = "n64|v64|z64|bin|u1";
+     info->need_fullpath = false;
+@@ -921,83 +921,10 @@
+        bool save_state_in_background = true;
+        //environ_cb(RETRO_ENVIRONMENT_SET_SAVE_STATE_IN_BACKGROUND, &save_state_in_background);
+ 
+-       var.key = CORE_NAME "-rdp-plugin";
+-       var.value = NULL;
+-       if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+-       {
+-          if (!strcmp(var.value, "gliden64"))
+-          {
+-            plugin_connect_rdp_api(RDP_PLUGIN_GLIDEN64);
+-          }
+-          else if (!strcmp(var.value, "angrylion"))
+-          {
+-             plugin_connect_rdp_api(RDP_PLUGIN_ANGRYLION);
+-          }
+-          else if (!strcmp(var.value, "parallel"))
+-          {
+-             plugin_connect_rdp_api(RDP_PLUGIN_PARALLEL);
+-          }
+-       }
+-       else
+-       {
+-          plugin_connect_rdp_api(RDP_PLUGIN_GLIDEN64);
+-       }
++       /* This build is distributed as the Vulkan N64 route. */
++       plugin_connect_rdp_api(RDP_PLUGIN_PARALLEL);
++       plugin_connect_rsp_api(RSP_PLUGIN_PARALLEL);
+ 
+-       var.key = CORE_NAME "-rsp-plugin";
+-       var.value = NULL;
+-       if (environ_cb(RETRO_ENVIRONMENT_GET_VARIABLE, &var) && var.value)
+-       {
+-          if (!strcmp(var.value, "hle"))
+-          {
+-             // If we use angrylion with hle, we will force parallel if available!
+-             if(current_rdp_type != RDP_PLUGIN_ANGRYLION && current_rdp_type != RDP_PLUGIN_PARALLEL)
+-             {
+-                plugin_connect_rsp_api(RSP_PLUGIN_HLE);
+-             }
+-             else
+-             {
+-#if defined(HAVE_PARALLEL_RSP)
+-                plugin_connect_rsp_api(RSP_PLUGIN_PARALLEL);
+-                log_cb(RETRO_LOG_INFO, "Selected HLE RSP with Angrylion, falling back to Parallel RSP!\n");
+-#elif defined(HAVE_LLE)
+-                plugin_connect_rsp_api(RSP_PLUGIN_CXD4);
+-                log_cb(RETRO_LOG_INFO, "Selected HLE RSP with Angrylion, falling back to CXD4!\n");
+-#else
+-                log_cb(RETRO_LOG_INFO, "Requested Angrylion but no LLE RSP available, falling back to GLideN64!\n");
+-                plugin_connect_rsp_api(RSP_PLUGIN_HLE);
+-                plugin_connect_rdp_api(RDP_PLUGIN_GLIDEN64);
+-#endif 
+-             }
+-          }
+-          else if (!strcmp(var.value, "cxd4"))
+-          {
+-             plugin_connect_rsp_api(RSP_PLUGIN_CXD4);
+-          }
+-          else if (!strcmp(var.value, "parallel"))
+-          {
+-             plugin_connect_rsp_api(RSP_PLUGIN_PARALLEL);
+-          }
+-       }
+-       else
+-       {
+-          if(current_rdp_type != RDP_PLUGIN_ANGRYLION && current_rdp_type != RDP_PLUGIN_PARALLEL)
+-          {
+-                plugin_connect_rsp_api(RSP_PLUGIN_HLE);
+-          }
+-          else
+-          {
+-#if defined(HAVE_PARALLEL_RSP)
+-             plugin_connect_rsp_api(RSP_PLUGIN_PARALLEL);
+-#elif defined(HAVE_LLE)
+-             plugin_connect_rsp_api(RSP_PLUGIN_CXD4);
+-#else
+-             log_cb(RETRO_LOG_INFO, "Requested Angrylion but no LLE RSP available, falling back to GLideN64!\n");
+-             plugin_connect_rdp_api(RDP_PLUGIN_GLIDEN64);
+-             plugin_connect_rsp_api(RSP_PLUGIN_HLE);
+-#endif 
+-          }
+-       }
+-       
+ #ifdef IOS
+        bool can_jit = false;
+        if (!environ_cb(RETRO_ENVIRONMENT_GET_JIT_CAPABLE, &can_jit) || !can_jit)
+--- a/libretro/libretro_core_options.h
++++ b/libretro/libretro_core_options.h
+@@ -68,20 +68,14 @@
+         CORE_NAME "-rdp-plugin",
+         "RDP Plugin",
+         NULL,
+-        "Select a RDP Plugin, use Angrylion (if available) for best compability, GLideN64 for Performance",
++        "Renderer route uses ParaLLEl-RDP.",
+         NULL,
+         NULL,
+         {
+-#ifdef HAVE_THR_AL
+-            {"angrylion", "Angrylion"},
+-#endif
+-#ifdef HAVE_PARALLEL_RDP
+             {"parallel", "ParaLLEl-RDP"},
+-#endif
+-            {"gliden64", "GLideN64"},
+-            { NULL, NULL },
++            {NULL, NULL},
+         },
+-        "gliden64"
++        "parallel"
+     },
+     {
+         CORE_NAME "-43screensize",
+@@ -1397,20 +1391,14 @@
+         CORE_NAME "-rsp-plugin",
+         "RSP Plugin",
+         NULL,
+-        "Select a RSP Plugin, use HLE for best performance, ParaLLEl for best LLE Performance and CXD4 as LLE fallback",
++        "Renderer route uses ParaLLEl.",
+         NULL,
+         NULL,
+         {
+-#ifdef HAVE_LLE
+-            {"cxd4", "CXD4"},
+-#endif
+-#ifdef HAVE_PARALLEL_RSP
+             {"parallel", "ParaLLEl"},
+-#endif
+-            {"hle", "HLE"},
+-            { NULL, NULL },
++            {NULL, NULL},
+         },
+-        "hle"
++        "parallel"
+     },
+     {
+         CORE_NAME "-FrameDuping",

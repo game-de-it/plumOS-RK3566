@@ -26,6 +26,13 @@ if [ -n "${PLUMOS_FLYCAST_MALISX2_BUILD:-}" ]; then
     install -m755 "$PLUMOS_FLYCAST_MALISX2_BUILD/retroarch-vulkan" "$work/"
     install -m644 "$PLUMOS_FLYCAST_MALISX2_BUILD/flycast_malisx2_libretro.so" "$work/"
 fi
+if [ -n "${PLUMOS_RETROARCH_VULKAN_BUILD:-}" ]; then
+    install -m755 "$PLUMOS_RETROARCH_VULKAN_BUILD" "$work/retroarch-vulkan"
+fi
+if [ -n "${PLUMOS_N64_MALISX2_BUILD:-}" ]; then
+    install -m644 "$PLUMOS_N64_MALISX2_BUILD/mupen64plus_next_malisx2_libretro.so" "$work/"
+    install -m644 "$PLUMOS_N64_MALISX2_BUILD/Mupen64Plus-Next-MaliSX2-LICENSE" "$work/"
+fi
 if [ -n "${PLUMOS_FLYCAST2021_BUILD:-}" ]; then
     install -m644 "$PLUMOS_FLYCAST2021_BUILD/flycast2021_libretro.so" "$work/"
     install -m644 "$PLUMOS_FLYCAST2021_BUILD/Flycast2021-LICENSE" "$work/"
@@ -74,7 +81,13 @@ if [ -f /build/PPSSPPSDL ]; then
 fi
 if [ -f /build/retroarch-vulkan ]; then
     install -m755 /build/retroarch-vulkan "$frontend/bin/"
+fi
+if [ -f /build/flycast_malisx2_libretro.so ]; then
     install -m644 /build/flycast_malisx2_libretro.so "$frontend/cores/"
+fi
+if [ -f /build/mupen64plus_next_malisx2_libretro.so ]; then
+    install -m644 /build/mupen64plus_next_malisx2_libretro.so "$frontend/cores/"
+    install -m644 /build/Mupen64Plus-Next-MaliSX2-LICENSE "$frontend/licenses/"
 fi
 if [ -f /build/flycast2021_libretro.so ]; then
     install -m644 /build/flycast2021_libretro.so "$frontend/cores/"

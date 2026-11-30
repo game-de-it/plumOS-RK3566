@@ -152,20 +152,29 @@ flycast_profile = "retroarch:flycast_malisx2"
 flycast_core = "cores/flycast_malisx2_libretro.so"
 vulkan_frontend = "bin/retroarch-vulkan"
 malisx2_legacy_kms = "frontend/lib/libplumos-malisx2-legacy-kms.so"
+n64_malisx2_id = "mupen64plus_next_malisx2"
+n64_malisx2_profile = f"retroarch:{n64_malisx2_id}"
+n64_malisx2_core = f"cores/{n64_malisx2_id}_libretro.so"
+n64_malisx2_info = f"info/{n64_malisx2_id}_libretro.info"
+n64_malisx2_license = "licenses/Mupen64Plus-Next-MaliSX2-LICENSE"
+n64_malisx2 = (root / n64_malisx2_core).is_file()
 flycast_vulkan = (root / flycast_core).is_file()
-if flycast_vulkan != (root / vulkan_frontend).is_file():
-    raise SystemExit("Flycast MaliSX2 requires both its core and Vulkan RetroArch")
-if flycast_vulkan:
+vulkan_retroarch = flycast_vulkan or n64_malisx2
+if vulkan_retroarch:
+    if not (root / vulkan_frontend).is_file():
+        raise SystemExit("MaliSX2 cores require Vulkan RetroArch")
     launcher = root / "bin/plumos-retroarch-launch"
     if 'retroarch=$PLUMOS_ROOT/bin/retroarch-vulkan\n' not in launcher.read_text():
         with (prototype / "patches/rk3566-flycast-malisx2-launch.patch").open() as patch:
             subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
                            stdin=patch, check=True)
         changed.add("bin/plumos-retroarch-launch")
+    changed.add(vulkan_frontend)
+if flycast_vulkan:
     info = root / "info/flycast_malisx2_libretro.info"
     existing = (root / "info/flycast_libretro.info").read_text()
     info.write_text(existing.replace('corename = "Flycast"', 'corename = "Flycast (MaliSX2)"'))
-    changed.update((flycast_core, vulkan_frontend, info.relative_to(root).as_posix()))
+    changed.update((flycast_core, info.relative_to(root).as_posix()))
 
 flycast2021_profile = "retroarch:flycast2021"
 flycast2021_core = "cores/flycast2021_libretro.so"
@@ -194,13 +203,38 @@ flycast2021_malisx2_profile = f"retroarch:{flycast2021_malisx2_id}"
 flycast2021_malisx2_core = f"cores/{flycast2021_malisx2_id}_libretro.so"
 flycast2021_malisx2_info = f"info/{flycast2021_malisx2_id}_libretro.info"
 flycast2021_malisx2 = flycast2021 and flycast_vulkan
-if flycast2021_malisx2:
+if flycast2021_malisx2 or n64_malisx2:
     launcher = root / "bin/plumos-retroarch-launch"
-    if 'flycast_malisx2|flycast2021_malisx2)' not in launcher.read_text():
+    if 'flycast_malisx2|flycast2021_malisx2' not in launcher.read_text():
         with (prototype / "patches/rk3566-flycast2021-malisx2-launch.patch").open() as patch:
             subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
                            stdin=patch, check=True)
         changed.add("bin/plumos-retroarch-launch")
+if n64_malisx2:
+    if not (root / n64_malisx2_license).is_file():
+        raise SystemExit("N64 MaliSX2 requires its upstream license")
+    if f"|{n64_malisx2_id})" not in launcher.read_text():
+        with (prototype / "patches/rk3566-n64-malisx2-launch.patch").open() as patch:
+            subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
+                           stdin=patch, check=True)
+        changed.add("bin/plumos-retroarch-launch")
+    source = (root / "info/mupen64plus_next_libretro.info").read_text()
+    source = source.replace('corename = "Mupen64Plus-Next"', 'corename = "Mupen64Plus-Next (MaliSX2)"')
+    source = source.replace('64 (Mupen64Plus-Next)"', '64 (Mupen64Plus-Next / MaliSX2)"')
+    source = source.replace('OpenGL Core >= 3.3 | OpenGL ES >= 2.0', 'Vulkan')
+    source = source.replace('is_experimental = "false"', 'is_experimental = "true"')
+    source = source[:source.index('description = ')] + (
+        'description = "Mupen64Plus-Next with ParaLLEl-RDP and ParaLLEl-RSP on MaliSX2 Vulkan."\n'
+    )
+    (root / n64_malisx2_info).write_text(source)
+    changed.update((n64_malisx2_core, n64_malisx2_info, n64_malisx2_license))
+if flycast2021_malisx2:
+    original = launcher.read_text()
+    flycast2021_pacing = 'if [ "$core_id" = flycast2021 ]; then\n    # Match ROCKNIX'
+    write(launcher, original.replace(
+        flycast2021_pacing,
+        'if [ "$core_id" = flycast2021 ] || [ "$core_id" = flycast2021_malisx2 ]; then\n    # Match ROCKNIX',
+    ), original)
     shutil.copyfile(root / flycast2021_core, root / flycast2021_malisx2_core)
     (root / flycast2021_malisx2_info).write_text(
         (root / flycast2021_info).read_text().replace("Flycast 2021", "Flycast 2021 (MaliSX2)")
@@ -223,7 +257,7 @@ if flycast2021 or (root / "emulator/standalone/armsx2/armsx2-sdl").is_file():
     shutil.copyfile(prototype / "emulators/dmc-floor.sh", path)
     changed.add(dmc_floor)
 
-if flycast_vulkan and (root / malisx2_legacy_kms).is_file():
+if vulkan_retroarch and (root / malisx2_legacy_kms).is_file():
     launcher = root / "bin/plumos-retroarch-launch"
     original = launcher.read_text()
     anchor = "    unset VK_ADD_DRIVER_FILES\n    drm_preload=\n"
@@ -258,6 +292,10 @@ for path in (
                 "menu": "apps",
             })
     elif path == root / "config/frontend/systems.json":
+        if n64_malisx2:
+            n64 = next(system for system in updated["systems"] if system["id"] == "n64")
+            if n64_malisx2_profile not in n64["launch_profiles"]:
+                n64["launch_profiles"].append(n64_malisx2_profile)
         psp = next(system for system in updated["systems"] if system["id"] == "psp")
         if ppsspp_gles_profile not in psp["launch_profiles"]:
             psp["launch_profiles"].append(ppsspp_gles_profile)
@@ -269,6 +307,19 @@ for path in (
         if flycast2021_malisx2 and flycast2021_malisx2_profile not in dreamcast["launch_profiles"]:
             dreamcast["launch_profiles"].append(flycast2021_malisx2_profile)
     elif path == root / "config/frontend/runtime-coverage.json":
+        if n64_malisx2:
+            n64 = next(system for system in updated["systems"] if system["system_id"] == "n64")
+            if not any(route["profile"] == n64_malisx2_profile for route in n64["routes"]):
+                mupen = next(route for route in n64["routes"] if route["runtime_id"] == "mupen64plus_next")
+                n64["routes"].append({
+                    **mupen,
+                    "profile": n64_malisx2_profile,
+                    "runtime_id": n64_malisx2_id,
+                    "binary": n64_malisx2_core,
+                    "renderer": "malisx2-vulkan-kmsdrm",
+                    "rendering": "malisx2-vulkan-kmsdrm",
+                    "license": {**mupen["license"], "path": n64_malisx2_license},
+                })
         psp = next(system for system in updated["systems"] if system["system_id"] == "psp")
         if not any(route["profile"] == ppsspp_gles_profile for route in psp["routes"]):
             ppsspp = next(route for route in psp["routes"] if route["profile"] == "standalone:ppsspp")
@@ -311,6 +362,20 @@ for path in (
             })
     elif path == root / "components/libretro-cores/manifest.json":
         cores = updated["cores"]
+        if n64_malisx2:
+            mupen = next(core for core in cores if core["id"] == "mupen64plus_next")
+            n64_core = {
+                **mupen,
+                "id": n64_malisx2_id,
+                "binary": Path(n64_malisx2_core).name,
+                "package_revision": "rk3566-n64-malisx2-v1",
+                "patch_sha256": hashlib.sha256(
+                    (prototype / "emulators/rk3566-n64-malisx2.patch").read_bytes()
+                ).hexdigest(),
+                "rendering": "malisx2-vulkan-kmsdrm",
+            }
+            existing = next((index for index, core in enumerate(cores) if core["id"] == n64_malisx2_id), len(cores))
+            cores[existing:existing + 1] = [n64_core]
         if flycast_vulkan and not any(core["id"] == "flycast_malisx2" for core in cores):
             flycast = next(core for core in cores if core["id"] == "flycast")
             cores.append({
@@ -371,13 +436,15 @@ for path in root.glob("components/*/checksums.sha256"):
         entries.append(f"{digest}  {relative}")
     new_files = ()
     if path.parent.name == "libretro-cores":
+        if n64_malisx2:
+            new_files += (n64_malisx2_core, n64_malisx2_info, n64_malisx2_license)
         if flycast_vulkan:
             new_files += (flycast_core, "info/flycast_malisx2_libretro.info")
         if flycast2021:
             new_files += (flycast2021_core, flycast2021_info, flycast2021_license)
         if flycast2021_malisx2:
             new_files += (flycast2021_malisx2_core, flycast2021_malisx2_info)
-    elif path.parent.name == "retroarch" and flycast_vulkan:
+    elif path.parent.name == "retroarch" and vulkan_retroarch:
         new_files = (vulkan_frontend,)
     elif path.parent.name == "standalone":
         if (root / malisx2_legacy_kms).is_file():
