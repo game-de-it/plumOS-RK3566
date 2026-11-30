@@ -27,6 +27,7 @@ plumOS-RK3566が独自に作成したソフトウェアと文書には[MITライ
 | RetroArch・PicoArchのコア | [コア一覧](docs/licenses/libretro-cores.tsv)に136プロファイル分のライセンス表記、同梱文書パス、ソースとリビジョンを掲載しています。Snes9x系、FinalBurn系、Genesis Plus GXなどには非商用条件や独自条件があります。各ライセンス本文で対象範囲と条件を確認してください。 |
 | PicoArch | 本体の独自コードはBSD-3-Clauseです。libpicofeにはGPL・LGPL・MAMEの選択肢があり、一部のフィルターはMITです。同梱の `licenses/picoarch-LICENSE` を参照してください。 |
 | PCSX-ReARMed・Yaba Sanshiro単体版 | GNU GPLバージョン2の本文を同梱しています。バージョンの選択条件と依存コードはソースの各表記に従います。同梱の `licenses/pcsx-rearmed-standalone-COPYING` と `licenses/yabasanshiro-LICENSE` を参照してください。 |
+| YabaSanshiro-Pirry単体版 | `emulator/standalone/yabasanshiro-pirry/COPYING.txt` にGNU GPLバージョン2の本文を同梱しています。依存コードの条件はソースの各表記に従います。 [ソース](https://github.com/pirrypirrypirry/yabasanshiro-pirry/tree/b50948b36ebe3f89e938a4bc05e2e9ff27a11565) · [ビルド手順](prototype/emulators/build-yabasanshiro-pirry.sh) |
 | PPSSPP単体版 | GPL-2.0-or-laterです。PSPSDKなどに個別の著作権・ライセンス表示があり、`licenses/ppsspp-LICENSE.txt` に収録されています。[上流](https://github.com/hrydgard/ppsspp) |
 | MaliSX2とVulkanローダー | PPSSPP、N64、Flycast、ARMSX2のVulkan経路で使用します。MaliSX2 0.6.1はMITで、同梱のMesaコードには個別の条件があります。DebianのVulkanローダーはApache-2.0などのファイル別条件に従います。`emulator/standalone/ppsspp/vulkan/licenses/` に各文書を収録します。[MaliSX2のソース](https://github.com/bmdhacks/malisx2/tree/v0.6.1) |
 | Mupen64Plus-NextとParaLLEl-RDP・ParaLLEl-RSP | N64のMaliSX2経路で使用します。上流のGPL-2.0と、同梱するRDP、RSP、GNU lightningのライセンス文書は `licenses/Mupen64Plus-Next-MaliSX2-LICENSE` に収録します。[使用したソース](https://github.com/libretro/mupen64plus-libretro-nx/tree/98c1b0d877542b01314b3b04272282ba223b65b3) |

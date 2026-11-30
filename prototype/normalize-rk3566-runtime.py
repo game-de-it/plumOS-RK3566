@@ -550,3 +550,4 @@ for path in root.glob("components/*/checksums.sha256"):
     write(path, "\n".join(entries) + "\n", text)
 
 subprocess.run([sys.executable, str(prototype / "emulators/configure-armsx2.py"), str(root)], check=True)
+subprocess.run([sys.executable, str(prototype / "emulators/configure-yabasanshiro-pirry.py"), str(root)], check=True)

@@ -68,6 +68,8 @@ v0.2.1以前のSYSTEMを基にv0.2.2を作る場合は、現行ソースでビ�
 
 `PLUMOS_ENABLE_ARMSX2=1` を指定すると、PS2向けの試験経路 `SA: ARMSX2-MALISX2` を収録します。SYSTEMの再梱包では `bash prototype/emulators/build-armsx2.sh NEW_OUTPUT_DIRECTORY` を実行し、`PLUMOS_ARMSX2_BUILD` に出力先を指定します。Dockerは固定したソースとAndroid版のPGOプロファイルのSHA-256を照合し、Linux ARM64 SDL版をビルドします。実行ファイル、同じリビジョンのリソース、実行時依存ライブラリを収録します。起動中のメモリ下限は、機種が対応していれば1056 MHzです。PS2のゲームは `Roms/ps2/`、実機から吸い出したBIOSは `BIOS/ps2/` に配置します。メニューはFNまたはSELECT＋STARTで開きます。[保存先](../user/storage.ja.md#セーブとバックアップ)
 
+エミュレータ一式のビルドにはセガサターンの `SA: YABASANSHIRO-PIRRY` が含まれます。SYSTEMを再梱包する場合は `bash prototype/emulators/build-yabasanshiro-pirry.sh NEW_OUTPUT_DIRECTORY` でAArch64のGLES単体版をビルドし、`PLUMOS_YABASANSHIRO_PIRRY_BUILD` に出力先を指定します。対応機種ではゲームの実行中のみメモリ下限を1056 MHzに設定し、終了時に復元します。
+
 v0.2.0試験イメージは `prototype/verify-rk3566-update.sh IMG BUILD_RUNTIME_UPDATE_PY SIGNING_KEY` で確認できます。Docker内でイメージの標準System Updateメニューを操作し、内蔵公開鍵で署名を照合します。次回起動相当の適用、未確定時の復旧、正常確定も同じ更新プログラムで試験します。
 
 ParaLLEl N64とares N64をSYSTEMへ追加する場合は、`prototype/emulators/build-parallel-n64-vulkan.sh` と `prototype/emulators/build-ares-n64.sh` でビルドします。SYSTEM再構成時は、それぞれの出力ディレクトリを `PLUMOS_PARALLEL_N64_VULKAN_BUILD` と `PLUMOS_ARES_N64_BUILD` に指定します。両コアのVulkan経路は、ほかのMaliSX2コアとRetroArch Vulkanを共有します。

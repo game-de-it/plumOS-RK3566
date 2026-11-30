@@ -32,6 +32,7 @@ v0.2.0のフロントエンドから起動した場合、以下のパスはSD1�
 | DraStic（SA、Nintendo DS） | `config/standalone/drastic/work/backup/` の `.dsv` | `config/standalone/drastic/work/savestates/` の `.dss` |
 | PCSX-ReARMed（SA、PlayStation） | `config/standalone/pcsx_rearmed/home/.pcsx/memcards/` のメモリーカード（既定は `card1.mcd` と `card2.mcd`） | `config/standalone/pcsx_rearmed/home/.pcsx/sstates/` |
 | YabaSanshiro（SA、セガサターン） | `config/standalone/yabasanshiro/home/.yabasanshiro/backup.bin` | 同じ `.yabasanshiro/` にある `.yss` |
+| YabaSanshiro-Pirry（SA、セガサターン） | `config/standalone/yabasanshiro-pirry/home/.yabasanshiro/backup.bin` | 同じ `.yabasanshiro/` にある `.yss` |
 | OpenBOR（SA） | `config/standalone/openbor/data/Saves/` | 非対応 |
 | PPSSPP（SA、PSP） | [PPSSPPの保存先](#ppsspp) | [PPSSPPの保存先](#ppsspp) |
 | ARMSX2（SA、PS2、試験経路搭載ビルド） | `state/standalone/armsx2/ARMSX2/memcards/` の `.ps2` | `state/standalone/armsx2/ARMSX2/sstates/` の `.p2s` |
