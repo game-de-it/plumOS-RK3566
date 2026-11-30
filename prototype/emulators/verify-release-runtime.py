@@ -121,7 +121,13 @@ if flycast_vulkan:
     require("info/flycast_malisx2_libretro.info")
 
 flycast2021 = routes.get(("dreamcast", "retroarch:flycast2021"))
-if armsx2 or flycast2021:
+pirry = routes.get(("saturn", "standalone:yabasanshiro-pirry"))
+if pirry:
+    require("bin/plumos-yabasanshiro-pirry-launch", executable=True)
+    require("emulator/standalone/yabasanshiro-pirry/SOURCE_COMMIT")
+    require("apps/pyxel/lib/libSDL2-2.0.so.0")
+    require("factory-defaults/standalone/yabasanshiro/keymapv2.json")
+if armsx2 or flycast2021 or pirry:
     require("share/runtime/dmc-floor.sh")
 if flycast2021:
     if flycast2021["renderer"] != "hardware-gles":

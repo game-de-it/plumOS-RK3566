@@ -1,0 +1,71 @@
+#!/bin/sh
+set -eu
+
+root=${PLUMOS_ROOT:?}
+rom=${1:?}
+RUNTIME_ROOT=${PLUMOS_RUNTIME_ROOT:-/run/plumos}
+runtime=$root/emulator/standalone/yabasanshiro-pirry
+vendor=$root/emulator/lib
+defaults=$root/factory-defaults/standalone/yabasanshiro
+data=$root/config/standalone/yabasanshiro-pirry
+log=$root/logs/yabasanshiro-pirry.log
+sdl=$root/apps/pyxel/lib/libSDL2-2.0.so.0
+
+[ -x "$runtime/yabasanshiro-pirry" ] && [ -c /dev/mali0 ] && [ -r "$sdl" ] &&
+    [ -r "$vendor/libmali.so.1" ] || {
+    printf 'YabaSanshiro-Pirry: the GLES runtime is unavailable\n' >&2
+    exit 1
+}
+export HOME="$data/home" XDG_CACHE_HOME="$data/cache"
+config=$HOME/.yabasanshiro
+mkdir -p "$config" "$XDG_CACHE_HOME" "$root/logs"
+if [ ! -e "$config/keymapv2.json" ]; then
+    # SDL2's KMS build includes the retrogame_joypad name CRC in the GUID.
+    sed 's/190000004b4800000111000000010000/19009b4d4b4800000111000000010000/g' \
+        "$defaults/keymapv2.json" >"$config/keymapv2.json.next"
+    mv "$config/keymapv2.json.next" "$config/keymapv2.json"
+fi
+if [ ! -e "$config/default.config" ]; then
+    printf '%s\n' '{"Aspect rate":1,"Resolution":3,"Use compute shader":false,"show fps":1}' \
+        >"$config/default.config.next"
+    mv "$config/default.config.next" "$config/default.config"
+fi
+
+set -- -nf -r 3 -a -i "$rom"
+for bios in "${PLUMOS_BIOS_ROOT:?}"/saturn_bios.bin "$PLUMOS_BIOS_ROOT"/sega_101.bin \
+    "$PLUMOS_BIOS_ROOT"/mpr-17933.bin "$PLUMOS_BIOS_ROOT"/saturn/mpr-17933.bin; do
+    [ -f "$bios" ] || continue
+    set -- "$@" -b "$bios"
+    break
+done
+
+export LD_LIBRARY_PATH="$vendor:$root/emulator/standalone/yabasanshiro/lib:/usr/lib"
+export LD_PRELOAD="$sdl:$vendor/libmali.so.1${PLUMOS_DRM_SHARE_LIBRARY:+:$PLUMOS_DRM_SHARE_LIBRARY}"
+export SDL_VIDEO_EGL_DRIVER="$vendor/libmali.so.1" SDL_VIDEO_GL_DRIVER="$vendor/libmali.so.1"
+export SDL_VIDEODRIVER=kmsdrm SDL_VIDEO_KMSDRM_DEVICE_INDEX=0 SDL_AUDIODRIVER=alsa
+export AUDIODEV="${PLUMOS_ALSA_DEVICE:-plumos_output}" PLUMOS_AUDIO_POLL_PROXY=0
+
+if [ -x "$root/bin/plumos-volume-control" ]; then
+    "$root/bin/plumos-volume-control" apply >>"$log" 2>&1 || :
+fi
+
+. "$root/share/runtime/dmc-floor.sh"
+child=
+stop() {
+    trap '' HUP INT TERM
+    if [ -n "$child" ]; then
+        kill -TERM "$child" 2>/dev/null || :
+        wait "$child" || :
+    fi
+    exit "$1"
+}
+trap 'plumos_dmc_restore || printf "YabaSanshiro-Pirry: could not restore memory clock floor\n" >>"$log"' EXIT
+trap 'stop 129' HUP
+trap 'stop 130' INT
+trap 'stop 143' TERM
+plumos_dmc_apply 1056000000 >>"$log" 2>&1 ||
+    printf 'YabaSanshiro-Pirry: could not set memory clock floor\n' >>"$log"
+/usr/lib/plumos-353m/standalone-menu-chord "$$" >>"$log" 2>&1 8>&- &
+"$runtime/yabasanshiro-pirry" "$@" >>"$log" 2>&1 8>&- &
+child=$!
+wait "$child"
