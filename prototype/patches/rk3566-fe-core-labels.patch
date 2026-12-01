@@ -1,6 +1,14 @@
 --- a/src/frontend/plumos_text_ui.c
 +++ b/src/frontend/plumos_text_ui.c
-@@ -1482,12 +1482,20 @@
+@@ -1366,6 +1366,7 @@
+    */
+   if (strcmp(core_id, "flycast") == 0 || strcmp(core_id, "flycast_xtreme") == 0 ||
+       strcmp(core_id, "km_duckswanstation_xtreme_amped") == 0 ||
++      strcmp(core_id, "swanstation_malisx2") == 0 ||
+       strcmp(core_id, "mupen64plus_next") == 0 || strcmp(core_id, "parallel_n64") == 0 ||
+       strcmp(core_id, "yabasanshiro") == 0) {
+     return 0;
+@@ -1482,12 +1483,21 @@
    if (strncmp(profile, "retroarch:", 10) == 0) {
      label = "RA";
      value = profile + 10;
@@ -8,6 +16,7 @@
 +    if (strcmp(value, "parallel_n64_gles") == 0) value = "PARALLEL-N64 GLES";
 +    if (strcmp(value, "parallel_n64_malisx2") == 0) value = "PARALLEL-N64 VK";
 +    if (strcmp(value, "ares_n64") == 0) value = "ARES N64";
++    if (strcmp(value, "swanstation_malisx2") == 0) value = "SWANSTATION-MALISX2";
    } else if (strncmp(profile, "picoarch:", 9) == 0) {
      label = "PICO";
      value = profile + 9;
@@ -23,7 +32,7 @@
      snprintf(out, out_size, "%s: %s", label, value);
 --- a/src/frontend/plumos_controller_ui.c
 +++ b/src/frontend/plumos_controller_ui.c
-@@ -8595,12 +8595,20 @@
+@@ -8595,12 +8595,21 @@
    if (strncmp(profile, "retroarch:", 10) == 0) {
      label = "RA";
      value = profile + 10;
@@ -31,6 +40,7 @@
 +    if (strcmp(value, "parallel_n64_gles") == 0) value = "PARALLEL-N64 GLES";
 +    if (strcmp(value, "parallel_n64_malisx2") == 0) value = "PARALLEL-N64 VK";
 +    if (strcmp(value, "ares_n64") == 0) value = "ARES N64";
++    if (strcmp(value, "swanstation_malisx2") == 0) value = "SWANSTATION-MALISX2";
    } else if (strncmp(profile, "picoarch:", 9) == 0) {
      label = "PICO";
      value = profile + 9;

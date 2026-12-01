@@ -186,7 +186,13 @@ if ares_n64:
         "name": "ares N64",
     }
 flycast_vulkan = (root / flycast_core).is_file()
-vulkan_retroarch = flycast_vulkan or n64_malisx2 or bool(n64_alternatives)
+swanstation_id = "swanstation_malisx2"
+swanstation_profile = f"retroarch:{swanstation_id}"
+swanstation_core = f"cores/{swanstation_id}_libretro.so"
+swanstation_info = f"info/{swanstation_id}_libretro.info"
+swanstation_license = "licenses/SwanStation-MaliSX2-LICENSE"
+swanstation = (root / swanstation_core).is_file()
+vulkan_retroarch = flycast_vulkan or n64_malisx2 or bool(n64_alternatives) or swanstation
 if vulkan_retroarch:
     if not (root / vulkan_frontend).is_file():
         raise SystemExit("MaliSX2 cores require Vulkan RetroArch")
@@ -265,6 +271,23 @@ if n64_alternatives:
             'is_experimental = "true"\nsavestate = "true"\n'
         )
         changed.update((f"cores/{core_id}_libretro.so", f"info/{core_id}_libretro.info", core["license"]))
+if swanstation:
+    source_notice = (root / swanstation_license).read_text().splitlines()
+    swanstation_source = source_notice[0].removeprefix("SwanStation source: ")
+    swanstation_revision = source_notice[1].removeprefix("Revision: ")
+    if 'swanstation_malisx2) malisx2=1' not in launcher.read_text():
+        with (prototype / "patches/rk3566-swanstation-malisx2-launch.patch").open() as patch:
+            subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
+                           stdin=patch, check=True)
+        changed.add("bin/plumos-retroarch-launch")
+    source = (root / "info/km_duckswanstation_xtreme_amped_libretro.info").read_text()
+    source = source.replace('corename = "SwanStation"', 'corename = "SwanStation (MaliSX2)"')
+    source = source.replace('PlayStation (SwanStation)"', 'PlayStation (SwanStation / MaliSX2)"')
+    source = source[:source.index('description = ')] + (
+        'description = "SwanStation with MaliSX2 Vulkan. Uses OpenBIOS if no matching console BIOS is installed."\n'
+    )
+    (root / swanstation_info).write_text(source)
+    changed.update((swanstation_core, swanstation_info, swanstation_license))
 if n64_malisx2:
     if not (root / n64_malisx2_license).is_file():
         raise SystemExit("N64 MaliSX2 requires its upstream license")
@@ -342,6 +365,10 @@ for path in (
                 "menu": "apps",
             })
     elif path == root / "config/frontend/systems.json":
+        if swanstation:
+            psx = next(system for system in updated["systems"] if system["id"] == "psx")
+            if swanstation_profile not in psx["launch_profiles"]:
+                psx["launch_profiles"].append(swanstation_profile)
         if n64_malisx2 or n64_alternatives:
             n64 = next(system for system in updated["systems"] if system["id"] == "n64")
             profiles = ([n64_malisx2_profile] if n64_malisx2 else []) + [
@@ -359,6 +386,24 @@ for path in (
         if flycast2021_malisx2 and flycast2021_malisx2_profile not in dreamcast["launch_profiles"]:
             dreamcast["launch_profiles"].append(flycast2021_malisx2_profile)
     elif path == root / "config/frontend/runtime-coverage.json":
+        if swanstation:
+            psx = next(system for system in updated["systems"] if system["system_id"] == "psx")
+            base = next(route for route in psx["routes"]
+                        if route["profile"] == "retroarch:km_duckswanstation_xtreme_amped")
+            route = {
+                **base,
+                "profile": swanstation_profile,
+                "runtime_id": swanstation_id,
+                "source_core_id": "swanstation",
+                "binary": swanstation_core,
+                "renderer": "malisx2-vulkan-kmsdrm",
+                "content_extensions": [ext for ext in psx["extensions"] if ext in base["core_supported_extensions"]],
+                "license": {**base["license"], "path": swanstation_license, "declared": "GPL-3.0-or-later"},
+                "save_supported": True,
+            }
+            index = next((i for i, old in enumerate(psx["routes"]) if old["profile"] == swanstation_profile),
+                         len(psx["routes"]))
+            psx["routes"][index:index + 1] = [route]
         if n64_alternatives:
             n64 = next(system for system in updated["systems"] if system["system_id"] == "n64")
             for core_id, core in n64_alternatives.items():
@@ -437,6 +482,20 @@ for path in (
             })
     elif path == root / "components/libretro-cores/manifest.json":
         cores = updated["cores"]
+        if swanstation:
+            record = {
+                "id": swanstation_id,
+                "source": swanstation_source,
+                "source_commit": swanstation_revision,
+                "binary": Path(swanstation_core).name,
+                "binary_aliases": [],
+                "rendering": "malisx2-vulkan-kmsdrm",
+                "package_revision": "rk3566-swanstation-malisx2-v1",
+                "system_asset_root": "",
+                "runtime_libraries": [],
+            }
+            index = next((i for i, core in enumerate(cores) if core["id"] == swanstation_id), len(cores))
+            cores[index:index + 1] = [record]
         for core_id, core in n64_alternatives.items():
             record = {
                 "id": core_id,
@@ -525,6 +584,8 @@ for path in root.glob("components/*/checksums.sha256"):
         entries.append(f"{digest}  {relative}")
     new_files = ()
     if path.parent.name == "libretro-cores":
+        if swanstation:
+            new_files += (swanstation_core, swanstation_info, swanstation_license)
         for core_id, core in n64_alternatives.items():
             new_files += (f"cores/{core_id}_libretro.so", f"info/{core_id}_libretro.info", core["license"])
         if n64_malisx2:

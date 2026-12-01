@@ -71,6 +71,20 @@ for dependency in (
     require(ppsspp_driver / dependency)
 require("frontend/lib/libplumos-malisx2-legacy-kms.so")
 
+psx = next(system for system in catalog["systems"] if system["id"] == "psx")
+psx_coverage = next(system for system in coverage["systems"] if system["system_id"] == "psx")
+psx_default = "retroarch:pcsx_rearmed"
+swanstation = routes.get(("psx", "retroarch:swanstation_malisx2"))
+if (psx["default_launch_profile"] != psx_default or
+        psx_coverage["default_launch_profile"] != psx_default or
+        ("psx", psx_default) not in routes or not swanstation):
+    raise SystemExit("PlayStation requires PCSX-ReARMed as its default and SwanStation MaliSX2 as an option")
+if swanstation["renderer"] != "malisx2-vulkan-kmsdrm":
+    raise SystemExit("SwanStation MaliSX2 requires the Vulkan renderer")
+require("bin/retroarch-vulkan", executable=True)
+require("info/swanstation_malisx2_libretro.info")
+require("licenses/SwanStation-MaliSX2-LICENSE")
+
 n64 = next(system for system in catalog["systems"] if system["id"] == "n64")
 n64_coverage = next(system for system in coverage["systems"] if system["system_id"] == "n64")
 n64_default = "retroarch:parallel_n64"

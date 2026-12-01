@@ -31,6 +31,7 @@
 | PicoArch（PICO） | `saves/<システムID>/` の `.sav` | `state/picoarch/<システムID>/.picoarch-<コア名>-<システムID>/` の `.st0`、`.st1` など |
 | DraStic（SA、Nintendo DS） | `config/standalone/drastic/work/backup/` の `.dsv` | `config/standalone/drastic/work/savestates/` の `.dss` |
 | PCSX-ReARMed（SA、PlayStation） | `config/standalone/pcsx_rearmed/home/.pcsx/memcards/` のメモリーカード（既定は `card1.mcd` と `card2.mcd`） | `config/standalone/pcsx_rearmed/home/.pcsx/sstates/` |
+| SwanStation MaliSX2（RA、PlayStation） | `saves/SwanStation-MaliSX2/` 以下のメモリーカード | `states/SwanStation-MaliSX2/` 以下 |
 | YabaSanshiro（SA、セガサターン） | `config/standalone/yabasanshiro/home/.yabasanshiro/backup.bin` | 同じ `.yabasanshiro/` にある `.yss` |
 | YabaSanshiro-Pirry（SA、セガサターン） | `config/standalone/yabasanshiro-pirry/home/.yabasanshiro/backup.bin` | 同じ `.yabasanshiro/` にある `.yss` |
 | OpenBOR（SA） | `config/standalone/openbor/data/Saves/` | 非対応 |

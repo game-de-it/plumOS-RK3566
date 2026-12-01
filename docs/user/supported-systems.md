@@ -22,7 +22,7 @@ RA means RetroArch, PICO means PicoArch, and SA means standalone emulator. Highl
 | PC Engine | `Roms/PCE/`<br>`Roms/pcengine/`<br>`Roms/tg16/` | `.pce`, `.sgx`, `.zip`, `.7z` | RA `mednafen_pce_fast` | RA `mednafen_pce`, `mednafen_supergrafx`<br>PICO `mednafen_pce_fast`, `mednafen_supergrafx` |
 | SuperGrafx | `Roms/SGX/`<br>`Roms/PCE/`<br>`Roms/supergrafx/`<br>`Roms/_etc/supergrafx/` | `.sgx`, `.pce`, `.zip`, `.7z` | RA `mednafen_supergrafx` | RA `mednafen_pce_fast`<br>PICO `mednafen_supergrafx`, `mednafen_pce_fast` |
 | PC Engine CD | `Roms/PCECD/`<br>`Roms/pcenginecd/`<br>`Roms/tg16cd/` | `.cue`, `.ccd`, `.chd`, `.toc`, `.iso`, `.m3u` | RA `mednafen_pce_fast` | PICO `mednafen_pce_fast` |
-| PlayStation | `Roms/PS/`<br>`Roms/PSX/`<br>`Roms/psx/` | `.cue`, `.chd`, `.pbp`, `.m3u`, `.iso`, `.img`, `.bin`, `.mdf`, `.toc`, `.cbn`, `.ccd` | RA `pcsx_rearmed` | SA `pcsx_rearmed`<br>RA `km_duckswanstation_xtreme_amped` |
+| PlayStation | `Roms/PS/`<br>`Roms/PSX/`<br>`Roms/psx/` | `.cue`, `.chd`, `.pbp`, `.m3u`, `.iso`, `.img`, `.bin`, `.mdf`, `.toc`, `.cbn`, `.ccd` | RA `pcsx_rearmed` | SA `pcsx_rearmed`<br>RA `km_duckswanstation_xtreme_amped`<br>`RA: SWANSTATION-MALISX2` |
 | N64 | `Roms/N64/`<br>`Roms/n64/` | `.z64`, `.n64`, `.v64`, `.zip`, `.7z` | RA `parallel_n64` | `SA: MUPEN64PLUS-GLIDEN64`, RA `mupen64plus_next`<br>`MUPEN64-MALISX2`, `PARALLEL-N64 GLES`, `PARALLEL-N64 VK`, `ARES N64` (experimental) |
 | Dreamcast | `Roms/DC/`<br>`Roms/dreamcast/` | `.chd`, `.cdi`, `.gdi`, `.m3u`, `.cue` | RA `flycast_xtreme` | RA `flycast`, RA `flycast2021` |
 | Saturn | `Roms/SATURN/`<br>`Roms/saturn/` | `.ccd`, `.cue`, `.chd`, `.iso`, `.m3u`, `.bin` | `SA: YABASANSHIRO-PIRRY` | SA `yabasanshiro`<br>RA `yabasanshiro`, `beetle_saturn` |
@@ -42,6 +42,10 @@ RA means RetroArch, PICO means PicoArch, and SA means standalone emulator. Highl
 | Uzebox | `Roms/UZEBOX/`<br>`Roms/uzebox/`<br>`Roms/_etc/uzebox/` | `.uze` | RA `uzem` | — |
 | Arduboy | `Roms/ARDUBOY/`<br>`Roms/arduboy/` | `.hex` | RA `arduous` | — |
 | Mega Duck | `Roms/MEGADUCK/`<br>`Roms/megaduck/` | `.bin`, `.duck`, `.zip`, `.7z` | RA `sameduck` | — |
+
+### PlayStation
+
+Choose `RA: SWANSTATION-MALISX2` in the game's `SELECT` → `CORES` menu to use Vulkan at native resolution (1×) with PGXP off by default. Use `.cue`, `.chd`, `.pbp`, `.m3u`, `.iso`, `.img`, or `.bin`. Frame rate and audio depend on the game. Raising internal resolution or enabling PGXP increases the load. [Save locations](storage.md#saves-and-backups)
 
 ### N64
 

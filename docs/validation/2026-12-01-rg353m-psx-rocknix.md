@@ -35,3 +35,13 @@ SwanStationのMaliSX2では、`FastmemMode=MMap` と96 msの音声バッファ�
 | 『RUNABOUT 2』ステージ1の走行開始 | 59.58 / 0 | — |
 
 PCSX ReARMedは速度と音声を優先する既定候補。SwanStationのMaliSX2はネイティブ解像度で実用候補になる場面があり、共通の2倍設定には速度の余裕が足りない。過去にはRG353MでplumOS同梱のSwanStation系コアが『Pac-Man World』を59.34 fpsで描画し、PCM供給を確認した実績がある。今回計測した旧Libretro版の結果からROCKNIXの現行DuckStation単体版の速度を推定することはできない。試験後は既存のフロントエンドが動作していることを確認した。 [先行するSwanStationの実機記録](2026-11-22-rg353m-emulator-fixes.md#swanstationの再起動直後の失敗)
+
+## 採用後のRG353M確認
+
+PlayStationの既定は `RA: pcsx_rearmed`。共通ビルドに `RA: SWANSTATION-MALISX2` を追加した。初回はVulkan、内部解像度1倍、PGXP無効、MMap fastmem、同期ALSA 96 msで起動する。設定はこの経路専用の `state/retroarch/psx/swanstation_malisx2.opt` に保存する。ゲーム別設定は設けていない。
+
+DockerでSwanStationをソースからビルドし、再梱包したSYSTEMのパッケージ検証で208経路を確認した。SYSTEMのSHA-256は `6e7f20081d4c93f92bf1363642cf04dd3d77368352141fc810fda37dd875f83d`。既存のPlayStationプロファイルと他システムのカタログに差分がないことを確認した。
+
+SYSTEMから取り出したファイルを一時オーバーレイに置き、RG353Mで製品版と同じFEのランチャーからSD2の『RUNABOUT 2』を起動した。内蔵画面の640×480で走行シーンを取得し、ステート読み込みと保存、メモリーカード生成、終了後の通常FE復帰を確認した。約10.07秒でDRMの表示完了604回（59.98 Hz）、ALSA XRUN 0回、内蔵スピーカーのPCMポインターは全サンプルで進行した。ここでの表示回数はDRMの提示回数。音声はPCMとXRUNを計測した。
+
+CPUは4コアオンラインで `ondemand`、GPUは `simple_ondemand`、メモリ下限324 MHz。起動前・実行中・終了後で同じ値だった。セーブは `saves/SwanStation-MaliSX2/PSX/RUNABOUT-2.srm`、ステートは `states/SwanStation-MaliSX2/PSX/RUNABOUT-2.state` に生成された。既存のFEコア選択とRetroArch共有設定のSHA-256は試験前後で一致した。
