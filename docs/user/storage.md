@@ -31,6 +31,7 @@ These paths apply to games launched from the frontend. They are relative to `/st
 | PicoArch (PICO) | `.sav` files in `saves/<system-id>/` | `.st0`, `.st1`, and other slots in `state/picoarch/<system-id>/.picoarch-<core-name>-<system-id>/` |
 | DraStic (SA, Nintendo DS) | `.dsv` files in `config/standalone/drastic/work/backup/` | `.dss` files in `config/standalone/drastic/work/savestates/` |
 | PCSX-ReARMed (SA, PlayStation) | Memory cards in `config/standalone/pcsx_rearmed/home/.pcsx/memcards/` (defaults are `card1.mcd` and `card2.mcd`) | `config/standalone/pcsx_rearmed/home/.pcsx/sstates/` |
+| SwanStation MaliSX2 (RA, PlayStation) | Memory cards under `saves/SwanStation-MaliSX2/` | Under `states/SwanStation-MaliSX2/` |
 | YabaSanshiro (SA, Sega Saturn) | `config/standalone/yabasanshiro/home/.yabasanshiro/backup.bin` | `.yss` files in the same `.yabasanshiro/` folder |
 | YabaSanshiro-Pirry (SA, Sega Saturn) | `config/standalone/yabasanshiro-pirry/home/.yabasanshiro/backup.bin` | `.yss` files in the same `.yabasanshiro/` folder |
 | OpenBOR (SA) | `config/standalone/openbor/data/Saves/` | Unavailable |

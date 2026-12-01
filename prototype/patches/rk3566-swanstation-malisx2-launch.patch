@@ -1,0 +1,64 @@
+--- a/bin/plumos-retroarch-launch
++++ b/bin/plumos-retroarch-launch
+@@ -159,6 +159,7 @@
+ retroarch=$PLUMOS_ROOT/bin/retroarch
+ drm_preload=${PLUMOS_DRM_SHARE_LIBRARY:-}
+ case "$core_id" in
++    swanstation_malisx2) malisx2=1 ;;
+     flycast_malisx2|flycast2021_malisx2|mupen64plus_next_malisx2|parallel_n64_malisx2|ares_n64) malisx2=1 ;;
+     *) malisx2=0 ;;
+ esac
+@@ -208,7 +209,7 @@
+         ;;
+ esac
+ case "$renderer_hint:$core_id:$menu_driver" in
+-    *:flycast_malisx2:*|*:flycast2021_malisx2:*|*:mupen64plus_next_malisx2:*|*:parallel_n64_malisx2:*|*:ares_n64:*)
++    *:swanstation_malisx2:*|*:flycast_malisx2:*|*:flycast2021_malisx2:*|*:mupen64plus_next_malisx2:*|*:parallel_n64_malisx2:*|*:ares_n64:*)
+         {
+             printf '%s\n' 'video_driver = "vulkan"' 'video_context_driver = "khr_display"'
+             printf '%s\n' 'video_fullscreen = "true"' 'video_threaded = "false"'
+@@ -264,6 +265,22 @@
+         >>"$append_config"
+ fi
+ case "$core_id" in
++    swanstation_malisx2)
++        options="$PLUMOS_ROOT/state/retroarch/$system/$core_id.opt"
++        if [ ! -s "$options" ]; then
++            {
++                printf '%s\n' 'swanstation_GPU_Renderer = "Vulkan"' 'swanstation_CPU_FastmemMode = "MMap"'
++                printf '%s\n' 'swanstation_GPU_ResolutionScale = "1"' 'swanstation_GPU_PGXPEnable = "false"'
++                printf '%s\n' 'swanstation_GPU_PGXPTextureCorrection = "false"' 'swanstation_GPU_PGXPCPU = "false"'
++            } >"$options.next.$$"
++            "$BB" mv -f "$options.next.$$" "$options"
++        fi
++        printf 'core_options_path = "%s"\n' "$options" >>"$append_config"
++        printf '%s\n' 'global_core_options = "true"' 'game_specific_options = "false"' \
++            'auto_overrides_enable = "false"' 'video_vsync = "true"' \
++            'audio_driver = "alsa"' 'audio_latency = "96"' 'audio_sync = "true"' \
++            'sort_savefiles_enable = "false"' 'sort_savestates_enable = "false"' >>"$append_config"
++        ;;
+     parallel_n64_gles|parallel_n64_malisx2)
+         options="$PLUMOS_ROOT/state/retroarch/$system/$core_id.opt"
+         if [ ! -s "$options" ]; then
+@@ -397,11 +414,19 @@
+ printf '%s\n' 'log_to_file = "false"' >>"$append_config"
+ # Keep save/state ownership in plumOS rather than beside content. This remains
+ # valid when writable SD2 is present and if FAT errors force it read-only.
++save_dir="$PLUMOS_ROOT/saves"
++state_dir="$PLUMOS_ROOT/states"
++if [ "$core_id" = swanstation_malisx2 ]; then
++    # The inherited GLES core also identifies itself as SwanStation.
++    save_dir=$save_dir/SwanStation-MaliSX2
++    state_dir=$state_dir/SwanStation-MaliSX2
++    "$BB" mkdir -p "$save_dir" "$state_dir"
++fi
+ {
+     printf '%s\n' 'savefiles_in_content_dir = "false"'
+     printf '%s\n' 'savestates_in_content_dir = "false"'
+-    printf 'savefile_directory = "%s"\n' "$PLUMOS_ROOT/saves"
+-    printf 'savestate_directory = "%s"\n' "$PLUMOS_ROOT/states"
++    printf 'savefile_directory = "%s"\n' "$save_dir"
++    printf 'savestate_directory = "%s"\n' "$state_dir"
+ } >>"$append_config"
+ # The generated Bubble ALSA graph intentionally exposes only the managed
+ # softvol PCM.  Do not inherit the shared hw:0,0 setting, which both bypasses
