@@ -23,7 +23,7 @@ After adding games, use `START` → `UI Settings` → `Refresh TOP`. To fetch ar
 
 ## Saves and backups
 
-These paths apply to games launched through the v0.2.0 frontend. They are relative to `/storage/plumos-rk3566/frontend/` on SD1. The locations in the table remain on SD1 when games are launched from SD2.
+These paths apply to games launched from the frontend. They are relative to `/storage/plumos-rk3566/frontend/` on SD1. The locations in the table remain on SD1 when games are launched from SD2.
 
 | Emulator | In-game saves | Save states |
 | --- | --- | --- |
@@ -34,6 +34,7 @@ These paths apply to games launched through the v0.2.0 frontend. They are relati
 | YabaSanshiro (SA, Sega Saturn) | `config/standalone/yabasanshiro/home/.yabasanshiro/backup.bin` | `.yss` files in the same `.yabasanshiro/` folder |
 | YabaSanshiro-Pirry (SA, Sega Saturn) | `config/standalone/yabasanshiro-pirry/home/.yabasanshiro/backup.bin` | `.yss` files in the same `.yabasanshiro/` folder |
 | OpenBOR (SA) | `config/standalone/openbor/data/Saves/` | Unavailable |
+| Mupen64Plus + GLideN64 (SA, N64) | `state/standalone/mupen64plus-gliden64/save/` | The same `save/` directory |
 | PPSSPP (SA, PSP) | [PPSSPP save locations](#ppsspp) | [PPSSPP save locations](#ppsspp) |
 | ARMSX2 (SA, PS2, builds with the experimental route) | `.ps2` memory cards in `state/standalone/armsx2/ARMSX2/memcards/` | `.p2s` files in `state/standalone/armsx2/ARMSX2/sstates/` |
 

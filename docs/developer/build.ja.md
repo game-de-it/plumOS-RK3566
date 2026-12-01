@@ -66,7 +66,7 @@ v0.2.1以前のSYSTEMを基にv0.2.2を作る場合は、現行ソースでビ�
 
 全エミュレータのビルドには `RA: MUPEN64-MALISX2` が含まれます。SYSTEMを再梱包する場合は `bash prototype/emulators/build-n64-malisx2.sh NEW_OUTPUT_DIRECTORY` の出力先を `PLUMOS_N64_MALISX2_BUILD` に指定します。元のSYSTEMにVulkan版RetroArchがない場合は、上のRetroArchビルドに `--retroarch-only` を渡し、生成した `retroarch-vulkan` のパスを `PLUMOS_RETROARCH_VULKAN_BUILD` に指定してください。
 
-`PLUMOS_ENABLE_MUPEN64PLUS_GLIDEN64=1` を指定すると、N64の試験経路 `SA: MUPEN64PLUS-GLIDEN64` を収録します。SYSTEMを再梱包する場合は `prototype/emulators/build-mupen64plus-gliden64.sh NEW_OUTPUT_DIRECTORY` の出力先を `PLUMOS_MUPEN64PLUS_GLIDEN64_BUILD` に指定します。対応するROMは展開済みの `.z64`、`.n64`、`.v64` です。RG353MではSELECT＋STARTで終了、SELECT＋R1でステートを保存し、SELECT＋L1で読み込みます。
+通常のエミュレータビルドには `SA: MUPEN64PLUS-GLIDEN64` が含まれます。この経路を含まないSYSTEMを再梱包する場合は、`bash prototype/emulators/build-mupen64plus-gliden64.sh NEW_OUTPUT_DIRECTORY` の出力先を `PLUMOS_MUPEN64PLUS_GLIDEN64_BUILD` に指定します。ベンダーのOpenGL ESドライバーとHLE RSPを使用し、展開済みの `.z64`、`.n64`、`.v64` に対応します。共通イメージのN64の既定は `RA: parallel_n64` です。 [起動方法とセーブの保存先](../user/supported-systems.ja.md#n64)
 
 `PLUMOS_ENABLE_ARMSX2=1` を指定すると、PS2向けの試験経路 `SA: ARMSX2-MALISX2` を収録します。SYSTEMの再梱包では `bash prototype/emulators/build-armsx2.sh NEW_OUTPUT_DIRECTORY` を実行し、`PLUMOS_ARMSX2_BUILD` に出力先を指定します。Dockerは固定したソースとAndroid版のPGOプロファイルのSHA-256を照合し、Linux ARM64 SDL版をビルドします。実行ファイル、同じリビジョンのリソース、実行時依存ライブラリを収録します。起動中のメモリ下限は、機種が対応していれば1056 MHzです。PS2のゲームは `Roms/ps2/`、実機から吸い出したBIOSは `BIOS/ps2/` に配置します。メニューはFNまたはSELECT＋STARTで開きます。[保存先](../user/storage.ja.md#セーブとバックアップ)
 

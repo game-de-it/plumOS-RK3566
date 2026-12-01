@@ -71,12 +71,29 @@ for dependency in (
     require(ppsspp_driver / dependency)
 require("frontend/lib/libplumos-malisx2-legacy-kms.so")
 
+n64 = next(system for system in catalog["systems"] if system["id"] == "n64")
+n64_coverage = next(system for system in coverage["systems"] if system["system_id"] == "n64")
+n64_default = "retroarch:parallel_n64"
+gliden64 = routes.get(("n64", "standalone:mupen64plus-gliden64"))
+if (n64["default_launch_profile"] != n64_default or
+        n64_coverage["default_launch_profile"] != n64_default or
+        ("n64", n64_default) not in routes or not gliden64):
+    raise SystemExit("N64 requires ParaLLEl N64 as its default and Mupen64Plus GLideN64 as a standalone option")
+if set(gliden64["content_extensions"]) != {"z64", "n64", "v64"}:
+    raise SystemExit("Mupen64Plus GLideN64 requires an uncompressed N64 ROM")
+gliden64_dir = Path("emulator/standalone/mupen64plus-gliden64")
+for file in (
+    "plumos-mupen64plus-gliden64-launch", "mupen64plus", "libmupen64plus.so.2.0.0",
+    "mupen64plus-video-GLideN64.so", "mupen64plus-audio-sdl.so",
+    "mupen64plus-input-sdl.so", "mupen64plus-rsp-hle.so", "InputAutoCfg.ini",
+    "GLideN64.custom.ini", "mupen64plus.ini", "font.ttf", "licenses/SOURCE.txt",
+):
+    require(gliden64_dir / file, executable=file in {"mupen64plus", "plumos-mupen64plus-gliden64-launch"})
+
 n64_malisx2 = routes.get(("n64", "retroarch:mupen64plus_next_malisx2"))
 if n64_malisx2:
-    n64 = next(system for system in catalog["systems"] if system["id"] == "n64")
-    if (n64["default_launch_profile"] != "retroarch:parallel_n64" or
-            n64_malisx2["renderer"] != "malisx2-vulkan-kmsdrm"):
-        raise SystemExit("N64 must retain its default core and expose MaliSX2 as a Vulkan alternative")
+    if n64_malisx2["renderer"] != "malisx2-vulkan-kmsdrm":
+        raise SystemExit("N64 MaliSX2 requires the Vulkan renderer")
     require("bin/retroarch-vulkan", executable=True)
     require("info/mupen64plus_next_malisx2_libretro.info")
     require("licenses/Mupen64Plus-Next-MaliSX2-LICENSE")

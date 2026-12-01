@@ -1,6 +1,6 @@
 --- a/src/frontend/plumos_text_ui.c
 +++ b/src/frontend/plumos_text_ui.c
-@@ -1482,12 +1482,19 @@
+@@ -1482,12 +1482,20 @@
    if (strncmp(profile, "retroarch:", 10) == 0) {
      label = "RA";
      value = profile + 10;
@@ -17,12 +17,13 @@
 +    if (strcmp(value, "ppsspp") == 0) value = "PPSSPP-MALISX2";
 +    if (strcmp(value, "ppsspp-gles") == 0) value = "PPSSPP-OpenGL ES";
 +    if (strcmp(value, "armsx2") == 0) value = "ARMSX2-MALISX2";
++    if (strcmp(value, "mupen64plus-gliden64") == 0) value = "MUPEN64PLUS-GLIDEN64";
    }
    if (label && value && value[0]) {
      snprintf(out, out_size, "%s: %s", label, value);
 --- a/src/frontend/plumos_controller_ui.c
 +++ b/src/frontend/plumos_controller_ui.c
-@@ -8595,12 +8595,19 @@
+@@ -8595,12 +8595,20 @@
    if (strncmp(profile, "retroarch:", 10) == 0) {
      label = "RA";
      value = profile + 10;
@@ -39,6 +40,7 @@
 +    if (strcmp(value, "ppsspp") == 0) value = "PPSSPP-MALISX2";
 +    if (strcmp(value, "ppsspp-gles") == 0) value = "PPSSPP-OpenGL ES";
 +    if (strcmp(value, "armsx2") == 0) value = "ARMSX2-MALISX2";
++    if (strcmp(value, "mupen64plus-gliden64") == 0) value = "MUPEN64PLUS-GLIDEN64";
    }
    if (label && value && value[0]) {
      snprintf(display, sizeof(display), "%s: %s", label, value);

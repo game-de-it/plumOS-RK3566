@@ -2,7 +2,7 @@
 
 [日本語](supported-systems.ja.md) · [User manual](README.md)
 
-The plumOS-RK3566 v0.2.0 frontend provides launch profiles for 97 systems. Put games under `Roms/` on the SD1 **PLUMOS** volume or on SD2. Use the first folder listed for each system. The frontend also recognizes the other names, and using multiple folders for one system may produce duplicate entries. [SD card layout and game files](storage.md)
+The plumOS-RK3566 frontend provides launch profiles for 97 systems. Put games under `Roms/` on the SD1 **PLUMOS** volume or on SD2. Use the first folder listed for each system. The frontend also recognizes the other names, and using multiple folders for one system may produce duplicate entries. [SD card layout and game files](storage.md)
 
 File extensions are case-insensitive. The tables list the extensions and launch options recognized by the frontend. Compatibility and speed vary by title, core, BIOS, ROM set, and handheld. For disc games, keep descriptors such as `.cue` or `.m3u` alongside all referenced tracks or discs.
 
@@ -23,7 +23,7 @@ RA means RetroArch, PICO means PicoArch, and SA means standalone emulator. Highl
 | SuperGrafx | `Roms/SGX/`<br>`Roms/PCE/`<br>`Roms/supergrafx/`<br>`Roms/_etc/supergrafx/` | `.sgx`, `.pce`, `.zip`, `.7z` | RA `mednafen_supergrafx` | RA `mednafen_pce_fast`<br>PICO `mednafen_supergrafx`, `mednafen_pce_fast` |
 | PC Engine CD | `Roms/PCECD/`<br>`Roms/pcenginecd/`<br>`Roms/tg16cd/` | `.cue`, `.ccd`, `.chd`, `.toc`, `.iso`, `.m3u` | RA `mednafen_pce_fast` | PICO `mednafen_pce_fast` |
 | PlayStation | `Roms/PS/`<br>`Roms/PSX/`<br>`Roms/psx/` | `.cue`, `.chd`, `.pbp`, `.m3u`, `.iso`, `.img`, `.bin`, `.mdf`, `.toc`, `.cbn`, `.ccd` | RA `pcsx_rearmed` | SA `pcsx_rearmed`<br>RA `km_duckswanstation_xtreme_amped` |
-| N64 | `Roms/N64/`<br>`Roms/n64/` | `.z64`, `.n64`, `.v64`, `.zip`, `.7z` | RA `parallel_n64` | RA `mupen64plus_next`<br>`MUPEN64-MALISX2`, `PARALLEL-N64 GLES`, `PARALLEL-N64 VK`, `ARES N64` (experimental) |
+| N64 | `Roms/N64/`<br>`Roms/n64/` | `.z64`, `.n64`, `.v64`, `.zip`, `.7z` | RA `parallel_n64` | `SA: MUPEN64PLUS-GLIDEN64`, RA `mupen64plus_next`<br>`MUPEN64-MALISX2`, `PARALLEL-N64 GLES`, `PARALLEL-N64 VK`, `ARES N64` (experimental) |
 | Dreamcast | `Roms/DC/`<br>`Roms/dreamcast/` | `.chd`, `.cdi`, `.gdi`, `.m3u`, `.cue` | RA `flycast_xtreme` | RA `flycast`, RA `flycast2021` |
 | Saturn | `Roms/SATURN/`<br>`Roms/saturn/` | `.ccd`, `.cue`, `.chd`, `.iso`, `.m3u`, `.bin` | `SA: YABASANSHIRO-PIRRY` | SA `yabasanshiro`<br>RA `yabasanshiro`, `beetle_saturn` |
 | Neo Geo CD | `Roms/NEOCD/`<br>`Roms/neogeocd/`<br>`Roms/_etc/neogeocd/` | `.cue`, `.chd` | RA `neocd` | — |
@@ -42,6 +42,10 @@ RA means RetroArch, PICO means PicoArch, and SA means standalone emulator. Highl
 | Uzebox | `Roms/UZEBOX/`<br>`Roms/uzebox/`<br>`Roms/_etc/uzebox/` | `.uze` | RA `uzem` | — |
 | Arduboy | `Roms/ARDUBOY/`<br>`Roms/arduboy/` | `.hex` | RA `arduous` | — |
 | Mega Duck | `Roms/MEGADUCK/`<br>`Roms/megaduck/` | `.bin`, `.duck`, `.zip`, `.7z` | RA `sameduck` | — |
+
+### N64
+
+On RG353M, select `SA: MUPEN64PLUS-GLIDEN64` from the game's `SELECT` → `CORES` menu for an uncompressed `.z64`, `.n64`, or `.v64` ROM. Use a RetroArch core for `.zip` and `.7z` files. In the standalone emulator, press `SELECT + START` to return to the frontend, `SELECT + R1` to save a state, and `SELECT + L1` to load it. To continue a RetroArch state, keep using the core that created it. [Save locations](storage.md#saves-and-backups)
 
 ## Handheld consoles
 

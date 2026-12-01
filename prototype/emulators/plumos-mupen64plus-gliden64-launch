@@ -26,8 +26,6 @@ export XDG_CONFIG_HOME=$data/config XDG_DATA_HOME=$data
 # driver version and shader options before consuming a binary cache.
 export XDG_CACHE_HOME=$data/cache
 mkdir -p "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$data/save" "$data/screens"
-export LD_LIBRARY_PATH="$vendor:$root/frontend/lib:$runtime:/usr/lib"
-export LD_PRELOAD="$sdl:$vendor/libmali.so.1"
 export SDL_VIDEO_EGL_DRIVER="$vendor/libmali.so.1" SDL_VIDEO_GL_DRIVER="$vendor/libmali.so.1"
 export SDL_VIDEODRIVER=kmsdrm SDL_VIDEO_KMSDRM_DEVICE_INDEX=0 SDL_AUDIODRIVER=alsa
 export AUDIODEV=${PLUMOS_ALSA_DEVICE:-plumos_output} PLUMOS_AUDIO_POLL_PROXY=0
@@ -66,4 +64,32 @@ if [ "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG3
         --set 'CoreEvents[Joy Mapping Load State]=J0B4/B8'
 fi
 mkdir -p "$root/logs"
-exec "$runtime/mupen64plus" "$@" "$rom" >"$root/logs/mupen64plus-gliden64.log" 2>&1
+cpu_control=$root/bin/plumos-cpu-control
+cpu_snapshot=$run_root/standalone/mupen64plus-cpu.$$
+game_pid=
+restore_cpu() {
+    if [ -f "$cpu_snapshot" ]; then
+        sh "$cpu_control" restore "$cpu_snapshot" || :
+    fi
+}
+stop_game() {
+    trap '' HUP INT TERM
+    if [ -n "$game_pid" ]; then
+        kill -TERM "$game_pid" 2>/dev/null || :
+        wait "$game_pid" 2>/dev/null || :
+    fi
+    exit "$1"
+}
+trap restore_cpu EXIT
+trap 'stop_game 129' HUP
+trap 'stop_game 130' INT
+trap 'stop_game 143' TERM
+if [ -x "$cpu_control" ] && sh "$cpu_control" snapshot "$cpu_snapshot"; then
+    sh "$cpu_control" apply "${PLUMOS_STANDALONE_CPU_POLICY:-ondemand}" || restore_cpu
+fi
+
+LD_LIBRARY_PATH="$vendor:$root/frontend/lib:$runtime:/usr/lib" \
+    LD_PRELOAD="$sdl:$vendor/libmali.so.1" \
+    "$runtime/mupen64plus" "$@" "$rom" >"$root/logs/mupen64plus-gliden64.log" 2>&1 &
+game_pid=$!
+wait "$game_pid"
