@@ -47,6 +47,10 @@ PyxelとPortsの保存先はゲームごとに異なります。ホームフォ�
 
 バックアップ前にエミュレータを終了してください。カード全体をバックアップするか、SFTPやADBで該当フォルダをコピーします。PicoArch、PCSX-ReARMed、YabaSanshiroではドットで始まるフォルダも含めてください。ステートを移行する場合は、作成時と同じエミュレータとコアを使ってください。
 
+### Saturn
+
+既定の `SA: YABASANSHIRO-PIRRY` は、自身の `backup.bin` がまだなければ、通常版YabaSanshiroの通常セーブを初回起動時にコピーします。その後の通常セーブは各エミュレータの保存先に書き込まれます。通常版のセーブステートを続ける場合は、ゲーム一覧で `SELECT` を押して `SA: YABASANSHIRO` を選んでください。
+
 ### PPSSPP
 
 `SA: PPSSPP-MALISX2` の既定の保存先は、SD1の `/storage/plumos-rk3566/frontend/config/standalone/ppsspp/ppsspp/PSP/` です。PSPのゲームをSD2から起動する場合も、この場所を使います。

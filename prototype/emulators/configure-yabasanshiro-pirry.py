@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Register the staged Pirry standalone emulator in the Saturn catalog."""
+"""Set the staged Pirry standalone emulator as the Saturn default."""
 
 import hashlib
 import json
@@ -52,9 +52,9 @@ catalog = root / "config/frontend"
 systems_file = catalog / "systems.json"
 systems = json.loads(systems_file.read_text())
 saturn = next(system for system in systems["systems"] if system["id"] == "saturn")
-if profile not in saturn["launch_profiles"]:
-    saturn["launch_profiles"].append(profile)
-    systems_file.write_text(json.dumps(systems, ensure_ascii=False, indent=2) + "\n")
+saturn["launch_profiles"] = [profile, *(item for item in saturn["launch_profiles"] if item != profile)]
+saturn["default_launch_profile"] = profile
+systems_file.write_text(json.dumps(systems, ensure_ascii=False, indent=2) + "\n")
 
 coverage_file = catalog / "runtime-coverage.json"
 coverage = json.loads(coverage_file.read_text())
@@ -62,14 +62,15 @@ saturn = next(system for system in coverage["systems"] if system["system_id"] ==
 base = next(route for route in saturn["routes"] if route["profile"] == "standalone:yabasanshiro")
 binary_path = binary.relative_to(root).as_posix()
 license_path = license_file.relative_to(root).as_posix()
-saturn["routes"] = [route for route in saturn["routes"] if route["profile"] != profile]
-saturn["routes"].append({
+pirry_route = {
     **base,
     "profile": profile,
     "runtime_id": emulator,
     "binary": binary_path,
     "license": {"declared": "GPL-2.0-or-later", "status": "packaged", "path": license_path},
-})
+}
+saturn["routes"] = [pirry_route, *(route for route in saturn["routes"] if route["profile"] != profile)]
+saturn["default_launch_profile"] = profile
 coverage_file.write_text(json.dumps(coverage, ensure_ascii=False, indent=2) + "\n")
 
 component = root / "components/standalone"

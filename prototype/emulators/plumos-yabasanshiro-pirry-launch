@@ -10,6 +10,13 @@ defaults=$root/factory-defaults/standalone/yabasanshiro
 data=$root/config/standalone/yabasanshiro-pirry
 log=$root/logs/yabasanshiro-pirry.log
 sdl=$root/apps/pyxel/lib/libSDL2-2.0.so.0
+display_lib=
+case $(tr -d '\000' </proc/device-tree/model 2>/dev/null || :) in
+    "Powkiddy RGB10 Max 3"|"Powkiddy RGB10MAX3")
+        display_lib=$root/lib/rgb10max3
+        sdl=$display_lib/libSDL2-2.0.so.0
+        ;;
+esac
 
 [ -x "$runtime/yabasanshiro-pirry" ] && [ -c /dev/mali0 ] && [ -r "$sdl" ] &&
     [ -r "$vendor/libmali.so.1" ] || {
@@ -19,6 +26,11 @@ sdl=$root/apps/pyxel/lib/libSDL2-2.0.so.0
 export HOME="$data/home" XDG_CACHE_HOME="$data/cache"
 config=$HOME/.yabasanshiro
 mkdir -p "$config" "$XDG_CACHE_HOME" "$root/logs"
+legacy_backup=$root/config/standalone/yabasanshiro/home/.yabasanshiro/backup.bin
+if [ -f "$legacy_backup" ] && [ ! -e "$config/backup.bin" ] && [ ! -L "$config/backup.bin" ]; then
+    cp "$legacy_backup" "$config/backup.bin.next"
+    mv "$config/backup.bin.next" "$config/backup.bin"
+fi
 if [ ! -e "$config/keymapv2.json" ]; then
     # SDL2's KMS build includes the retrogame_joypad name CRC in the GUID.
     sed 's/190000004b4800000111000000010000/19009b4d4b4800000111000000010000/g' \
@@ -39,7 +51,7 @@ for bios in "${PLUMOS_BIOS_ROOT:?}"/saturn_bios.bin "$PLUMOS_BIOS_ROOT"/sega_101
     break
 done
 
-export LD_LIBRARY_PATH="$vendor:$root/emulator/standalone/yabasanshiro/lib:/usr/lib"
+export LD_LIBRARY_PATH="${display_lib:+$display_lib:}$vendor:$root/emulator/standalone/yabasanshiro/lib:/usr/lib"
 export LD_PRELOAD="$sdl:$vendor/libmali.so.1${PLUMOS_DRM_SHARE_LIBRARY:+:$PLUMOS_DRM_SHARE_LIBRARY}"
 export SDL_VIDEO_EGL_DRIVER="$vendor/libmali.so.1" SDL_VIDEO_GL_DRIVER="$vendor/libmali.so.1"
 export SDL_VIDEODRIVER=kmsdrm SDL_VIDEO_KMSDRM_DEVICE_INDEX=0 SDL_AUDIODRIVER=alsa

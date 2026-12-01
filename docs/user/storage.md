@@ -47,6 +47,10 @@ Pyxel and Ports save locations depend on the game. For Pyxel games that write to
 
 Exit the emulator before backing up. Back up the whole card or copy the relevant folders over SFTP or ADB. Include the folders starting with a dot for PicoArch, PCSX-ReARMed, and YabaSanshiro. Use the same emulator and core when restoring save states.
 
+### Saturn
+
+On first launch, the default `SA: YABASANSHIRO-PIRRY` copies the original YabaSanshiro's in-game saves if Pirry has no `backup.bin` of its own. Each emulator writes subsequent saves to its own folder. To resume a save state made in the original YabaSanshiro, highlight the game, press `SELECT`, and choose `SA: YABASANSHIRO`.
+
 ### PPSSPP
 
 `SA: PPSSPP-MALISX2` stores its data by default on SD1 under `/storage/plumos-rk3566/frontend/config/standalone/ppsspp/ppsspp/PSP/`. It uses this location even when the PSP game runs from SD2.
