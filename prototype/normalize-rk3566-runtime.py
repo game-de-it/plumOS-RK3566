@@ -649,6 +649,35 @@ if pcsx_arc_defaults not in text:
         raise SystemExit("Missing PCSX-ReARMed config setup")
     write(arc_standalone, text.replace(anchor, pcsx_arc_defaults + anchor, 1), text)
 
+portmaster_runtime = root / "bin/plumos-portmaster-runtime"
+text = portmaster_runtime.read_text()
+old_portmaster_sdl = '''  link_one libSDL2-2.0.so.0 \\
+    "${PLUMOS_ROOT}/apps/pyxel/lib/libSDL2-2.0.so.0"
+'''
+new_portmaster_sdl = '''  sdl="${PLUMOS_ROOT}/apps/pyxel/lib/libSDL2-2.0.so.0"
+  case "$(tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)" in
+    'Anbernic RG ARC'|'Powkiddy RGB10 Max 3'|'Powkiddy RGB10MAX3')
+      panel_sdl="${PLUMOS_ROOT}/lib/rgb10max3/libSDL2-2.0.so.0"
+      [ ! -f "$panel_sdl" ] || sdl=$panel_sdl
+      ;;
+  esac
+  link_one libSDL2-2.0.so.0 "$sdl"
+'''
+if new_portmaster_sdl not in text and text.count(old_portmaster_sdl) != 1:
+    raise SystemExit("Missing PortMaster SDL selection")
+write(portmaster_runtime, text.replace(old_portmaster_sdl, new_portmaster_sdl, 1), text)
+
+retroarch_menu = root / "bin/plumos-retroarch-menu-launch"
+text = retroarch_menu.read_text()
+old_menu_video = 'case "$(get_config_string menu_driver)" in\n    xmb|ozone)'
+new_menu_video = '''# The RG-ARC menu uses a GLES surface with the panel scanout transform.
+model=$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)
+case "$model:$(get_config_string menu_driver)" in
+    'Anbernic RG ARC:'*|*:xmb|*:ozone)'''
+if new_menu_video not in text and text.count(old_menu_video) != 1:
+    raise SystemExit("Missing RetroArch menu video selection")
+write(retroarch_menu, text.replace(old_menu_video, new_menu_video, 1), text)
+
 arc_retroarch = root / "bin/plumos-retroarch-launch"
 text = arc_retroarch.read_text()
 arc_ra_hook = '''arc_six_button=0

@@ -34,6 +34,11 @@ fi
 if [ -n "${PLUMOS_DRASTIC_RUNNER_BUILD:-}" ]; then
     install -m755 "$PLUMOS_DRASTIC_RUNNER_BUILD" "$work/drastic-runner"
 fi
+if [ -n "${PLUMOS_APPS_BUILD:-}" ]; then
+    install -m755 "$PLUMOS_APPS_BUILD/apps/nextcommander/bin/NextCommander" "$work/NextCommander"
+    install -m755 "$PLUMOS_APPS_BUILD/apps/music-player/bin/plumos-music-player.bin" "$work/music-player"
+    install -m755 "$PLUMOS_APPS_BUILD/bin/plumos-ggfe" "$work/plumos-ggfe"
+fi
 if [ -n "${PLUMOS_FLYCAST_MALISX2_BUILD:-}" ]; then
     install -m755 "$PLUMOS_FLYCAST_MALISX2_BUILD/retroarch-vulkan" "$work/"
     install -m644 "$PLUMOS_FLYCAST_MALISX2_BUILD/flycast_malisx2_libretro.so" "$work/"
@@ -128,6 +133,11 @@ update_binary /build/panel-sdl2.so lib/rgb10max3/libSDL2-2.0.so.0 pyxel
 update_binary /build/panel-rga.so lib/rgb10max3/librga.so.2 pyxel
 update_binary /build/picoarch picoarch/bin/picoarch picoarch
 update_binary /build/drastic-runner emulator/standalone/drastic/runner standalone
+update_binary /build/NextCommander apps/nextcommander/bin/NextCommander nextcommander
+update_binary /build/music-player apps/music-player/bin/plumos-music-player.bin music-player
+if [ -f /build/plumos-ggfe ]; then
+    install -m755 /build/plumos-ggfe "$frontend/bin/"
+fi
 if [ -f /build/retroarch-vulkan ]; then
     install -m755 /build/retroarch-vulkan "$frontend/bin/"
 fi
