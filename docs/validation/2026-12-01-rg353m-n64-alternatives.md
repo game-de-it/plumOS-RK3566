@@ -45,3 +45,13 @@ ParaLLEl N64は上流 `7baf0f5ceb592682c945d2212eb76faf8d6dd681`。ares N64 libr
 共通SYSTEMから取り出したビルドをADBでRG353Mへ適用した。新しいParaLLEl N64の2経路は、フロントエンドから起動したときも、試験時と同じ320×240のレンダリング解像度を使う。ARES N64をフロントエンドから開き、ROM読み込みとMali-G52でのVulkanのゼロコピー経路をログで確認した。利用者のマリオゴルフ64のMupen64Plus-Next MaliSX2のステートをSHA-256で照合し、作業前後の一致を確認した。
 
 標準の再起動後にフロントエンドとADBの復帰を確認した。3経路は共通のコア一覧から選べる。試験時に設定したROM別の起動経路は解除した。
+
+## Bubble実機との照合
+
+GKD Geek（RK3566）でプレイ中の『Mario Kart 64 [V1.0]』を読み取り専用のSSHで確認した。ROMのMD5は `bf964ceca78a13a82055ebda80b95cca` で、RG353MのROCKNIX設定との比較に使った日本版と一致した。Bubbleは `parallel_n64_libretro.so` のGlide64で、RSPは個別指定が見つからず、このROMに対するコア既定はHLE。起動ログはCPU動的リコンパイラー、ベンダーのMali-G52 OpenGL ES、KMS、コア報告の320×240、パネルの640×480・60 Hzを示した。ALSAは同期、遅延設定64 ms、48 kHz出力。CPUは4コア、`performance` で1.992 GHz。約5秒間のGPU負荷6点は200 MHzで20〜30％だった。利用者の報告ではレース中は概ね30 fps。ゲーム内部のフレーム数は今回のSSHでは独立計測していない。 [Bubbleのコアソース](https://github.com/libretro/parallel-n64/blob/1b57f9199b1f8a4510f7f89f14afa9cabf9b3bdd/libretro/libretro.c#L271-L299)
+
+Bubbleの `video_threaded=true` は設定ファイルの値。RetroArchのスレッド描画ラッパーは、コアが今回のようにハードウェア描画コンテキストを要求したときは適用されない。 [RetroArchの条件](https://github.com/libretro/RetroArch/blob/v1.22.2/gfx/video_driver.h#L80-L81)
+
+RG353Mの `MUPEN64-MALISX2` はParaLLEl-RSPとParaLLEl-RDPでより低いレベルのN64処理を再現する。1倍解像度でも、試験時のMaliSX2では `VK_EXT_external_memory_host` がなく、RDRAMをVulkanに直接インポートできずにステージングを使う。同期RDPは `SyncFull` でGPU完了も待つ。各要因の性能差は同一コア・同一場面で個別に計測していない。 [RG353Mの実測](2026-12-01-rg353m-n64-malisx2.md) · [RDRAMの代替経路](https://github.com/libretro/mupen64plus-libretro-nx/blob/98c1b0d877542b01314b3b04272282ba223b65b3/mupen64plus-video-paraLLEl/parallel-rdp/parallel-rdp/rdp_renderer.cpp#L543-L575) · [同期RDP](https://github.com/libretro/mupen64plus-libretro-nx/blob/98c1b0d877542b01314b3b04272282ba223b65b3/mupen64plus-video-paraLLEl/rdp.cpp#L100-L108)
+
+RG353Mの `PARALLEL-N64 VK` はHLE RSPとGLideN64を使う。GLideN64はBubbleのGlide64とは別のレンダラーで、RG353Mの設定ではフレームバッファ再現とRDRAMへの読み戻しが有効。同じRG353M、同一コアのGLideN64で既に行った比較では、Vulkanは37.02回/秒、OpenGL ESは21.62回/秒のDRM提示だった。これらの提示回数と、GKD Geekで利用者が見たゲーム中の約30 fpsは測定対象が異なる。
