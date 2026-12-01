@@ -12,6 +12,17 @@
 enum { width = 640, height = 480, pixel_bytes = 4, row_bytes = width * pixel_bytes };
 static unsigned char image[height][row_bytes];
 
+static bool arc_portrait_panel(void)
+{
+    char model[32] = {0};
+    FILE *file = fopen("/proc/device-tree/model", "rb");
+    if (!file)
+        return false;
+    (void)fread(model, 1, sizeof(model) - 1, file);
+    fclose(file);
+    return strcmp(model, "Anbernic RG ARC") == 0;
+}
+
 static int write_pixels(int fb, const unsigned char *pixels, size_t bytes,
                         uint64_t offset)
 {
@@ -99,24 +110,38 @@ int main(int argc, char **argv)
         close(fb);
         return 1;
     }
-    unsigned int draw_width = var.xres;
-    unsigned int draw_height = (uint64_t)var.xres * height / width;
-    if (draw_height > var.yres) {
-        draw_width = (uint64_t)var.yres * width / height;
-        draw_height = var.yres;
+    bool rotate = var.xres < var.yres && arc_portrait_panel();
+    unsigned int canvas_width = rotate ? var.yres : var.xres;
+    unsigned int canvas_height = rotate ? var.xres : var.yres;
+    unsigned int draw_width = canvas_width;
+    unsigned int draw_height = (uint64_t)canvas_width * height / width;
+    if (draw_height > canvas_height) {
+        draw_width = (uint64_t)canvas_height * width / height;
+        draw_height = canvas_height;
     }
     if (!draw_width)
         draw_width = 1;
     if (!draw_height)
         draw_height = 1;
-    unsigned int left = (var.xres - draw_width) / 2;
-    unsigned int top = (var.yres - draw_height) / 2;
+    unsigned int left = (canvas_width - draw_width) / 2;
+    unsigned int top = (canvas_height - draw_height) / 2;
 
     int result = 0;
     for (unsigned int row = 0; row < var.yres; row++) {
-        if (row == top + draw_height)
+        if (rotate) {
+            unsigned int logical_x = row;
             memset(scanline, 0, (size_t)visible_row_bytes);
-        if (row >= top && row - top < draw_height) {
+            if (logical_x >= left && logical_x - left < draw_width) {
+                size_t src_x = (uint64_t)(logical_x - left) * width / draw_width * pixel_bytes;
+                for (unsigned int y = 0; y < draw_height; y++) {
+                    const unsigned char *src = image[(uint64_t)y * height / draw_height];
+                    size_t col = canvas_height - 1 - (top + y);
+                    memcpy(scanline + col * pixel_bytes, src + src_x, pixel_bytes);
+                }
+            }
+        } else if (row == top + draw_height) {
+            memset(scanline, 0, (size_t)visible_row_bytes);
+        } else if (row >= top && row - top < draw_height) {
             const unsigned char *src = image[(uint64_t)(row - top) * height / draw_height];
             unsigned char *dst = scanline + (size_t)left * pixel_bytes;
             if (draw_width == width) {

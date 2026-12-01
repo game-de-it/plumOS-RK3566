@@ -32,6 +32,7 @@ cp "$scripts/rk3566-drastic-render-queue.patch" "$destination/package/standalone
 cp "$scripts/rk3566-drastic-os-cpu-policy.patch" "$destination/package/standalone-bubble/patches/drastic/rk3566-os-cpu-policy.patch"
 cp "$scripts/rk3566-drastic-rgb10max3-panel.patch" "$destination/package/standalone-bubble/patches/drastic/rk3566-rgb10max3-panel.patch"
 cp "$scripts/rg353m-openbor-input.patch" "$destination/package/standalone-bubble/patches/openbor/rg353m-input.patch"
+cp "$scripts/yabasanshiro-fit-drawable.patch" "$destination/package/standalone-bubble/patches/yabasanshiro/"
 cp "$scripts/quicknes-rg353m.patch" "$destination/patches/libretro-cores-bubble/"
 cp "$scripts/atari800-caverns-cartridge.patch" "$destination/patches/libretro-cores-bubble/"
 patch -s -d "$destination" -p1 < "$scripts/rg353m-standalone.patch"
@@ -95,6 +96,10 @@ replace(standalone_launcher,
 replace("package/standalone-bubble/patches/yabasanshiro/yabasanshiro-2.10.4-bubble-input.patch",
         'mapInput("select", Input(joyId, TYPE_BUTTON, 17, 1, true))',
         'mapInput("select", Input(joyId, TYPE_BUTTON, 10, 1, true))', 1)
+replace("scripts/build-yabasanshiro-bubble.sh",
+        'apply_patch "$SCHED_OTHER_PATCH"\n',
+        'apply_patch "$SCHED_OTHER_PATCH"\n'
+        'git -C "$SOURCE_ROOT" apply "$ROOT_DIR/package/standalone-bubble/patches/yabasanshiro/yabasanshiro-fit-drawable.patch"\n', 1)
 replace("package/standalone-bubble/plumos/factory-defaults/standalone/yabasanshiro/keymapv2.json",
         '"select": {"type": "button", "id": 17, "value": 1}',
         '"select": {"type": "button", "id": 10, "value": 1}', 1)

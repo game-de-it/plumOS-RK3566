@@ -1,0 +1,110 @@
+--- a/yabause/src/vidogl.c
++++ b/yabause/src/vidogl.c
+@@ -4147,56 +4147,28 @@
+       _Ygl->originy = 0;
+ 
+       if (_Ygl->aspect_rate_mode != FULL) {
+-
+-        float hrate;
+-        float wrate;
+-        switch (_Ygl->aspect_rate_mode) {
+-        case ORIGINAL:
+-          hrate = (float)((_Ygl->rheight > 256) ? _Ygl->rheight / 2 : _Ygl->rheight) / (float)((_Ygl->rwidth > 352) ? _Ygl->rwidth / 2 : _Ygl->rwidth);
+-          wrate = (float)((_Ygl->rwidth > 352) ? _Ygl->rwidth / 2 : _Ygl->rwidth) / (float)((_Ygl->rheight > 256) ? _Ygl->rheight / 2 : _Ygl->rheight);
+-          break;
+-        case _4_3:
+-          hrate = 3.0 / 4.0;
+-          wrate = 4.0 / 3.0;
+-          break;
+-        case _16_9:
+-          hrate = 9.0 / 16.0;
+-          wrate = 16.0 / 9.0;
+-          break;
++        int aspect_width = 4;
++        int aspect_height = 3;
++        if (_Ygl->aspect_rate_mode == ORIGINAL && _Ygl->rwidth > 0 && _Ygl->rheight > 0) {
++          aspect_width = (_Ygl->rwidth > 352) ? _Ygl->rwidth / 2 : _Ygl->rwidth;
++          aspect_height = (_Ygl->rheight > 256) ? _Ygl->rheight / 2 : _Ygl->rheight;
++        } else if (_Ygl->aspect_rate_mode == _16_9) {
++          aspect_width = 16;
++          aspect_height = 9;
+         }
+-
+         if (_Ygl->rotate_screen) {
+-          if (_Ygl->isFullScreen) {
+-            if (GlHeight > GlWidth) {
+-              _Ygl->originy = (GlHeight - GlWidth  * wrate);
+-              GlHeight = _Ygl->screen_width * wrate;
+-            }
+-            else {
+-              _Ygl->originx = (GlWidth - GlHeight * hrate) / 2.0f;
+-              GlWidth = GlHeight * hrate;
+-            }
+-          }
+-          else {
+-            _Ygl->originx = (GlWidth - GlHeight * hrate) / 2.0f;
+-            GlWidth = GlHeight * hrate;
+-          }
++          int width_before_rotation = aspect_width;
++          aspect_width = aspect_height;
++          aspect_height = width_before_rotation;
+         }
+-        else {
+-          if (_Ygl->isFullScreen) {
+-            if (GlHeight > GlWidth) {
+-              _Ygl->originy = (GlHeight - GlWidth  * hrate);
+-              GlHeight = _Ygl->screen_width * hrate;
+-            }
+-            else {
+-              _Ygl->originx = (GlWidth - GlHeight * wrate) / 2.0f;
+-              GlWidth = GlHeight * wrate;
+-            }
+-          }
+-          else {
+-            _Ygl->originy = (GlHeight - GlWidth  * hrate) / 2.0f;
+-            GlHeight = GlWidth * hrate;
+-          }
+-        }
++
++        /* Bound the viewport by both dimensions, including square panels. */
++        if (GlWidth * aspect_height > GlHeight * aspect_width)
++          GlWidth = GlHeight * aspect_width / aspect_height;
++        else
++          GlHeight = GlWidth * aspect_height / aspect_width;
++        _Ygl->originx = (_Ygl->screen_width - GlWidth) / 2;
++        _Ygl->originy = (_Ygl->screen_height - GlHeight) / 2;
+       }
+     }
+ 
+--- a/yabause/src/retro_arena/main.cpp
++++ b/yabause/src/retro_arena/main.cpp
+@@ -392,7 +392,9 @@
+   }
+ 
+   Preference * p = new Preference(cdpath);
+-  VIDCore->Resize(0,0,width,height,1,p->getInt("Aspect rate",0));
++  int drawable_width, drawable_height;
++  SDL_GL_GetDrawableSize(wnd, &drawable_width, &drawable_height);
++  VIDCore->Resize(0, 0, drawable_width, drawable_height, 1, p->getInt("Aspect rate", 0));
+   delete p;
+   
+   SDL_GL_MakeCurrent(wnd,nullptr);
+@@ -460,7 +462,8 @@
+       else if(e.type == evToggleMenu){
+         if( menu_show ){
+             Preference * p = new Preference(cdpath);
+-            VIDCore->Resize(0,0,width,height,1,p->getInt("Aspect rate",0));
++            SDL_GL_GetDrawableSize(wnd, &drawable_width, &drawable_height);
++            VIDCore->Resize(0, 0, drawable_width, drawable_height, 1, p->getInt("Aspect rate", 0));
+             delete p;
+           hideMenuScreen();           
+         }else{
+@@ -643,7 +646,7 @@
+     int number_of_passes;
+     int rtn = -1;
+   
+-    SDL_GetWindowSize( wnd, &width, &height);
++    SDL_GL_GetDrawableSize(wnd, &width, &height);
+     buf = (unsigned char *)malloc(width*height*4);
+     if( buf == NULL ) {
+         YUI_LOG("not enough memory\n");

@@ -87,7 +87,7 @@ Docker環境では `./prototype/build-frontend-docker.sh BUILD_WORK JELOS_SYSTEM
 
 ## 複数機種向けのSDイメージ
 
-既定のSDイメージには7機種分のJELOS DTBと、RGB30r2用のDTBを収録します。U-BootはJELOSの機種判定でRGB30が選ばれたときだけ、I²CでCPUレギュレーターを識別します。TCS452x（`0x1c`）では既存のRGB30 DTBを、FAN53555（`0x40`）ではr2用DTBを読み込みます。
+既定のSDイメージには7機種分のJELOS DTB、RGB30r2用のDTB、RG-ARCシリーズ用のBSP DTBを収録します。U-BootはRGB30が選ばれたときにI²CでCPUレギュレーターを識別し、TCS452x（`0x1c`）では既存のDTB、FAN53555（`0x40`）ではr2用のDTBを読み込みます。RG-ARCはROCKNIXと同じADCチャンネルと値（ch1・183）を使い、既存のRockchip機種判定で選びます。RG-ARCのDTBでは内蔵eMMCを無効にし、TF1を起動用、TF2を利用者カードとして扱います。
 
 リポジトリのルートで、実機起動確認済みのJELOS再ビルド版、完成済みの `SYSTEM`、起動画像3種を収めたディレクトリを指定します。`RK3568_BL31_ELF` はrkbin内の `bin/rk35/rk3568_bl31_v1.42.elf` です。[JELOSソースと対応するリビジョン](../docs/jelos-20240206-source.md) · [SDイメージの検証記録](../docs/validation/2026-11-25-rgb30-unified-image.md)
 

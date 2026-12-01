@@ -60,12 +60,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
-if [ "$rgb30_regulator" != tcs452x ] && ! command -v dtc >/dev/null; then
+if ! command -v dtc >/dev/null; then
     apt-get update
     apt-get install -y --no-install-recommends device-tree-compiler
 fi
 
 cc -static -Os -s -Wall -Wextra -Werror /prototype/boot-splash.c -o "$work/boot-splash"
+sh /prototype/prepare-rg-arc-dtb.sh "$work/rk3566-rg-arc-linux.dtb"
 unsquashfs -cat /system usr/lib/plumos-353m/native-system
 unsquashfs -cat /system usr/lib/plumos-353m/frontend-source
 unsquashfs -cat /system usr/lib/plumos-353m/start-frontend >/dev/null
@@ -104,6 +105,7 @@ mount "$work/p4" "$work/storage"
         /prototype/prepare-rgb30-cpu-dtb.sh plumos-board/rk3566-rgb30-tcs452x.dtb rk3566-rgb30-linux.dtb
         sed 's|  rk3566-rgb30-linux.dtb$|  plumos-board/rk3566-rgb30-tcs452x.dtb|' "$work/boot.sha256" | sha256sum -c -
     fi
+    install -m 644 "$work/rk3566-rg-arc-linux.dtb" .
     cmp /system SYSTEM
     # Replacing the FAT file can leave original SYSTEM bytes in unused clusters.
     free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
@@ -136,24 +138,31 @@ fsck.vfat -n "$work/p3"
 losetup -d "$loop"
 loop=
 
-python3 - "$partial" "$rgb30_regulator" <<'PY'
+python3 - "$partial" "$rgb30_regulator" "$work" <<'PY'
 from pathlib import Path
 import struct
+import subprocess
 import sys
 
 sector = 512
 boot_end = 16 * 1024 * 1024
 with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidate:
+    original.seek(sector)
+    header = original.read(sector)
+    entries, _, entry_size = struct.unpack_from('<QII', header, 72)
+    original.seek(entries * sector)
+    uboot_partition = original.read(entry_size)
+    resource_partition = original.read(entry_size)
+    resource_first, resource_last = struct.unpack_from('<QQ', resource_partition, 32)
+    assert (resource_first, resource_last) == (24576, 32767)
+    assert resource_partition[56:].decode('utf-16le').rstrip('\0') == 'resource'
+    resource_offset = resource_first * sector
+    resource_size = (resource_last - resource_first + 1) * sector
     if sys.argv[2] == 'auto':
         fit = Path('/uboot.itb').read_bytes()
-        original.seek(sector)
-        header = original.read(sector)
-        entries, _, size = struct.unpack_from('<QII', header, 72)
-        original.seek(entries * sector)
-        partition = original.read(size)
-        first, last = struct.unpack_from('<QQ', partition, 32)
+        first, last = struct.unpack_from('<QQ', uboot_partition, 32)
         assert (first, last) == (16384, 24575)
-        assert partition[56:].decode('utf-16le').rstrip('\0') == 'uboot'
+        assert uboot_partition[56:].decode('utf-16le').rstrip('\0') == 'uboot'
         assert fit.startswith(bytes.fromhex('d00dfeed'))
         assert b'rk3566-rgb30r2-linux.dtb\0' in fit
         offset, length = first * sector, (last - first + 1) * sector
@@ -170,9 +179,21 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
     else:
         assert original.read(boot_end) == candidate.read(boot_end)
 
-    original.seek(sector)
-    primary = original.read(sector)
-    backup = struct.unpack_from('<Q', primary, 32)[0]
+    stock_resource = Path(sys.argv[3]) / 'resource.stock'
+    prepared_resource = Path(sys.argv[3]) / 'resource.arc'
+    original.seek(resource_offset)
+    stock_resource.write_bytes(original.read(resource_size))
+    subprocess.run([sys.executable, '/prototype/append-rk3566-resource-dtb.py', str(stock_resource),
+                    str(Path(sys.argv[3]) / 'rk3566-rg-arc-linux.dtb'),
+                    'rk3566-rg-arc-linux#_saradc_ch1=183.dtb', str(prepared_resource)], check=True)
+    candidate.seek(resource_offset)
+    resource = prepared_resource.read_bytes()
+    assert len(resource) == resource_size
+    candidate.write(resource)
+    candidate.seek(resource_offset)
+    assert candidate.read(resource_size) == resource
+
+    backup = struct.unpack_from('<Q', header, 32)[0]
     for file in (original, candidate):
         file.seek((backup - 32) * sector)
     assert original.read() == candidate.read()

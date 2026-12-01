@@ -39,6 +39,27 @@ mount -o ro "$work/p3" "$work/flash"
 test -r "$work/flash/post-sysroot.sh"
 test -x "$work/flash/plumos-splash/boot-splash"
 test "$(stat -c %s "$work/flash/plumos-splash/boot-splash.xrgb")" = 1228800
+python3 - "$work/flash/rk3566-rg-arc-linux.dtb" <<'PY'
+import hashlib
+from pathlib import Path
+import struct
+import sys
+
+with Path('/image').open('rb') as image:
+    image.seek(24576 * 512)
+    resource = image.read(4 * 1024 * 1024)
+assert resource[:4] == b'RSCE'
+count = struct.unpack_from('<I', resource, 12)[0]
+selected = []
+for index in range(1, count + 1):
+    tag, name, digest, hash_size, offset, size = struct.unpack_from('<4s220s32sIII', resource, index * 512)
+    if name.rstrip(b'\0') == b'rk3566-rg-arc-linux#_saradc_ch1=183.dtb':
+        data = resource[offset * 512:offset * 512 + size]
+        assert tag == b'ENTR' and hash_size == 20 and hashlib.sha1(data).digest() == digest[:hash_size]
+        selected.append(data)
+assert selected == [Path(sys.argv[1]).read_bytes()]
+print('RG-ARC resource entry, DTB and SHA-1 verified.')
+PY
 unsquashfs -no-progress -d "$root" "$work/flash/SYSTEM"
 umount "$work/flash"
 mkdir -p "$root/flash" "$root/storage" "$root/dev" "$root/proc" "$root/sys" "$root/sysroot"
