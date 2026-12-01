@@ -121,14 +121,18 @@ if flycast_vulkan:
     require("info/flycast_malisx2_libretro.info")
 
 flycast2021 = routes.get(("dreamcast", "retroarch:flycast2021"))
-pirry = routes.get(("saturn", "standalone:yabasanshiro-pirry"))
-if pirry:
-    require("bin/plumos-yabasanshiro-pirry-launch", executable=True)
-    require("emulator/standalone/yabasanshiro-pirry/SOURCE_COMMIT")
-    require("apps/pyxel/lib/libSDL2-2.0.so.0")
-    require("factory-defaults/standalone/yabasanshiro/keymapv2.json")
-if armsx2 or flycast2021 or pirry:
-    require("share/runtime/dmc-floor.sh")
+saturn = next(system for system in catalog["systems"] if system["id"] == "saturn")
+saturn_coverage = next(system for system in coverage["systems"] if system["system_id"] == "saturn")
+saturn_default = "standalone:yabasanshiro-pirry"
+if (saturn["default_launch_profile"] != saturn_default or
+        saturn_coverage["default_launch_profile"] != saturn_default or
+        ("saturn", saturn_default) not in routes):
+    raise SystemExit("Saturn requires YabaSanshiro-Pirry as its default launcher")
+require("bin/plumos-yabasanshiro-pirry-launch", executable=True)
+require("emulator/standalone/yabasanshiro-pirry/SOURCE_COMMIT")
+require("apps/pyxel/lib/libSDL2-2.0.so.0")
+require("factory-defaults/standalone/yabasanshiro/keymapv2.json")
+require("share/runtime/dmc-floor.sh")
 if flycast2021:
     if flycast2021["renderer"] != "hardware-gles":
         raise SystemExit("Flycast 2021 requires the KMS GLES renderer")
