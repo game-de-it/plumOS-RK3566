@@ -19,3 +19,15 @@ RetroArchの既定では `SELECT＋START` でフロントエンドへ戻り、`S
 RG353Mでは `START` を押しながら十字キーの左右で輝度を調整できます。音量は小さい範囲ほど細かく変化します。対応するUSB DACをデータ通信できるOTG端子に挿すと、プレイ中も出力先を切り替えられます。抜去後にスピーカーへ戻ることは代表的な構成で確認済みです。動作はDACとゲームによって異なります。
 
 表示言語は `START` → `System Settings` → `Language` で変更できます。
+
+### RetroArchのCRT・LCDシェーダー
+
+SD1の利用者領域で、`Roms` と同じ階層に `Shaders` を作ります。下表のファイルを作り、内容を1行で保存してから、FEで対象システムのゲームをRetroArchで起動します。
+
+| ファイル | 内容 |
+| --- | --- |
+| `Shaders/gba.txt` | `gba-native-lcd/gba-reflective-v2.slangp` |
+| `Shaders/gb.txt` | `mgb-native-lcd/mgb-grain-fade.slangp` |
+| `Shaders/sfc.txt` | `crt/crt-pi.slangp` |
+
+`.slangp` はMaliSX2 Vulkan、`.glslp` はOpenGL ESで起動します。同梱のGBA・GBプリセットは、拡張子だけで両経路を切り替えられます。GBA版は固定照明で動作します。追加のCRTプリセットなどは、参照するシェーダーと画像も元のフォルダ構成のままコピーしてください。設定ファイルを削除すると、次回起動からそのシステムの既定の表示に戻ります。

@@ -192,7 +192,9 @@ swanstation_core = f"cores/{swanstation_id}_libretro.so"
 swanstation_info = f"info/{swanstation_id}_libretro.info"
 swanstation_license = "licenses/SwanStation-MaliSX2-LICENSE"
 swanstation = (root / swanstation_core).is_file()
-vulkan_retroarch = flycast_vulkan or n64_malisx2 or bool(n64_alternatives) or swanstation
+vulkan_retroarch = (root / vulkan_frontend).is_file() or (
+    flycast_vulkan or n64_malisx2 or bool(n64_alternatives) or swanstation
+)
 if vulkan_retroarch:
     if not (root / vulkan_frontend).is_file():
         raise SystemExit("MaliSX2 cores require Vulkan RetroArch")
@@ -344,6 +346,20 @@ if vulkan_retroarch and (root / malisx2_legacy_kms).is_file():
             raise SystemExit("Cannot locate the MaliSX2 DRM preload setting")
         write(launcher, original.replace(anchor, configured), original)
     changed.add(malisx2_legacy_kms)
+
+shader_root = root / "share/retroarch/shaders"
+if vulkan_retroarch:
+    launcher = root / "bin/plumos-retroarch-launch"
+    if 'shader_setting=$shader_user/$system.txt' not in launcher.read_text():
+        with (prototype / "patches/rk3566-retroarch-shaders.patch").open() as patch:
+            subprocess.run(["patch", "--batch", "--forward", "-p1", "-d", str(root)],
+                           stdin=patch, check=True)
+        changed.add("bin/plumos-retroarch-launch")
+    subprocess.run([sys.executable, str(prototype / "emulators/stage-retroarch-lcd-shaders.py"),
+                    str(shader_root)], check=True)
+    shutil.copytree(prototype / "emulators/shaders/crt", shader_root / "crt", dirs_exist_ok=True)
+    shader_files = tuple(sorted(str(path.relative_to(root)) for path in shader_root.rglob("*") if path.is_file()))
+    changed.update(shader_files)
 
 for path in (
     *root.glob("components/*/manifest.json"),
@@ -597,7 +613,7 @@ for path in root.glob("components/*/checksums.sha256"):
         if flycast2021_malisx2:
             new_files += (flycast2021_malisx2_core, flycast2021_malisx2_info)
     elif path.parent.name == "retroarch" and vulkan_retroarch:
-        new_files = (vulkan_frontend,)
+        new_files = (vulkan_frontend, *shader_files)
     elif path.parent.name == "standalone":
         if (root / malisx2_legacy_kms).is_file():
             new_files += (malisx2_legacy_kms,)
