@@ -51,6 +51,9 @@ fi
 if [ -n "${PLUMOS_YABASANSHIRO_PIRRY_BUILD:-}" ]; then
     cp -a "$PLUMOS_YABASANSHIRO_PIRRY_BUILD" "$work/yabasanshiro-pirry"
 fi
+if [ -n "${PLUMOS_MUPEN64PLUS_GLIDEN64_BUILD:-}" ]; then
+    cp -a "$PLUMOS_MUPEN64PLUS_GLIDEN64_BUILD" "$work/mupen64plus-gliden64"
+fi
 mkdir "$work/source"
 git -C "$upstream" archive "$revision" src/frontend src/services/plumos_bubble_volume_keys.c \
     package/frontend-bubble/plumos \
@@ -120,6 +123,10 @@ if [ -d /build/yabasanshiro-pirry ]; then
     mkdir -p "$frontend/emulator/standalone/yabasanshiro-pirry"
     install -m755 /build/yabasanshiro-pirry/yabasanshiro-pirry "$frontend/emulator/standalone/yabasanshiro-pirry/"
     install -m644 /build/yabasanshiro-pirry/{COPYING.txt,SOURCE_COMMIT} "$frontend/emulator/standalone/yabasanshiro-pirry/"
+fi
+if [ -d /build/mupen64plus-gliden64 ]; then
+    rm -rf "$frontend/emulator/standalone/mupen64plus-gliden64"
+    cp -a /build/mupen64plus-gliden64 "$frontend/emulator/standalone/"
 fi
 install -m755 /prototype/system/usr/lib/plumos-353m/{mount-frontend,start-frontend} "$payload/"
 bash /prototype/emulators/stage-malisx2-kms.sh "$frontend"

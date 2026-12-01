@@ -1,0 +1,69 @@
+#!/bin/sh
+set -eu
+
+root=${PLUMOS_ROOT:?}
+rom=${1:?An N64 ROM is required}
+runtime=${PLUMOS_MUPEN64PLUS_RUNTIME:-$root/emulator/standalone/mupen64plus-gliden64}
+data=${PLUMOS_MUPEN64PLUS_DATA:-$root/state/standalone/mupen64plus-gliden64}
+vendor=$root/emulator/lib
+sdl=$root/apps/pyxel/lib/libSDL2-2.0.so.0
+run_root=${PLUMOS_RUNTIME_ROOT:-/run/plumos-353m}
+case "$rom" in
+    *.[zZ]64|*.[nN]64|*.[vV]64) ;;
+    *)
+        printf '%s\n' 'Mupen64Plus GLideN64 requires a .z64, .n64 or .v64 ROM.' >&2
+        exit 2 ;;
+esac
+mode=$(sed -n 's/^[A-Z]:\([1-9][0-9]*x[1-9][0-9]*\)[ip]-[0-9][0-9]*$/\1/p' /sys/class/graphics/fb0/modes 2>/dev/null | head -n 1)
+
+[ -f "$rom" ] && [ -x "$runtime/mupen64plus" ] && [ -r "$sdl" ] && [ -r "$vendor/libmali.so.1" ] || {
+    printf '%s\n' 'Mupen64Plus GLideN64 requires a ROM and the Mali KMS/SDL runtime.' >&2
+    exit 1
+}
+
+export XDG_CONFIG_HOME=$data/config XDG_DATA_HOME=$data
+# Keep compiled combiners across launches. GLideN64 verifies the renderer,
+# driver version and shader options before consuming a binary cache.
+export XDG_CACHE_HOME=$data/cache
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$data/save" "$data/screens"
+export LD_LIBRARY_PATH="$vendor:$root/frontend/lib:$runtime:/usr/lib"
+export LD_PRELOAD="$sdl:$vendor/libmali.so.1"
+export SDL_VIDEO_EGL_DRIVER="$vendor/libmali.so.1" SDL_VIDEO_GL_DRIVER="$vendor/libmali.so.1"
+export SDL_VIDEODRIVER=kmsdrm SDL_VIDEO_KMSDRM_DEVICE_INDEX=0 SDL_AUDIODRIVER=alsa
+export AUDIODEV=${PLUMOS_ALSA_DEVICE:-plumos_output} PLUMOS_AUDIO_POLL_PROXY=0
+export ALSA_CONFIG_PATH=$run_root/audio/asound.conf
+
+set -- --configdir "$XDG_CONFIG_HOME" --datadir "$runtime" \
+    --plugindir "$runtime" --corelib "$runtime/libmupen64plus.so.2.0.0" \
+    --gfx mupen64plus-video-GLideN64.so --audio mupen64plus-audio-sdl.so \
+    --input mupen64plus-input-sdl.so --rsp mupen64plus-rsp-hle.so \
+    --fullscreen --resolution "${mode:-640x480}" --nosaveoptions \
+    --set 'Core[R4300Emulator]=2' --set "Core[SaveStatePath]=$data/save" \
+    --set "Core[SaveSRAMPath]=$data/save" --set "Core[ScreenshotPath]=$data/screens" \
+    --set 'Video-General[VerticalSync]=True' \
+    --set 'Video-GLideN64[ThreadedVideo]=True' \
+    --set 'Video-GLideN64[UseNativeResolutionFactor]=1' \
+    --set 'Video-GLideN64[EnableShadersStorage]=True' \
+    --set 'Video-GLideN64[AsyncShaderCompilation]=False' \
+    --set 'Video-GLideN64[AspectRatio]=1' --set 'Video-GLideN64[EnableHWLighting]=False' \
+    --set 'Audio-SDL[PRIMARY_BUFFER_TARGET]=3072' --set 'Audio-SDL[RESAMPLE]=trivial'
+
+if [ "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG353M' ]; then
+    set -- "$@" --set 'Input-SDL-Control1[mode]=0' --set 'Input-SDL-Control1[device]=0' \
+        --set 'Input-SDL-Control1[name]=retrogame_joypad' --set 'Input-SDL-Control1[plugged]=True' \
+        --set 'Input-SDL-Control1[A Button]=button(0)' --set 'Input-SDL-Control1[B Button]=button(1)' \
+        --set 'Input-SDL-Control1[Start]=button(9)' --set 'Input-SDL-Control1[Z Trig]=button(6)' \
+        --set 'Input-SDL-Control1[L Trig]=button(4)' --set 'Input-SDL-Control1[R Trig]=button(5)' \
+        --set 'Input-SDL-Control1[DPad U]=button(13)' --set 'Input-SDL-Control1[DPad D]=button(14)' \
+        --set 'Input-SDL-Control1[DPad L]=button(15)' --set 'Input-SDL-Control1[DPad R]=button(16)' \
+        --set 'Input-SDL-Control1[X Axis]=axis(0-,0+)' --set 'Input-SDL-Control1[Y Axis]=axis(1-,1+)' \
+        --set 'Input-SDL-Control1[C Button U]=axis(3-)' --set 'Input-SDL-Control1[C Button D]=axis(3+)' \
+        --set 'Input-SDL-Control1[C Button L]=axis(2-)' --set 'Input-SDL-Control1[C Button R]=axis(2+)' \
+        --set 'Input-SDL-Control2[plugged]=False' --set 'Input-SDL-Control3[plugged]=False' \
+        --set 'Input-SDL-Control4[plugged]=False' \
+        --set 'CoreEvents[Joy Mapping Stop]=J0B9/B8' \
+        --set 'CoreEvents[Joy Mapping Save State]=J0B5/B8' \
+        --set 'CoreEvents[Joy Mapping Load State]=J0B4/B8'
+fi
+mkdir -p "$root/logs"
+exec "$runtime/mupen64plus" "$@" "$rom" >"$root/logs/mupen64plus-gliden64.log" 2>&1
