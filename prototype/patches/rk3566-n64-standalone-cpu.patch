@@ -1,0 +1,82 @@
+--- a/src/frontend/plumos_text_ui.c
++++ b/src/frontend/plumos_text_ui.c
+@@ -2236,6 +2236,6 @@
+ static int resolve_cpu_setting(const struct core_system_def *system,
+                                const struct core_override_state *overrides,
+-                               const char *relative_path, char *policy_out,
+-                               size_t policy_size, long *freq_out,
++                               const char *relative_path, const char *launch_profile,
++                               char *policy_out, size_t policy_size, long *freq_out,
+                                const char **source_out) {
+   int idx;
+@@ -2266,6 +2266,11 @@
+       *source_out = "system override";
+       return 1;
+     }
++  }
++  if (strcmp(launch_profile, "standalone:mupen64plus-gliden64") == 0 &&
++      copy_cpu_setting(policy_out, policy_size, freq_out, "ondemand", 0)) {
++    *source_out = "plumOS default";
++    return 1;
+   }
+   if (system->default_cpu_policy[0]) {
+     if (copy_cpu_setting(policy_out, policy_size, freq_out, system->default_cpu_policy,
+@@ -4032,8 +4037,8 @@
+   } else {
+     effective_profile = "auto";
+   }
+-  resolve_cpu_setting(system, state, rom_relative_path, effective_cpu_policy,
+-                      sizeof(effective_cpu_policy), &effective_cpu_freq_khz,
++  resolve_cpu_setting(system, state, rom_relative_path, effective_profile,
++                      effective_cpu_policy, sizeof(effective_cpu_policy), &effective_cpu_freq_khz,
+                       &effective_cpu_source);
+   format_cpu_setting(effective_cpu_label, sizeof(effective_cpu_label), effective_cpu_policy,
+                      effective_cpu_freq_khz);
+@@ -4094,8 +4099,9 @@
+     char value[64];
+     format_cpu_setting(value, sizeof(value), preset->policy, preset->freq_khz);
+     printf("%3zu. %-22s %-12s %-8s %-8s %-8s %s\n", i + 1, preset->label, value,
+-           cpu_setting_matches(system->default_cpu_policy, system->default_cpu_freq_khz,
+-                               preset->policy, preset->freq_khz)
++           cpu_setting_matches(strcmp(effective_profile, "standalone:mupen64plus-gliden64") == 0
++                                   ? "ondemand" : system->default_cpu_policy,
++                               system->default_cpu_freq_khz, preset->policy, preset->freq_khz)
+                ? "yes"
+                : "no",
+            system_cpu_policy && cpu_setting_matches(system_cpu_policy, system_cpu_freq_khz,
+@@ -4793,8 +4799,8 @@
+       fprintf(stderr, "error: cannot resolve launch profile for %s\n", system_id);
+       return 1;
+     }
+-    if (!resolve_cpu_setting(&system, &overrides, rom_relative_path, cpu_policy,
+-                             sizeof(cpu_policy), &cpu_freq_khz, &cpu_source)) {
++    if (!resolve_cpu_setting(&system, &overrides, rom_relative_path, launch_profile,
++                             cpu_policy, sizeof(cpu_policy), &cpu_freq_khz, &cpu_source)) {
+       fprintf(stderr, "error: cannot resolve CPU policy for %s\n", system_id);
+       return 1;
+     }
+@@ -4895,10 +4901,8 @@
+     if (strcmp(settings.boot_resume_mode, "on") == 0 && has_recent_rom) {
+       const struct recent_entry *last = &recent.entries[0];
+       if (!load_core_system_def(systems_path, last->system_id, &system) ||
+-          !load_core_overrides(core_overrides_path, &overrides) ||
+-          !resolve_cpu_setting(&system, &overrides, last->relative_path, cpu_policy,
+-                               sizeof(cpu_policy), &cpu_freq_khz, &cpu_source)) {
+-        fprintf(stderr, "error: cannot resolve CPU setting for %s\n", last->system_id);
++          !load_core_overrides(core_overrides_path, &overrides)) {
++        fprintf(stderr, "error: cannot read launch profile state for %s\n", last->system_id);
+         return 1;
+       }
+       copy_string(session_launch_path, sizeof(session_launch_path), last->path);
+@@ -4925,6 +4929,11 @@
+       } else if (!resolve_launch_profile(&system, &overrides, last->relative_path,
+                                          launch_profile, sizeof(launch_profile))) {
+         fprintf(stderr, "error: cannot resolve launch profile for %s\n", last->system_id);
++        return 1;
++      }
++      if (!resolve_cpu_setting(&system, &overrides, last->relative_path, launch_profile,
++                               cpu_policy, sizeof(cpu_policy), &cpu_freq_khz, &cpu_source)) {
++        fprintf(stderr, "error: cannot resolve CPU policy for %s\n", last->system_id);
+         return 1;
+       }
+       apply_picoarch_adapter_cpu_defaults(plumos_root, launch_profile, cpu_policy,

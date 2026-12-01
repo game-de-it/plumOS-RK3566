@@ -59,10 +59,8 @@ install -m644 "$work/parallel-n64-vulkan/ParaLLEl-N64-Vulkan-LICENSE" "$work/run
 bash "$prototype/emulators/build-ares-n64.sh" "$work/ares-n64"
 install -m644 "$work/ares-n64/ares_n64_libretro.so" "$work/runtime/cores/"
 install -m644 "$work/ares-n64/ares-N64-LICENSE" "$work/runtime/licenses/"
-if [ "${PLUMOS_ENABLE_MUPEN64PLUS_GLIDEN64:-0}" = 1 ]; then
-    bash "$prototype/emulators/build-mupen64plus-gliden64.sh" \
-        "$work/runtime/emulator/standalone/mupen64plus-gliden64"
-fi
+bash "$prototype/emulators/build-mupen64plus-gliden64.sh" \
+    "$work/runtime/emulator/standalone/mupen64plus-gliden64"
 display="$prototype/emulators/display"
 private_display="$work/runtime/lib/rgb10max3"
 "$display/build-rgb10max3-sdl.sh" "$work/bubble/build/downloads/SDL2-2.32.0.tar.gz" \

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Register the optional Mupen64Plus standalone build."""
+"""Register Mupen64Plus standalone alongside the existing N64 default."""
 
 import hashlib
 import json
@@ -14,7 +14,7 @@ runtime = root / "emulator/standalone" / emulator
 helper = runtime / f"plumos-{emulator}-launch"
 binary = runtime / "mupen64plus"
 if not binary.is_file():
-    sys.exit(0)
+    raise SystemExit("Mupen64Plus GLideN64 is required. For a SYSTEM repack, set PLUMOS_MUPEN64PLUS_GLIDEN64_BUILD.")
 license_path = runtime / "licenses/GLideN64.txt"
 sources = runtime / "licenses/SOURCE.txt"
 for path in (helper, license_path, sources):
