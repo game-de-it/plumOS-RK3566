@@ -19,3 +19,11 @@
 利用者は `mem` スリープから復帰できたことを確認した。DTB修正後に20秒のRTCタイマーを使って再試験し、`PM: suspend entry (s2idle)` と `PM: suspend exit`、同じFEのPIDとboot ID、USB ADBの復帰を確認した。復帰後もアナログ4軸は0、押下中のキーが0件、15秒間の入力イベントが0件だった。
 
 内蔵無線はRTL8821CS。SSIDの一覧表示、利用者によるパスワード入力、5 GHzでの接続、DHCP、Macとのpingを確認した。電源を入れ直した後は一時的に `ASSOC-REJECT status_code=1` が続いた。後から無線が `COMPLETED` になった時点でもIPv4アドレスは未取得だった。通常のWi-Fi有効化処理をもう一度呼ぶと、同じ保存済み設定でDHCPが通り、Macからも疎通した。
+
+起動時に一度目の待ち時間を過ぎた場合は、その後の接続完了を待ってDHCPを再実行する処理をRG-ARC向けに追加した。
+
+## エミュレータのビルド
+
+内蔵DSIが縦長のモードを返す場合に、RetroArchのソフトウェアDRMとKMS GLES、SDL2 KMS GLES、PicoArch、DraStic、PPSSPPのVulkan直描画でRG-ARCの向きを扱う。メガドライブのGenesis Plus GXはRG-ARC専用のRetroArchリマップで6ボタンパッドを既定にする。YabaSanshiroとPirryも本体の印字に合わせ、既存のユーザー編集済みキーマップを保持する。
+
+上記をDockerでビルドした。SYSTEMの検査で208件のFEプロファイルとコンポーネントのチェックサムを照合し、生成したシェルスクリプトの構文を確認した。キーマップはRG-ARCの既定値を生成し、別機種に移した際に従来の既定値へ戻ることと、編集済みファイルを保持することを確認した。

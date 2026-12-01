@@ -589,6 +589,78 @@ configured = subprocess.run(
 ).stdout
 write(updater, configured, text)
 
+arc_sdl_selector = '"Powkiddy RGB10 Max 3"|"Powkiddy RGB10MAX3"'
+for launcher_name in ("plumos-standalone-launch", "plumos-pyxel-launch"):
+    arc_launcher = root / "bin" / launcher_name
+    text = arc_launcher.read_text()
+    write(arc_launcher, text.replace(arc_sdl_selector + ")", arc_sdl_selector + '|"Anbernic RG ARC")'), text)
+
+arc_yaba_defaults = root / "factory-defaults/standalone/yabasanshiro"
+arc_yaba_keymap = arc_yaba_defaults / "keymapv2-arc.json"
+arc_yaba_config = json.loads((arc_yaba_defaults / "keymapv2.json").read_text())
+for name, buttons in arc_yaba_config.items():
+    if name.startswith("0_retrogame_joypad_"):
+        for button, index in {"a": 1, "b": 0, "c": 12, "x": 2, "y": 3, "z": 11, "l": 4, "r": 5}.items():
+            buttons[button]["id"] = index
+arc_yaba_keymap.write_text(json.dumps(arc_yaba_config, indent=2) + "\n")
+arc_yaba_setup = root / "share/runtime/yabasanshiro-keymap.sh"
+arc_yaba_setup.parent.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(prototype / "emulators/yabasanshiro-keymap.sh", arc_yaba_setup)
+arc_yaba_setup.chmod(0o755)
+arc_md_defaults = root / "factory-defaults/retroarch/rg-arc-genesis-plus-gx.rmp"
+arc_md_defaults.write_text(
+    'input_libretro_device_p1 = "513"\n'
+    'input_player1_btn_a = "1"\n'  # Face A -> Genesis A (RetroPad Y).
+    'input_player1_btn_r3 = "8"\n'  # Face C -> Genesis C (RetroPad A).
+    'input_player1_btn_x = "10"\n'  # Face X -> Genesis X (RetroPad L).
+    'input_player1_btn_y = "9"\n'  # Face Y -> Genesis Y (RetroPad X).
+    'input_player1_btn_l3 = "11"\n'  # Face Z -> Genesis Z (RetroPad R).
+    'input_player1_btn_l = "-1"\n'
+    'input_player1_btn_r = "-1"\n'
+)
+arc_standalone = root / "bin/plumos-standalone-launch"
+text = arc_standalone.read_text()
+old_yaba_seed = '''    if [ ! -s "$active_keymap" ]; then
+        "$BB" cp "$factory_keymap" "$active_keymap.next"
+        "$BB" sync
+        "$BB" mv "$active_keymap.next" "$active_keymap"
+    fi
+'''
+new_yaba_seed = '''    model=$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)
+    "$PLUMOS_ROOT/share/runtime/yabasanshiro-keymap.sh" "$model" "${factory_keymap%/*}" "$active_keymap"
+    if [ "$model" = 'Anbernic RG ARC' ] && [ -n "${rgb10_sdl_dir:-}" ]; then
+        kms_sdl2=$rgb10_sdl_dir/libSDL2-2.0.so.0
+    fi
+'''
+if new_yaba_seed not in text and text.count(old_yaba_seed) != 1:
+    raise SystemExit("Missing YabaSanshiro factory keymap setup")
+write(arc_standalone, text.replace(old_yaba_seed, new_yaba_seed, 1), text)
+
+arc_retroarch = root / "bin/plumos-retroarch-launch"
+text = arc_retroarch.read_text()
+arc_ra_hook = '''arc_six_button=0
+if [ "$system" = megadrive ] && [ "$core_id" = genesis_plus_gx ] &&
+    [ "$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG ARC' ]; then
+    arc_six_button=1
+    remaps=$PLUMOS_ROOT/config/retroarch/remaps/rg-arc
+    remap="$remaps/Genesis Plus GX/Genesis Plus GX.rmp"
+    if [ ! -e "$remap" ]; then
+        "$BB" mkdir -p "${remap%/*}"
+        "$BB" cp "$PLUMOS_ROOT/factory-defaults/retroarch/rg-arc-genesis-plus-gx.rmp" "$remap"
+    fi
+    printf 'input_remapping_directory = "%s"\\n' "$remaps" >>"$append_config"
+    printf '%s\\n' 'input_remap_sort_by_controller_enable = "false"' >>"$append_config"
+fi
+'''
+arc_ra_anchor = 'if [ "$core_id" = atari800 ]; then'
+arc_session_anchor = 'if [ -n "$user_shader" ] ||'
+if arc_ra_hook not in text:
+    if text.count(arc_ra_anchor) != 1 or text.count(arc_session_anchor) != 1:
+        raise SystemExit("Missing RetroArch session setup for the RG-ARC core remap")
+    future = text.replace(arc_ra_anchor, arc_ra_hook + arc_ra_anchor, 1)
+    future = future.replace(arc_session_anchor, 'if [ "$arc_six_button" -eq 1 ] ||\n   ' + arc_session_anchor[3:], 1)
+    write(arc_retroarch, future, text)
+
 for path in root.glob("components/*/checksums.sha256"):
     text = path.read_text()
     entries = []
@@ -612,9 +684,12 @@ for path in root.glob("components/*/checksums.sha256"):
             new_files += (flycast2021_core, flycast2021_info, flycast2021_license)
         if flycast2021_malisx2:
             new_files += (flycast2021_malisx2_core, flycast2021_malisx2_info)
-    elif path.parent.name == "retroarch" and vulkan_retroarch:
-        new_files = (vulkan_frontend, *shader_files)
+    elif path.parent.name == "retroarch":
+        new_files = (arc_md_defaults.relative_to(root).as_posix(),)
+        if vulkan_retroarch:
+            new_files += (vulkan_frontend, *shader_files)
     elif path.parent.name == "standalone":
+        new_files = (arc_yaba_keymap.relative_to(root).as_posix(), arc_yaba_setup.relative_to(root).as_posix())
         if (root / malisx2_legacy_kms).is_file():
             new_files += (malisx2_legacy_kms,)
         if dmc_floor in changed:

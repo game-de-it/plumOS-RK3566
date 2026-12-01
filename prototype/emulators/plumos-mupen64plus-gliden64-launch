@@ -15,6 +15,13 @@ case "$rom" in
         exit 2 ;;
 esac
 mode=$(sed -n 's/^[A-Z]:\([1-9][0-9]*x[1-9][0-9]*\)[ip]-[0-9][0-9]*$/\1/p' /sys/class/graphics/fb0/modes 2>/dev/null | head -n 1)
+model=$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)
+if [ "$model" = 'Anbernic RG ARC' ] && [ -r "$root/lib/rgb10max3/libSDL2-2.0.so.0" ]; then
+    sdl=$root/lib/rgb10max3/libSDL2-2.0.so.0
+    if [ "$mode" = 480x640 ]; then
+        mode=640x480
+    fi
+fi
 
 [ -f "$rom" ] && [ -x "$runtime/mupen64plus" ] && [ -r "$sdl" ] && [ -r "$vendor/libmali.so.1" ] || {
     printf '%s\n' 'Mupen64Plus GLideN64 requires a ROM and the Mali KMS/SDL runtime.' >&2
@@ -46,7 +53,7 @@ set -- --configdir "$XDG_CONFIG_HOME" --datadir "$runtime" \
     --set 'Video-GLideN64[AspectRatio]=1' --set 'Video-GLideN64[EnableHWLighting]=False' \
     --set 'Audio-SDL[PRIMARY_BUFFER_TARGET]=3072' --set 'Audio-SDL[RESAMPLE]=trivial'
 
-if [ "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG353M' ]; then
+if [ "$model" = 'Anbernic RG353M' ]; then
     set -- "$@" --set 'Input-SDL-Control1[mode]=0' --set 'Input-SDL-Control1[device]=0' \
         --set 'Input-SDL-Control1[name]=retrogame_joypad' --set 'Input-SDL-Control1[plugged]=True' \
         --set 'Input-SDL-Control1[A Button]=button(0)' --set 'Input-SDL-Control1[B Button]=button(1)' \

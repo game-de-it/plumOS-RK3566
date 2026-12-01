@@ -94,7 +94,7 @@ index 102e410..ed0f68e 100644
        red   = settings ? (unsigned)(settings->floats.video_msg_color_r * 255.0f) : 255;
        green = settings ? (unsigned)(settings->floats.video_msg_color_g * 255.0f) : 255;
        blue  = settings ? (unsigned)(settings->floats.video_msg_color_b * 255.0f) : 255;
-@@ -1135,6 +1148,23 @@ static int modeset_create_dumbfb(int fd, struct modeset_buf *buf,
+@@ -1135,6 +1148,25 @@ static int modeset_create_dumbfb(int fd, struct modeset_buf *buf,
     return 0;
  }
  
@@ -111,6 +111,8 @@ index 102e410..ed0f68e 100644
 +      return 0;
 +   (void)fread(model, 1, sizeof(model) - 1, file);
 +   fclose(file);
++   if (strcmp(model, "Anbernic RG ARC") == 0)
++      return 1;
 +   return (strcmp(model, "Powkiddy RGB10 Max 3") == 0 ||
 +           strcmp(model, "Powkiddy RGB10MAX3") == 0) ? 3 : 0;
 +}
@@ -118,7 +120,7 @@ index 102e410..ed0f68e 100644
  static bool init_drm(void)
  {
     uint i;
-@@ -1213,6 +1243,7 @@ static bool init_drm(void)
+@@ -1213,6 +1245,7 @@ static bool init_drm(void)
     drm.orig_crtc = drmModeGetCrtc(drm.fd, drm.encoder->crtc_id);
     drm.current_mode = &(drm.orig_crtc->mode);
     g_drm_mode = drm.current_mode;
@@ -126,7 +128,7 @@ index 102e410..ed0f68e 100644
  
     /* Set mode physical video mode. Not really needed, but clears TTY console. */
     struct modeset_buf buf;
-@@ -1276,19 +1307,6 @@ static void *drm_init(const video_info_t *video,
+@@ -1276,19 +1309,6 @@ static void *drm_init(const video_info_t *video,
     _drmvars->pending_mutex    = slock_new();
     _drmvars->core_width       = 0;
     _drmvars->core_height      = 0;
@@ -146,7 +148,7 @@ index 102e410..ed0f68e 100644
     _drmvars->main_surface     = NULL;
     _drmvars->menu_surface     = NULL;
  
-@@ -1304,6 +1322,13 @@ static void *drm_init(const video_info_t *video,
+@@ -1304,6 +1324,13 @@ static void *drm_init(const video_info_t *video,
     }
  
     RARCH_LOG ("[DRM] Init successful.\n");
@@ -160,7 +162,7 @@ index 102e410..ed0f68e 100644
  
     _drmvars->kms_width  = drm.current_mode->hdisplay;
     _drmvars->kms_height = drm.current_mode->vdisplay;
-@@ -1546,6 +1571,7 @@ static void drm_set_rotation(void *data, unsigned rotation)
+@@ -1546,6 +1573,7 @@ static void drm_set_rotation(void *data, unsigned rotation)
  
     next_panel_rotation = settings
        ? (settings->uints.video_rotation & 3) : 0;

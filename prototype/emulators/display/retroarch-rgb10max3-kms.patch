@@ -16,7 +16,7 @@ index 929f296..af2bf44 100644
     struct gbm_surface *gbm_surface;
     struct gbm_device  *gbm_dev;
 +   struct plumos_panel panel;
-+   bool rotate_panel;
++   int rotate_panel;
     int fd;
     int interval;
     unsigned fb_width;
@@ -104,7 +104,7 @@ index 929f296..af2bf44 100644
       - else the current video mode from the CRTC
       - otherwise pick first connector mode */
 -   if (gfx_ctx_drm_get_mode_from_video_state(&gfx_ctx_crt_switch_mode))
-+   drm->rotate_panel = plumos_rgb10max3_portrait(
++   drm->rotate_panel = plumos_portrait_transform(
 +         g_drm_connector->connector_type == DRM_MODE_CONNECTOR_DSI,
 +         g_drm_connector->modes[0].hdisplay, g_drm_connector->modes[0].vdisplay);
 +   if (drm->rotate_panel)
@@ -155,7 +155,7 @@ index 929f296..af2bf44 100644
  
     /* Create GBM surface. */
     drm->gbm_surface                = gbm_surface_create(
-@@ -897,6 +930,20 @@ static bool gfx_ctx_drm_set_video_mode(void *data,
+@@ -897,6 +930,21 @@ static bool gfx_ctx_drm_set_video_mode(void *data,
        goto error;
     }
  
@@ -166,9 +166,10 @@ index 929f296..af2bf44 100644
 +         gbm_bo_get_stride, gbm_bo_get_modifier
 +      };
 +      if (!plumos_panel_open(&drm->panel, &gbm, drm->gbm_dev,
-+               g_drm_mode->hdisplay, g_drm_mode->vdisplay, GBM_FORMAT_XRGB8888))
++               g_drm_mode->hdisplay, g_drm_mode->vdisplay, GBM_FORMAT_XRGB8888,
++               drm->rotate_panel))
 +      {
-+         RARCH_ERR("[KMS] Could not create RGB10 Max 3 rotated scanout buffers.\n");
++         RARCH_ERR("[KMS] Could not create rotated panel scanout buffers.\n");
 +         goto error;
 +      }
 +   }
@@ -176,7 +177,7 @@ index 929f296..af2bf44 100644
  #ifdef HAVE_EGL
     if (!gfx_ctx_drm_egl_set_video_mode(drm))
        goto error;
-@@ -904,13 +951,16 @@ static bool gfx_ctx_drm_set_video_mode(void *data,
+@@ -904,13 +952,16 @@ static bool gfx_ctx_drm_set_video_mode(void *data,
  
     drm->bo   = gbm_surface_lock_front_buffer(drm->gbm_surface);
  
