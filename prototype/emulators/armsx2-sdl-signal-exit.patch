@@ -1,0 +1,32 @@
+--- a/pcsx2-sdl/Main.cpp
++++ b/pcsx2-sdl/Main.cpp
+@@ -95,6 +95,7 @@
+ static std::unique_ptr<INISettingsInterface> s_secrets_settings;
+ 
+ // Shutdown signal from SIGTERM/SIGINT or VM exit.
++static_assert(std::atomic<bool>::is_always_lock_free);
+ static std::atomic<bool> s_shutdown_requested{false};
+ 
+ // Display mode requested via --fullscreen-mode (0 = let the renderer pick the
+@@ -367,9 +368,8 @@
+ 
+ static void HandleSignal(int)
+ {
++	// Signal handlers may run on any thread. The CPU thread owns VM state.
+ 	s_shutdown_requested.store(true, std::memory_order_release);
+-	if (VMManager::HasValidVM())
+-		VMManager::SetState(VMState::Stopping);
+ }
+ 
+ void Pcsx2SDL::InstallSignalHandler()
+@@ -1119,7 +1119,9 @@
+ 	// Tear down in reverse order of setup. MTGS may already have been closed
+ 	// by VMManager::Shutdown if VMManager opened it; if opened for FSUI
+ 	// directly it will still be open here.
+-	if (VMManager::HasValidVM())
++	// Stopping is excluded from HasValidVM(), but a signal may leave a live
++	// VM in that state when the shutdown flag ends the loop.
++	if (VMManager::GetState() == VMState::Stopping || VMManager::HasValidVM())
+ 		VMManager::Shutdown(false);
+ 	if (MTGS::IsOpen())
+ 	{
