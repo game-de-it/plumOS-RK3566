@@ -636,6 +636,19 @@ if new_yaba_seed not in text and text.count(old_yaba_seed) != 1:
     raise SystemExit("Missing YabaSanshiro factory keymap setup")
 write(arc_standalone, text.replace(old_yaba_seed, new_yaba_seed, 1), text)
 
+text = arc_standalone.read_text()
+pcsx_arc_defaults = '''# Keep emulation and PCM moving when video presentation runs late.
+if [ "$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG ARC' ] &&
+   ! "$BB" grep -Eq '^[[:space:]]*frameskip4[[:space:]]*=' "$active_config"; then
+    printf '\\nframeskip4 = 0\\n' >>"$active_config"
+fi
+'''
+if pcsx_arc_defaults not in text:
+    anchor = 'configured_gpu="$("$BB" awk'
+    if text.count(anchor) != 1:
+        raise SystemExit("Missing PCSX-ReARMed config setup")
+    write(arc_standalone, text.replace(anchor, pcsx_arc_defaults + anchor, 1), text)
+
 arc_retroarch = root / "bin/plumos-retroarch-launch"
 text = arc_retroarch.read_text()
 arc_ra_hook = '''arc_six_button=0

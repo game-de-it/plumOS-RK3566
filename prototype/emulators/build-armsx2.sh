@@ -9,6 +9,7 @@ recipe=$(cd "$(dirname "$0")" && pwd)
 docker run --rm -i --platform linux/arm64 -v "$destination:/out" \
     -v "$recipe/armsx2-handheld-font.patch:/handheld-font.patch:ro" \
     -v "$recipe/armsx2-rg-arc-panel.patch:/rg-arc-panel.patch:ro" \
+    -v "$recipe/armsx2-sdl-signal-exit.patch:/sdl-signal-exit.patch:ro" \
     debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e bash -s <<'BUILD'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -40,6 +41,7 @@ fetch() {
 fetch source "$archive" 970287e015ccc7684506d42e38297ffcdfca010d23d27797e399bca71f63aac3
 patch -d source -p1 < /handheld-font.patch
 patch -d source -p1 < /rg-arc-panel.patch
+patch -d source -p1 < /sdl-signal-exit.patch
 printf '%s  %s\n' "$profile_sha256" "source/$profile" | sha256sum --check
 llvm-profdata-19 show "source/$profile"
 
