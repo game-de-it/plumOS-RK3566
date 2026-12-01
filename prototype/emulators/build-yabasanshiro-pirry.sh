@@ -38,6 +38,7 @@ git -C source apply "$work/02-yabasanshiroSA-use-system-libpng.patch"
 git -C source apply --exclude=yabause/src/sndsdl.c "$work/05-cmake-fixes.patch"
 git -C source apply /patches/yabasanshiro-pirry-vdp1-readback.patch
 git -C source apply /patches/yabasanshiro-pirry-sprite-color-window.patch
+git -C source apply /patches/yabasanshiro-pirry-fit-drawable.patch
 sed -i 's/#GIT_SHALLOW 1/GIT_SHALLOW 1/' source/yabause/src/retro_arena/CMakeLists.txt
 
 flags='-O3 -mcpu=cortex-a55 -fno-strict-aliasing -D_GNU_SOURCE'

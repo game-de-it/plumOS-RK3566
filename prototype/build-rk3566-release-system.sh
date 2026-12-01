@@ -55,6 +55,9 @@ fi
 if [ -n "${PLUMOS_YABASANSHIRO_PIRRY_BUILD:-}" ]; then
     cp -a "$PLUMOS_YABASANSHIRO_PIRRY_BUILD" "$work/yabasanshiro-pirry"
 fi
+if [ -n "${PLUMOS_YABASANSHIRO_BUILD:-}" ]; then
+    install -m755 "$PLUMOS_YABASANSHIRO_BUILD" "$work/yabasanshiro"
+fi
 if [ -n "${PLUMOS_MUPEN64PLUS_GLIDEN64_BUILD:-}" ]; then
     cp -a "$PLUMOS_MUPEN64PLUS_GLIDEN64_BUILD" "$work/mupen64plus-gliden64"
 fi
@@ -131,6 +134,12 @@ if [ -d /build/yabasanshiro-pirry ]; then
     mkdir -p "$frontend/emulator/standalone/yabasanshiro-pirry"
     install -m755 /build/yabasanshiro-pirry/yabasanshiro-pirry "$frontend/emulator/standalone/yabasanshiro-pirry/"
     install -m644 /build/yabasanshiro-pirry/{COPYING.txt,SOURCE_COMMIT} "$frontend/emulator/standalone/yabasanshiro-pirry/"
+fi
+if [ -f /build/yabasanshiro ]; then
+    yaba=emulator/standalone/yabasanshiro/yabasanshiro
+    install -m755 /build/yabasanshiro "$frontend/$yaba"
+    digest=$(sha256sum /build/yabasanshiro | cut -d ' ' -f 1)
+    sed -i "s|^[[:xdigit:]]\{64\}  $yaba\$|$digest  $yaba|" "$frontend/components/standalone/checksums.sha256"
 fi
 if [ -d /build/mupen64plus-gliden64 ]; then
     rm -rf "$frontend/emulator/standalone/mupen64plus-gliden64"
