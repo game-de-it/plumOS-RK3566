@@ -1,0 +1,63 @@
+--- a/bin/plumos-retroarch-launch
++++ b/bin/plumos-retroarch-launch
+@@ -165,2 +165,35 @@
+ esac
++user_shader=
++shader_assets=$PLUMOS_ROOT/share/retroarch/shaders
++shader_user=${PLUMOS_SDCARD_ROOT:-/storage/user}/Shaders
++shader_setting=$shader_user/$system.txt
++if [ -s "$shader_setting" ]; then
++    selection=$("$BB" sed -n '1{s/\r$//;p;}' "$shader_setting")
++    case "$selection" in
++        ''|/*|*../*|*[!A-Za-z0-9_./-]*) ;;
++        *.glslp|*.slangp)
++            for directory in "$shader_user" "$shader_assets"; do
++                if [ -f "$directory/$selection" ]; then
++                    user_shader=$directory/$selection
++                    break
++                fi
++            done
++            ;;
++    esac
++    case "$user_shader" in
++        *.slangp) malisx2=1 ;;
++        *.glslp)
++            if [ "$malisx2" -eq 1 ]; then
++                user_shader=
++            fi
++            ;;
++    esac
++    if [ -n "$user_shader" ]; then
++        shader_preset=$user_shader
++        shader_mode=custom
++        gamegear_geometry=core
++    else
++        echo "RetroArch: unavailable or incompatible shader selection in $shader_setting" >&2
++    fi
++fi
+ if [ "$malisx2" -eq 1 ]; then
+@@ -210,3 +243,19 @@
+ esac
++case "$user_shader" in
++    *.slangp) renderer_hint=vulkan-shader ;;
++    *.glslp) renderer_hint=gles-shader ;;
++esac
+ case "$renderer_hint:$core_id:$menu_driver" in
++    vulkan-shader:*|gles-shader:*)
++        {
++            if [ "$malisx2" -eq 1 ]; then
++                printf '%s\n' 'video_driver = "vulkan"' 'video_context_driver = "khr_display"'
++            else
++                printf '%s\n' 'video_driver = "gl"' 'video_context_driver = "kms"'
++            fi
++            printf '%s\n' 'video_fullscreen = "true"' 'video_threaded = "false"'
++            printf '%s\n' 'video_vsync = "true"' 'config_save_on_exit = "false"'
++            printf 'video_shader_dir = "%s"\n' "$shader_user"
++        } >"$append_config"
++        ;;
+     *:swanstation_malisx2:*|*:flycast_malisx2:*|*:flycast2021_malisx2:*|*:mupen64plus_next_malisx2:*|*:parallel_n64_malisx2:*|*:ares_n64:*)
+@@ -518,3 +567,3 @@
+ # the shared one so relative paths and config includes resolve as usual.
+-if [ "$malisx2" -eq 1 ] || [ "$core_id" = parallel_n64_gles ] ||
++if [ -n "$user_shader" ] || [ "$malisx2" -eq 1 ] || [ "$core_id" = parallel_n64_gles ] ||
+    { [ -n "$shader_preset" ] && [ "$gamegear_geometry" != core ]; }; then

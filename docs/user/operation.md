@@ -19,3 +19,15 @@ With the default RetroArch bindings, `SELECT + START` exits to the frontend, `SE
 On RG353M, hold `START` and press left or right on the D-pad to adjust brightness. Volume steps are finer near mute. A compatible USB DAC on the data/OTG port can take over from the speaker during gameplay. Disconnecting it can return playback to the speaker. This was checked with representative devices and emulators; support varies with the DAC and game.
 
 To switch the frontend language, open `START` → `System Settings` → `Language`.
+
+### CRT and LCD shaders in RetroArch
+
+On the SD1 user partition, create `Shaders` next to `Roms`. Create the applicable file below, save the preset path on a single line, and launch a game for that system from the frontend using RetroArch.
+
+| File | Contents |
+| --- | --- |
+| `Shaders/gba.txt` | `gba-native-lcd/gba-reflective-v2.slangp` |
+| `Shaders/gb.txt` | `mgb-native-lcd/mgb-grain-fade.slangp` |
+| `Shaders/sfc.txt` | `crt/crt-pi.slangp` |
+
+`.slangp` selects MaliSX2 Vulkan and `.glslp` selects OpenGL ES. Change the extension to switch between the two versions of the bundled GBA and GB presets. The GBA preset uses fixed lighting. When you copy a CRT preset, preserve the directory layout of its shaders and textures. Remove the text file to restore the system's default display settings on the next launch.
