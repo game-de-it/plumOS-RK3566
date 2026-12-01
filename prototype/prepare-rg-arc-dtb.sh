@@ -12,6 +12,14 @@ curl -fsSL --retry 3 "https://raw.githubusercontent.com/RetroGFX/rk356x-kernel/$
 printf '%s  %s\n' 7df07f00bfd9befca9ea88b7439e08a711acb9ca35bb102f7c075edd1b9ade52 "$work/arc.dts" | sha256sum -c -
 dtc -q -I dts -O dtb -o "$work/arc.dtb" "$work/arc.dts"
 
+# RG-ARC has GPIO directional buttons and no analog sticks. The BSP
+# singleadc driver requires an even, nonzero AMUX count. Keep its pad
+# identity and GPIO buttons, and filter the entire +/-1800 ADC range at
+# the input layer (Linux suppresses changes smaller than half the fuzz).
+test "$(fdtget -t s "$work/arc.dtb" /singleadc-joypad compatible)" = singleadc-joypad
+test "$(fdtget -t u "$work/arc.dtb" /singleadc-joypad button-adc-scale)" = 2
+fdtput -t u "$work/arc.dtb" /singleadc-joypad button-adc-fuzz 8192
+
 test "$(fdtget -t s "$work/arc.dtb" / model)" = 'Anbernic RG ARC'
 test "$(fdtget -t s "$work/arc.dtb" /aliases mmc1)" = /dwmmc@fe2b0000
 test "$(fdtget -t s "$work/arc.dtb" /aliases mmc2)" = /dwmmc@fe2c0000
