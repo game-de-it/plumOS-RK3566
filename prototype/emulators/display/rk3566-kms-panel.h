@@ -24,24 +24,27 @@ struct plumos_panel {
     struct gbm_bo *scanout[2];
     int dma_fd[2];
     unsigned int front;
+    int transform;
     uint32_t width, height;
     bool initialized;
     bool submitted;
 };
 
-static inline bool plumos_rgb10max3_portrait(bool internal, uint32_t width, uint32_t height)
+static inline int plumos_portrait_transform(bool internal, uint32_t width, uint32_t height)
 {
     char model[64] = {0};
     FILE *file;
     if (!internal || !width || width >= height)
-        return false;
+        return 0;
     file = fopen("/proc/device-tree/model", "rb");
     if (!file)
-        return false;
+        return 0;
     (void)fread(model, 1, sizeof(model) - 1, file);
     fclose(file);
-    return strcmp(model, "Powkiddy RGB10 Max 3") == 0 ||
-           strcmp(model, "Powkiddy RGB10MAX3") == 0;
+    if (strcmp(model, "Anbernic RG ARC") == 0)
+        return HAL_TRANSFORM_ROT_90;
+    return (strcmp(model, "Powkiddy RGB10 Max 3") == 0 ||
+            strcmp(model, "Powkiddy RGB10MAX3") == 0) ? HAL_TRANSFORM_ROT_270 : 0;
 }
 
 static inline bool plumos_panel_linear(const struct plumos_gbm_ops *gbm, struct gbm_bo *bo)
@@ -70,7 +73,7 @@ static inline void plumos_panel_close(struct plumos_panel *panel)
 
 static inline bool plumos_panel_open(struct plumos_panel *panel, const struct plumos_gbm_ops *gbm,
                               struct gbm_device *device, uint32_t width, uint32_t height,
-                              uint32_t format)
+                              uint32_t format, int transform)
 {
     int (*init)(void);
     const char *root = getenv("PLUMOS_ROOT");
@@ -90,6 +93,7 @@ static inline bool plumos_panel_open(struct plumos_panel *panel, const struct pl
     panel->gbm = *gbm;
     panel->width = width;
     panel->height = height;
+    panel->transform = transform;
     panel->dma_fd[0] = panel->dma_fd[1] = -1;
     init = dlsym(panel->library, "c_RkRgaInit");
     panel->deinit = dlsym(panel->library, "c_RkRgaDeInit");
@@ -130,7 +134,7 @@ static inline struct gbm_bo *plumos_panel_render(struct plumos_panel *panel, str
         return NULL;
     dst.fd = panel->dma_fd[next];
     src.mmuFlag = dst.mmuFlag = 1;
-    src.rotation = HAL_TRANSFORM_ROT_270;
+    src.rotation = panel->transform;
     rga_set_rect(&src.rect, 0, 0, panel->height, panel->width,
                  panel->gbm.stride(input) / 4, panel->width, RK_FORMAT_BGRA_8888);
     rga_set_rect(&dst.rect, 0, 0, panel->width, panel->height,

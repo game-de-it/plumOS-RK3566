@@ -11,8 +11,9 @@ data=$root/config/standalone/yabasanshiro-pirry
 log=$root/logs/yabasanshiro-pirry.log
 sdl=$root/apps/pyxel/lib/libSDL2-2.0.so.0
 display_lib=
-case $(tr -d '\000' </proc/device-tree/model 2>/dev/null || :) in
-    "Powkiddy RGB10 Max 3"|"Powkiddy RGB10MAX3")
+model=$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)
+case "$model" in
+    "Powkiddy RGB10 Max 3"|"Powkiddy RGB10MAX3"|"Anbernic RG ARC")
         display_lib=$root/lib/rgb10max3
         sdl=$display_lib/libSDL2-2.0.so.0
         ;;
@@ -31,12 +32,8 @@ if [ -f "$legacy_backup" ] && [ ! -e "$config/backup.bin" ] && [ ! -L "$config/b
     cp "$legacy_backup" "$config/backup.bin.next"
     mv "$config/backup.bin.next" "$config/backup.bin"
 fi
-if [ ! -e "$config/keymapv2.json" ]; then
-    # SDL2's KMS build includes the retrogame_joypad name CRC in the GUID.
-    sed 's/190000004b4800000111000000010000/19009b4d4b4800000111000000010000/g' \
-        "$defaults/keymapv2.json" >"$config/keymapv2.json.next"
-    mv "$config/keymapv2.json.next" "$config/keymapv2.json"
-fi
+PLUMOS_YABA_KEYMAP_CRC=1 "$root/share/runtime/yabasanshiro-keymap.sh" \
+    "$model" "$defaults" "$config/keymapv2.json"
 if [ ! -e "$config/default.config" ]; then
     printf '%s\n' '{"Aspect rate":1,"Resolution":3,"Use compute shader":false,"show fps":1}' \
         >"$config/default.config.next"

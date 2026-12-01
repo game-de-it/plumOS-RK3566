@@ -22,6 +22,15 @@ fi
 if [ -n "${PLUMOS_PPSSPP_BUILD:-}" ]; then
     install -m755 "$PLUMOS_PPSSPP_BUILD" "$work/PPSSPPSDL"
 fi
+if [ -n "${PLUMOS_PANEL_SDL2_BUILD:-}" ]; then
+    install -m755 "$PLUMOS_PANEL_SDL2_BUILD" "$work/panel-sdl2.so"
+fi
+if [ -n "${PLUMOS_PICOARCH_BUILD:-}" ]; then
+    install -m755 "$PLUMOS_PICOARCH_BUILD" "$work/picoarch"
+fi
+if [ -n "${PLUMOS_DRASTIC_RUNNER_BUILD:-}" ]; then
+    install -m755 "$PLUMOS_DRASTIC_RUNNER_BUILD" "$work/drastic-runner"
+fi
 if [ -n "${PLUMOS_FLYCAST_MALISX2_BUILD:-}" ]; then
     install -m755 "$PLUMOS_FLYCAST_MALISX2_BUILD/retroarch-vulkan" "$work/"
     install -m644 "$PLUMOS_FLYCAST_MALISX2_BUILD/flycast_malisx2_libretro.so" "$work/"
@@ -100,6 +109,21 @@ if [ -f /build/PPSSPPSDL ]; then
     sed -i "s|^[[:xdigit:]]\{64\}  $ppsspp\$|$digest  $ppsspp|" \
         "$frontend/components/standalone/checksums.sha256"
 fi
+update_binary() {
+    source=$1
+    relative=$2
+    component=$3
+    [ -f "$source" ] || return 0
+    test -f "$frontend/$relative"
+    install -m755 "$source" "$frontend/$relative"
+    digest=$(sha256sum "$source" | cut -d ' ' -f 1)
+    checksums=$frontend/components/$component/checksums.sha256
+    sed -i "s|^[[:xdigit:]]\{64\}  $relative\$|$digest  $relative|" "$checksums"
+    grep -Fxq "$digest  $relative" "$checksums"
+}
+update_binary /build/panel-sdl2.so lib/rgb10max3/libSDL2-2.0.so.0 pyxel
+update_binary /build/picoarch picoarch/bin/picoarch picoarch
+update_binary /build/drastic-runner emulator/standalone/drastic/runner standalone
 if [ -f /build/retroarch-vulkan ]; then
     install -m755 /build/retroarch-vulkan "$frontend/bin/"
 fi

@@ -20,6 +20,7 @@ sources = runtime / "licenses/SOURCE.txt"
 for path in (helper, license_path, sources):
     if not path.is_file():
         raise SystemExit(f"Incomplete Mupen64Plus standalone build: {path}")
+helper.write_bytes(Path(__file__).with_name(helper.name).read_bytes())
 
 launcher = root / "bin/plumos-standalone-launch"
 launch_text = launcher.read_text()

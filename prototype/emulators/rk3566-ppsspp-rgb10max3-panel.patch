@@ -10,34 +10,38 @@ index 9b38473..bccd984 100644
  #include <cstdint>
  #include <cstring>
  #include <iostream>
-@@ -1345,6 +1346,17 @@ static std::string surface_transforms_to_string(VkSurfaceTransformFlagsKHR trans
+@@ -1345,6 +1346,19 @@ static std::string surface_transforms_to_string(VkSurfaceTransformFlagsKHR trans
  	return str;
  }
  
-+static bool IsRGB10Max3Panel() {
++static DisplayRotation InternalPanelRotation() {
 +	char model[64]{};
 +	FILE *file = std::fopen("/proc/device-tree/model", "rb");
 +	if (!file)
-+		return false;
++		return DisplayRotation::ROTATE_0;
 +	std::fread(model, 1, sizeof(model) - 1, file);
 +	std::fclose(file);
-+	return std::strcmp(model, "Powkiddy RGB10 Max 3") == 0 ||
-+		std::strcmp(model, "Powkiddy RGB10MAX3") == 0;
++	if (std::strcmp(model, "Anbernic RG ARC") == 0)
++		return DisplayRotation::ROTATE_90;
++	return (std::strcmp(model, "Powkiddy RGB10 Max 3") == 0 ||
++		std::strcmp(model, "Powkiddy RGB10MAX3") == 0) ? DisplayRotation::ROTATE_270 : DisplayRotation::ROTATE_0;
 +}
 +
  bool VulkanContext::InitSwapchain(VkPresentModeKHR desiredPresentMode) {
  	_assert_(physical_device_ >= 0 && physical_device_ < (int)physical_devices_.size());
  	if (!surface_) {
-@@ -1445,6 +1457,13 @@ bool VulkanContext::InitSwapchain(VkPresentModeKHR desiredPresentMode) {
+@@ -1445,6 +1459,15 @@ bool VulkanContext::InitSwapchain(VkPresentModeKHR desiredPresentMode) {
  
  	if (surfCapabilities_.currentTransform & (VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR | VK_SURFACE_TRANSFORM_INHERIT_BIT_KHR)) {
  		preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
-+		if (winsys_ == WINDOWSYSTEM_DISPLAY &&
-+			swapChainExtent_.width < swapChainExtent_.height && IsRGB10Max3Panel()) {
++		if (winsys_ == WINDOWSYSTEM_DISPLAY && swapChainExtent_.width < swapChainExtent_.height) {
 +			// Direct display provides a portrait surface with no WSI orientation.
 +			// Keep the native extent and rotate the final rendering into it.
-+			g_display.rotation = DisplayRotation::ROTATE_270;
-+			g_display.rot_matrix.setRotationZ270();
++			g_display.rotation = InternalPanelRotation();
++			if (g_display.rotation == DisplayRotation::ROTATE_90)
++				g_display.rot_matrix.setRotationZ90();
++			else if (g_display.rotation == DisplayRotation::ROTATE_270)
++				g_display.rot_matrix.setRotationZ270();
 +		}
  	} else if (surfCapabilities_.currentTransform & allowedRotations) {
  		// Normal, sensible rotations. Let's handle it.
@@ -50,7 +54,7 @@ index 67cc21e..126599a 100644
  			bool fullscreen = (window_flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP));
  
  			// This one calls NativeResized if the size changed.
-+			if (g_display.rotation == DisplayRotation::ROTATE_270 && new_width_px < new_height_px)
++			if ((g_display.rotation == DisplayRotation::ROTATE_90 || g_display.rotation == DisplayRotation::ROTATE_270) && new_width_px < new_height_px)
 +				std::swap(new_width_px, new_height_px);
  			Native_UpdateScreenScale(new_width_px, new_height_px, UIScaleFactorToMultiplier(g_Config.iUIScaleFactor));
  
@@ -59,7 +63,7 @@ index 67cc21e..126599a 100644
  
  	float dpi_scale = 1.0f / (g_ForcedDPI == 0.0f ? g_DesktopDPI : g_ForcedDPI);
  
-+	if (g_display.rotation == DisplayRotation::ROTATE_270 && w < h)
++	if ((g_display.rotation == DisplayRotation::ROTATE_90 || g_display.rotation == DisplayRotation::ROTATE_270) && w < h)
 +		std::swap(w, h);
  	Native_UpdateScreenScale(w * g_DesktopDPI, h * g_DesktopDPI, UIScaleFactorToMultiplier(g_Config.iUIScaleFactor));
  

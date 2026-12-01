@@ -70,9 +70,26 @@ export PLUMOS_WPA_STATUS="$PLUMOS_RUNTIME_ROOT/network-control/wpa_status.txt"
 if [ -e /dev/plumos-native-init ] && [ ! -e "$PLUMOS_RUNTIME_ROOT/network-boot-started" ]; then
     : > "$PLUMOS_RUNTIME_ROOT/network-boot-started"
     (
-        "$PLUMOS_ROOT/bin/plumos-network-control" --boot
+        network="$PLUMOS_ROOT/bin/plumos-network-control"
+        "$network" --boot
         if [ -x "$PLUMOS_ROOT/bin/plumos-network-services" ]; then
             "$PLUMOS_ROOT/bin/plumos-network-services" start-enabled
+        fi
+        if [ "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG ARC' ] &&
+           grep -qs '^[[:space:]]*network[[:space:]]*=' "$PLUMOS_ROOT/config/wpa_supplicant.conf" &&
+           ! grep -qs '^ip_address=.' "$PLUMOS_WPA_STATUS"; then
+            # The RTL8821CS may associate after the first DHCP wait has
+            # expired. Watch for that link without holding the Wi-Fi lock.
+            interface=${PLUMOS_WIFI_INTERFACE:-wlan0}
+            for attempt in $(seq 1 35); do
+                [ -S "/run/wpa_supplicant/$interface" ] || break
+                if "$PLUMOS_ROOT/bin/wpa_cli" -p /run/wpa_supplicant -i "$interface" status 2>/dev/null |
+                   grep -qx 'wpa_state=COMPLETED'; then
+                    "$network" --boot
+                    break
+                fi
+                sleep 3
+            done
         fi
         if [ -x "$PLUMOS_ROOT/bin/plumos-time-sync" ] &&
            grep -qs '^wpa_state=COMPLETED' "$PLUMOS_WPA_STATUS"; then
