@@ -6,10 +6,10 @@ mkdir -p "$(dirname "$destination")"
 mkdir "$destination"
 destination=$(cd "$destination" && pwd)
 image=plumos-rk3566-bubble-tools:ec81d42
-readback_patch=$(cd "$(dirname "$0")" && pwd)/yabasanshiro-pirry-vdp1-readback.patch
+patch_dir=$(cd "$(dirname "$0")" && pwd)
 
 docker run --rm -i --platform linux/arm64 -v "$destination:/out" \
-    -v "$readback_patch:/patches/vdp1-readback.patch:ro" "$image" bash -s <<'BUILD'
+    -v "$patch_dir:/patches:ro" "$image" bash -s <<'BUILD'
 set -euo pipefail
 revision=b50948b36ebe3f89e938a4bc05e2e9ff27a11565
 patches=https://raw.githubusercontent.com/ROCKNIX/distribution/e1ccfe503e722df800d8d5cc47280d4f9916739b/projects/ROCKNIX/packages/emulators/standalone/yabasanshiro-pirry-sa/patches
@@ -36,7 +36,8 @@ SUMS
 git -C source apply "$work/02-yabasanshiroSA-use-system-libpng.patch"
 # The pinned revision already changed the SDL audio source around this hunk.
 git -C source apply --exclude=yabause/src/sndsdl.c "$work/05-cmake-fixes.patch"
-git -C source apply /patches/vdp1-readback.patch
+git -C source apply /patches/yabasanshiro-pirry-vdp1-readback.patch
+git -C source apply /patches/yabasanshiro-pirry-sprite-color-window.patch
 sed -i 's/#GIT_SHALLOW 1/GIT_SHALLOW 1/' source/yabause/src/retro_arena/CMakeLists.txt
 
 flags='-O3 -mcpu=cortex-a55 -fno-strict-aliasing -D_GNU_SOURCE'

@@ -1,0 +1,13 @@
+--- a/yabause/src/ygles.c
++++ b/yabause/src/ygles.c
+@@ -4349,7 +4349,9 @@
+   int logwin_cc1 = (Vdp2Regs->WCTLD >> 10) & 0x01;
+   int winmode_cc = (Vdp2Regs->WCTLD >> 15) & 0x01;
+
+-  if (bwin_cc0 || bwin_cc1)
++  /* WCTLD only gates sprite color calculation when SPCCEN is set.
++     With SPCCEN clear, draw once using the normal sprite window (WCTLC). */
++  if ((fixVdp2Regs->CCCTL & 0x0040) && (bwin_cc0 || bwin_cc1))
+   {
+
+     glEnable(GL_STENCIL_TEST);
