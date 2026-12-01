@@ -1,0 +1,62 @@
+diff --git a/pcsx2/GS/Renderers/Vulkan/VKSwapChain.cpp b/pcsx2/GS/Renderers/Vulkan/VKSwapChain.cpp
+--- a/pcsx2/GS/Renderers/Vulkan/VKSwapChain.cpp
++++ b/pcsx2/GS/Renderers/Vulkan/VKSwapChain.cpp
+@@ -16,6 +16,8 @@
+ #include <array>
+ #include <atomic>
+ #include <cmath>
++#include <cstdio>
++#include <cstring>
+ 
+ #if defined(VK_USE_PLATFORM_XLIB_KHR)
+ #include <X11/Xlib.h>
+@@ -551,11 +553,35 @@
+ 	}
+ }
+ 
++// The RK3566 BSP exposes the RG-ARC panel's native mode without its mounting orientation.
++static bool IsArcDirectPanel(const VkSurfaceCapabilitiesKHR& caps, const WindowInfo& wi)
++{
++	if (wi.type != WindowInfo::Type::VulkanDirect || caps.currentTransform != VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
++		return false;
++	const VkExtent2D mode = caps.currentExtent.width == UINT32_MAX ? caps.maxImageExtent : caps.currentExtent;
++	if (mode.width >= mode.height)
++		return false;
++
++	static const bool is_arc = [] {
++		char model[64]{};
++		std::FILE* file = std::fopen("/proc/device-tree/model", "rb");
++		if (!file)
++			return false;
++		(void)std::fread(model, 1, sizeof(model) - 1, file);
++		std::fclose(file);
++		return std::strcmp(model, "Anbernic RG ARC") == 0;
++	}();
++	return is_arc;
++}
++
+ // The rotation the surface wants pre-rotated: its currentTransform, or where the window system does
+ // not report one through Vulkan (Wayland), the one the frontend read from the window system, if the
+ // surface accepts it as a preTransform. None when the user turned pre-rotation off.
+ static DisplayRotation WantedSurfaceRotation(const VkSurfaceCapabilitiesKHR& caps, const WindowInfo& wi)
+ {
++	if (IsArcDirectPanel(caps, wi))
++		return DisplayRotation::Rot90;
++
+ 	if (GSConfig.DisableSwapChainPreRotation)
+ 		return DisplayRotation::Rot0;
+ 
+@@ -838,7 +864,12 @@
+ 	m_pre_rotation = DisplayRotation::Rot0;
+ 	VkSurfaceTransformFlagBitsKHR transform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+ 	VkExtent2D image_size = size;
+-	if (m_surface_rotation != DisplayRotation::Rot0)
++	if (IsArcDirectPanel(surface_capabilities, m_window_info))
++	{
++		// Keep the native surface extent and rotate the final draw into it.
++		m_pre_rotation = m_surface_rotation;
++	}
++	else if (m_surface_rotation != DisplayRotation::Rot0)
+ 	{
+ 		const VkExtent2D rotated = RotationSwapsAxes(m_surface_rotation) ? VkExtent2D{size.height, size.width} : size;
+ 		if (rotated.width >= surface_capabilities.minImageExtent.width &&

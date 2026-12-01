@@ -68,7 +68,7 @@ display="$prototype/emulators/display"
 private_display="$work/runtime/lib/rgb10max3"
 "$display/build-rgb10max3-sdl.sh" "$work/bubble/build/downloads/SDL2-2.32.0.tar.gz" \
     "$work/bubble/display/plumos-rga" "$private_display/libSDL2-2.0.so.0"
-"$display/stage-jelos-rga.sh" "$stock" "$private_display"
+bash "$display/build-panel-rga.sh" "$private_display"
 install -m644 "$prototype/../docs/licenses/linux-rga-Apache-2.0.txt" "$work/runtime/licenses/"
 (
     cd "$work/runtime"
