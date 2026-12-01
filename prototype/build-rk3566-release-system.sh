@@ -25,6 +25,9 @@ fi
 if [ -n "${PLUMOS_PANEL_SDL2_BUILD:-}" ]; then
     install -m755 "$PLUMOS_PANEL_SDL2_BUILD" "$work/panel-sdl2.so"
 fi
+if [ -n "${PLUMOS_PANEL_RGA_BUILD:-}" ]; then
+    install -m644 "$PLUMOS_PANEL_RGA_BUILD" "$work/panel-rga.so"
+fi
 if [ -n "${PLUMOS_PICOARCH_BUILD:-}" ]; then
     install -m755 "$PLUMOS_PICOARCH_BUILD" "$work/picoarch"
 fi
@@ -122,6 +125,7 @@ update_binary() {
     grep -Fxq "$digest  $relative" "$checksums"
 }
 update_binary /build/panel-sdl2.so lib/rgb10max3/libSDL2-2.0.so.0 pyxel
+update_binary /build/panel-rga.so lib/rgb10max3/librga.so.2 pyxel
 update_binary /build/picoarch picoarch/bin/picoarch picoarch
 update_binary /build/drastic-runner emulator/standalone/drastic/runner standalone
 if [ -f /build/retroarch-vulkan ]; then
@@ -170,12 +174,14 @@ if [ -d /build/mupen64plus-gliden64 ]; then
     cp -a /build/mupen64plus-gliden64 "$frontend/emulator/standalone/"
 fi
 install -m755 /prototype/system/usr/lib/plumos-353m/{mount-frontend,start-frontend} "$payload/"
+install -m755 /prototype/boot-system/init "$payload/init"
 bash /prototype/emulators/stage-malisx2-kms.sh "$frontend"
 python3 /prototype/normalize-rk3566-runtime.py "$payload"
 for file in "$frontend/VERSION" "$root/etc/plumos-system-version"; do
     printf '%s\n' "$1" > "$file"
 done
 python3 /prototype/emulators/verify-release-runtime.py "$frontend"
+chroot "$root" /bin/sh -n /usr/lib/plumos-353m/init
 chroot "$root" /usr/lib/plumos-353m/frontend/bin/plumos-controller-ui --help >/dev/null
 chroot "$root" /usr/lib/plumos-353m/frontend/bin/plumos-library-scan --help >/dev/null
 mksquashfs "$root" /out/SYSTEM.partial -noappend -all-root -comp lzo -b 524288 -no-xattrs -no-progress
