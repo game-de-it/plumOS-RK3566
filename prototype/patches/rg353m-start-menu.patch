@@ -148,6 +148,12 @@
    device_name = getenv("PLUMOS_DEVICE_NAME");
    copy_string(device->model, sizeof(device->model),
                device_name && device_name[0] ? device_name : default_model);
+@@ -5109,4 +5131,4 @@
+   device->ssh_service_running =
+-      read_network_service_enabled(ui, "ssh", 1);
++      read_network_service_enabled(ui, "ssh", 0);
+   device->ftp_service_running =
+       read_network_service_enabled(ui, "ftp", 0);
 @@ -5207,7 +5229,8 @@
    if (json_get_string(json, json_end, "audio_output", config_value,
                        sizeof(config_value)) &&

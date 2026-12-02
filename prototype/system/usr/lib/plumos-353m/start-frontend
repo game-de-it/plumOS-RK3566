@@ -69,24 +69,30 @@ fi
 export PLUMOS_WPA_STATUS="$PLUMOS_RUNTIME_ROOT/network-control/wpa_status.txt"
 if [ -e /dev/plumos-native-init ] && [ ! -e "$PLUMOS_RUNTIME_ROOT/network-boot-started" ]; then
     : > "$PLUMOS_RUNTIME_ROOT/network-boot-started"
+    "$PLUMOS_BUSYBOX" ip link set lo up || echo 'plumOS: could not enable loopback'
+    if [ -x "$PLUMOS_ROOT/bin/plumos-network-services" ]; then
+        # Listeners bind independently of Wi-Fi association and DHCP.
+        "$PLUMOS_ROOT/bin/plumos-network-services" start-enabled \
+            >>"$PLUMOS_RUNTIME_ROOT/network-services-boot.log" 2>&1 &
+    fi
     (
         network="$PLUMOS_ROOT/bin/plumos-network-control"
         "$network" --boot
-        if [ -x "$PLUMOS_ROOT/bin/plumos-network-services" ]; then
-            "$PLUMOS_ROOT/bin/plumos-network-services" start-enabled
-        fi
         if [ "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG ARC' ] &&
            grep -qs '^[[:space:]]*network[[:space:]]*=' "$PLUMOS_ROOT/config/wpa_supplicant.conf" &&
            ! grep -qs '^ip_address=.' "$PLUMOS_WPA_STATUS"; then
-            # The RTL8821CS may associate after the first DHCP wait has
-            # expired. Watch for that link without holding the Wi-Fi lock.
+            # The RTL8821CS may associate late. Retry DHCP when the link is
+            # ready, even if the access point misses the first lease request.
             interface=${PLUMOS_WIFI_INTERFACE:-wlan0}
+            dhcp_retries=0
             for attempt in $(seq 1 35); do
                 [ -S "/run/wpa_supplicant/$interface" ] || break
                 if "$PLUMOS_ROOT/bin/wpa_cli" -p /run/wpa_supplicant -i "$interface" status 2>/dev/null |
                    grep -qx 'wpa_state=COMPLETED'; then
                     "$network" --boot
-                    break
+                    grep -qs '^ip_address=.' "$PLUMOS_WPA_STATUS" && break
+                    dhcp_retries=$((dhcp_retries + 1))
+                    [ "$dhcp_retries" -lt 3 ] || break
                 fi
                 sleep 3
             done
