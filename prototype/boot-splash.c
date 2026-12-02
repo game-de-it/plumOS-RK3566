@@ -12,15 +12,23 @@
 enum { width = 640, height = 480, pixel_bytes = 4, row_bytes = width * pixel_bytes };
 static unsigned char image[height][row_bytes];
 
-static bool arc_portrait_panel(void)
+static unsigned int portrait_panel_rotation(unsigned int xres, unsigned int yres)
 {
+    if (xres >= yres)
+        return 0;
     char model[32] = {0};
     FILE *file = fopen("/proc/device-tree/model", "rb");
     if (!file)
-        return false;
+        return 0;
     (void)fread(model, 1, sizeof(model) - 1, file);
     fclose(file);
-    return strcmp(model, "Anbernic RG ARC") == 0;
+    if (strcmp(model, "Anbernic RG ARC") == 0)
+        return 90;
+    if (xres == 720 && yres == 1280 &&
+        (strcmp(model, "Powkiddy RGB10 Max 3") == 0 ||
+         strcmp(model, "Powkiddy RGB10MAX3") == 0))
+        return 270;
+    return 0;
 }
 
 static int write_pixels(int fb, const unsigned char *pixels, size_t bytes,
@@ -110,9 +118,9 @@ int main(int argc, char **argv)
         close(fb);
         return 1;
     }
-    bool rotate = var.xres < var.yres && arc_portrait_panel();
-    unsigned int canvas_width = rotate ? var.yres : var.xres;
-    unsigned int canvas_height = rotate ? var.xres : var.yres;
+    unsigned int rotation = portrait_panel_rotation(var.xres, var.yres);
+    unsigned int canvas_width = rotation ? var.yres : var.xres;
+    unsigned int canvas_height = rotation ? var.xres : var.yres;
     unsigned int draw_width = canvas_width;
     unsigned int draw_height = (uint64_t)canvas_width * height / width;
     if (draw_height > canvas_height) {
@@ -128,14 +136,14 @@ int main(int argc, char **argv)
 
     int result = 0;
     for (unsigned int row = 0; row < var.yres; row++) {
-        if (rotate) {
-            unsigned int logical_x = row;
+        if (rotation) {
+            unsigned int logical_x = rotation == 90 ? row : canvas_width - 1 - row;
             memset(scanline, 0, (size_t)visible_row_bytes);
             if (logical_x >= left && logical_x - left < draw_width) {
                 size_t src_x = (uint64_t)(logical_x - left) * width / draw_width * pixel_bytes;
                 for (unsigned int y = 0; y < draw_height; y++) {
                     const unsigned char *src = image[(uint64_t)y * height / draw_height];
-                    size_t col = canvas_height - 1 - (top + y);
+                    size_t col = rotation == 90 ? canvas_height - 1 - top - y : top + y;
                     memcpy(scanline + col * pixel_bytes, src + src_x, pixel_bytes);
                 }
             }

@@ -628,13 +628,18 @@ old_yaba_seed = '''    if [ ! -s "$active_keymap" ]; then
 '''
 new_yaba_seed = '''    model=$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)
     "$PLUMOS_ROOT/share/runtime/yabasanshiro-keymap.sh" "$model" "${factory_keymap%/*}" "$active_keymap"
-    if [ "$model" = 'Anbernic RG ARC' ] && [ -n "${rgb10_sdl_dir:-}" ]; then
+    if [ -n "${rgb10_sdl_dir:-}" ]; then
         kms_sdl2=$rgb10_sdl_dir/libSDL2-2.0.so.0
     fi
 '''
-if new_yaba_seed not in text and text.count(old_yaba_seed) != 1:
+previous_yaba_seed = new_yaba_seed.replace(
+    'if [ -n "${rgb10_sdl_dir:-}" ]; then',
+    "if [ \"$model\" = 'Anbernic RG ARC' ] && [ -n \"${rgb10_sdl_dir:-}\" ]; then",
+)
+configured = text.replace(previous_yaba_seed, new_yaba_seed, 1)
+if new_yaba_seed not in configured and configured.count(old_yaba_seed) != 1:
     raise SystemExit("Missing YabaSanshiro factory keymap setup")
-write(arc_standalone, text.replace(old_yaba_seed, new_yaba_seed, 1), text)
+write(arc_standalone, configured.replace(old_yaba_seed, new_yaba_seed, 1), text)
 
 text = arc_standalone.read_text()
 pcsx_arc_defaults = '''# Keep emulation and PCM moving when video presentation runs late.

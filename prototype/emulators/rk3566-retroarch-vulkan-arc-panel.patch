@@ -5,72 +5,80 @@ diff --git a/gfx/drivers/vulkan.c b/gfx/drivers/vulkan.c
     VkFormat tex_fmt;
     math_matrix_4x4 mvp, mvp_no_rot, mvp_menu; /* float alignment */
     VkViewport vk_vp;
-+   bool rotate_arc_panel;
++   unsigned panel_rotation;
     VkRenderPass render_pass;
     struct video_viewport vp;
     float translate_x;
-@@ -3530,6 +3531,21 @@
+@@ -3530,6 +3531,27 @@
     }
  }
  
-+static bool vulkan_is_arc_panel(const gfx_ctx_driver_t *driver,
++static unsigned vulkan_direct_panel_rotation(const gfx_ctx_driver_t *driver,
 +      unsigned width, unsigned height)
 +{
 +   FILE *file;
 +   char model[64] = {0};
 +   if (width >= height || strcmp(driver->ident, "khr_display") != 0)
-+      return false;
++      return 0;
 +   file = fopen("/proc/device-tree/model", "rb");
 +   if (!file)
-+      return false;
++      return 0;
 +   (void)fread(model, 1, sizeof(model) - 1, file);
 +   fclose(file);
-+   return strcmp(model, "Anbernic RG ARC") == 0;
++   if (strcmp(model, "Anbernic RG ARC") == 0)
++      return 90;
++   if (width == 720 && height == 1280 &&
++       (strcmp(model, "Powkiddy RGB10 Max 3") == 0 ||
++        strcmp(model, "Powkiddy RGB10MAX3") == 0))
++      return 270;
++   return 0;
 +}
 +
  static void *vulkan_init(const video_info_t *video,
        input_driver_t **input,
        void **input_data)
-@@ -3635,6 +3651,7 @@
+@@ -3635,6 +3657,7 @@
     video_driver_get_size(&temp_width, &temp_height);
     vk->video_width       = temp_width;
     vk->video_height      = temp_height;
-+   vk->rotate_arc_panel  = vulkan_is_arc_panel(ctx_driver, temp_width, temp_height);
++   vk->panel_rotation    = vulkan_direct_panel_rotation(ctx_driver, temp_width, temp_height);
     vk->translate_x       = 0.0;
     vk->translate_y       = 0.0;
  
-@@ -4008,6 +4025,18 @@
+@@ -4008,6 +4031,19 @@
     matrix_4x4_ortho(vk->mvp_no_rot, ortho->left, ortho->right,
           ortho->bottom, ortho->top, ortho->znear, ortho->zfar);
  
-+   if (vk->rotate_arc_panel)
++   if (vk->panel_rotation)
 +   {
-+      static const math_matrix_4x4 clockwise = {{
-+          0.0f, 1.0f, 0.0f, 0.0f,
-+         -1.0f, 0.0f, 0.0f, 0.0f,
++      const float direction = vk->panel_rotation == 90 ? 1.0f : -1.0f;
++      const math_matrix_4x4 panel_rotation = {{
++         0.0f, direction, 0.0f, 0.0f,
++        -direction, 0.0f, 0.0f, 0.0f,
 +          0.0f, 0.0f, 1.0f, 0.0f,
 +          0.0f, 0.0f, 0.0f, 1.0f
 +      }};
-+      matrix_4x4_multiply(tmp, clockwise, vk->mvp_no_rot);
++      matrix_4x4_multiply(tmp, panel_rotation, vk->mvp_no_rot);
 +      vk->mvp_no_rot = tmp;
 +   }
 +
     if (!allow_rotate)
        tmp = vk->mvp_no_rot;
     else
-@@ -4052,11 +4081,19 @@
+@@ -4052,11 +4088,20 @@
  static void vulkan_set_viewport(void *data, unsigned vp_width,
        unsigned vp_height, bool force_full, bool allow_rotate)
  {
 -   float device_aspect       = (float)vp_width / vp_height;
 +   float device_aspect;
 +   unsigned panel_width      = vp_width;
++   unsigned panel_height     = vp_height;
     struct video_ortho ortho  = {0, 1, 0, 1, -1, 1};
     bool video_scale_integer  = config_get_ptr()->bools.video_scale_integer;
     vk_t *vk                  = (vk_t*)data;
  
 +   /* Fit content in the user's landscape view before mapping it to DSI. */
-+   if (vk->rotate_arc_panel)
++   if (vk->panel_rotation)
 +   {
 +      vp_width = vp_height;
 +      vp_height = panel_width;
@@ -79,16 +87,24 @@ diff --git a/gfx/drivers/vulkan.c b/gfx/drivers/vulkan.c
     if (vk->ctx_driver->translate_aspect)
        device_aspect         = vk->ctx_driver->translate_aspect(
              vk->ctx_data, vp_width, vp_height);
-@@ -4102,6 +4139,17 @@
+@@ -4102,6 +4147,25 @@
     else
        vk->translate_y = 0.0;
  
-+   if (vk->rotate_arc_panel)
++   if (vk->panel_rotation)
 +   {
 +      int logical_x = vk->vp.x;
 +      unsigned logical_width = vk->vp.width;
-+      vk->vp.x = (int)panel_width - vk->vp.y - (int)vk->vp.height;
-+      vk->vp.y = logical_x;
++      if (vk->panel_rotation == 90)
++      {
++         vk->vp.x = (int)panel_width - vk->vp.y - (int)vk->vp.height;
++         vk->vp.y = logical_x;
++      }
++      else
++      {
++         vk->vp.x = vk->vp.y;
++         vk->vp.y = (int)panel_height - logical_x - (int)logical_width;
++      }
 +      vk->vp.width = vk->vp.height;
 +      vk->vp.height = logical_width;
 +      vp_width = vk->vp.width;
