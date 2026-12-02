@@ -33,18 +33,26 @@ load_driver() {
     return 1
 }
 
-if [ "${1:-}" = --boot ]; then
-    if grep -Eq '"wifi_enabled"[[:space:]]*:[[:space:]]*(false|0)' \
-        "$PLUMOS_ROOT/config/system/settings.json"; then
-        exit 0
-    fi
-    set -- --wifi on
-fi
+case "${1:-}" in
+    --boot|--boot-dhcp)
+        if grep -Eq '"wifi_enabled"[[:space:]]*:[[:space:]]*(false|0)' \
+            "$PLUMOS_ROOT/config/system/settings.json"; then
+            exit 0
+        fi
+        ;;
+esac
 
 # Hold the lock in the wrapper so wpa_supplicant and udhcpc never inherit it.
 mkdir -p "$PLUMOS_RUNTIME_ROOT"
 exec 9>"$PLUMOS_RUNTIME_ROOT/wifi.lock"
 flock -x 9
+if [ "${1:-}" = --boot-dhcp ]; then
+    # An explicit Wi-Fi off can win the lock before this background retry.
+    [ -S "/run/wpa_supplicant/$PLUMOS_WIFI_INTERFACE" ] || exit 0
+    "$PLUMOS_WPA_CLI" -p /run/wpa_supplicant -i "$PLUMOS_WIFI_INTERFACE" status 2>/dev/null |
+        grep -qx 'wpa_state=COMPLETED' || exit 0
+fi
+case "${1:-}" in --boot|--boot-dhcp) set -- --wifi on ;; esac
 case "${1:-}:${2:-}" in
     --wifi:on|--scan:*|--connect-file:*)
         if ! load_driver; then

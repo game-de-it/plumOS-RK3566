@@ -81,20 +81,19 @@ if [ -e /dev/plumos-native-init ] && [ ! -e "$PLUMOS_RUNTIME_ROOT/network-boot-s
         if [ "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG ARC' ] &&
            grep -qs '^[[:space:]]*network[[:space:]]*=' "$PLUMOS_ROOT/config/wpa_supplicant.conf" &&
            ! grep -qs '^ip_address=.' "$PLUMOS_WPA_STATUS"; then
-            # The RTL8821CS may associate late. Retry DHCP when the link is
-            # ready, even if the access point misses the first lease request.
+            # Supplicant backoff can outlast the initial DHCP window. Keep
+            # waiting while it owns the interface, including on late joins.
             interface=${PLUMOS_WIFI_INTERFACE:-wlan0}
-            dhcp_retries=0
-            for attempt in $(seq 1 35); do
-                [ -S "/run/wpa_supplicant/$interface" ] || break
+            while [ -S "/run/wpa_supplicant/$interface" ]; do
                 if "$PLUMOS_ROOT/bin/wpa_cli" -p /run/wpa_supplicant -i "$interface" status 2>/dev/null |
                    grep -qx 'wpa_state=COMPLETED'; then
-                    "$network" --boot
+                    "$network" --boot-dhcp
                     grep -qs '^ip_address=.' "$PLUMOS_WPA_STATUS" && break
-                    dhcp_retries=$((dhcp_retries + 1))
-                    [ "$dhcp_retries" -lt 3 ] || break
+                    # Give the lease server time before retrying a full request.
+                    sleep 15
+                else
+                    sleep 3
                 fi
-                sleep 3
             done
         fi
         if [ -x "$PLUMOS_ROOT/bin/plumos-time-sync" ] &&
