@@ -59,3 +59,20 @@ Dockerで共通SD試験イメージを生成し、前回の試験版とブート
 | `plumOS-RK3566-rgb10max3-wifi-test.img.gz` | `f99fcef37a2b0897b2787d2b2a3497fdf64d4562ad54e5ca6306fb0d342c2b82` |
 
 実機ではドングルを外した状態で `START → Network Settings → Connect Wi-Fi` から2.4 GHzのSSIDを選び、IPアドレスの取得と再起動後の自動再接続を確認する。
+
+## v0.2.2で追加された起動経路の回転補正
+
+RGB10 Max 3の720×1280内蔵パネルに対し、横長の画面を従来のFE・SDL2と同じ270度の向きで出力する。機種名はJELOS系の `Powkiddy RGB10 Max 3` とメインラインの `Powkiddy RGB10MAX3` を受け付ける。 [Linuxのパネル向き定義](https://github.com/torvalds/linux/blob/master/arch/arm64/boot/dts/rockchip/rk3566-powkiddy-rgb10max3.dts)
+
+| 経路 | 確認結果と今回の対応 |
+| --- | --- |
+| 起動ロゴと初期セットアップ | 共通のフレームバッファ描画プログラムで、横長の領域に画像を収めてから720×1280へ回転する。 |
+| RetroArch Vulkan直接表示 | 720×1280の直接表示で、ゲームとメニューの投影と描画領域を補正する。同じ経路を使うFlycast、N64、SwanStationとVulkanシェーダーに適用する。 |
+| ARMSX2 MaliSX2 | Vulkan直接表示が回転情報を返さない720×1280の出力に限り、ゲームとメニューの最終描画を回転する。スワップチェーンのバッファはパネルの寸法を維持する。 |
+| 単体版Mupen64Plus＋GLideN64 | 既存のパネル補正付きSDL2を選び、720×1280モードではエミュレータへ1280×720を渡す。 |
+| 従来のYabaSanshiro単体版 | パネル補正付きSDL2の適用対象に追加した。RGB30・RG503で確認された従来版固有の黒画面は、回転とは別に未解決。 |
+| 既存の補正 | FEと共有DRMのApps、PicoArch、RetroArchのソフトウェアDRMとKMS GLES、PPSSPPのVulkanとGLES、DraStic、PCSX-ReARMed、OpenBOR、Pyxel、YabaSanshiro-Pirry、PortMasterは既存の補正経路を確認した。 |
+
+ARM64 Dockerの模擬試験では、起動画像を8通りの機種と出力寸法で全画素・ストライドまで照合し、Vulkanの回転選択と4:3を含む描画領域を確認した。既に変換を報告するVulkanサーフェス、横長出力、対象外の縦長モード、RG-ARC、RGB30、RG503も確認した。単体版GLideN64ではSDL2と論理寸法の選択を照合した。RGB10 Max 3本体での確認は未実施。
+
+RetroArch Vulkan、ARMSX2 PGO、起動画像の描画プログラムをARM64 Dockerでビルドした。共通のSYSTEMもビルドし、RetroArch Vulkan、ARMSX2、GLideN64ランチャーが成果物と一致することと、YabaSanshiroのSDL2選択が含まれることを確認した。既存のGLES版RetroArch、PPSSPP、DraStic、Pirry、パネル用SDL2は比較元とバイト単位で一致した。SYSTEMは208個のFEプロファイルと9個のコンポーネント検査に合格した。SHA-256は `34a338f2b28cb6f9b09ff98a5aac7f9fcc8a81b3872047b00b312f8fb1d8e13c`。起動ロゴと初期セットアップの修正は、共通SDイメージのビルドで組み込む。
