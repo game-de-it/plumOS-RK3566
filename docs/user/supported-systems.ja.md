@@ -2,7 +2,7 @@
 
 [English](supported-systems.md) · [ガイドの目次](README.ja.md)
 
-plumOS-RK3566のフロントエンドで利用できる97項目を掲載しています。ROMはSD1の **PLUMOS** ボリュームかSD2の `Roms/` 以下に置きます。フォルダ欄の先頭を推奨します。別名のフォルダも認識しますが、同じシステム用に複数作ると重複表示される場合があります。[SDカードとゲームの配置](storage.ja.md)
+plumOS-RK3566のフロントエンドで利用できる98項目を掲載しています。ROMはSD1の **PLUMOS** ボリュームかSD2の `Roms/` 以下に置きます。フォルダ欄の先頭を推奨します。別名のフォルダも認識しますが、同じシステム用に複数作ると重複表示される場合があります。[SDカードとゲームの配置](storage.ja.md)
 
 拡張子の大文字・小文字は区別しません。表はフロントエンドが認識する拡張子と起動方法を示します。起動や動作速度はタイトル、選択したコア、BIOS、ROMセット、実機により異なります。ディスク作品は `.cue` や `.m3u` などの参照ファイルと、参照先のトラックやディスクをまとめて置いてください。
 
@@ -23,8 +23,9 @@ RAはRetroArch、PICOはPicoArch、SAは単体エミュレータです。フロ�
 | SuperGrafx | `Roms/SGX/`<br>`Roms/PCE/`<br>`Roms/supergrafx/`<br>`Roms/_etc/supergrafx/` | `.sgx`, `.pce`, `.zip`, `.7z` | RA `mednafen_supergrafx` | RA `mednafen_pce_fast`<br>PICO `mednafen_supergrafx`, `mednafen_pce_fast` |
 | PC Engine CD | `Roms/PCECD/`<br>`Roms/pcenginecd/`<br>`Roms/tg16cd/` | `.cue`, `.ccd`, `.chd`, `.toc`, `.iso`, `.m3u` | RA `mednafen_pce_fast` | PICO `mednafen_pce_fast` |
 | PlayStation | `Roms/PS/`<br>`Roms/PSX/`<br>`Roms/psx/` | `.cue`, `.chd`, `.pbp`, `.m3u`, `.iso`, `.img`, `.bin`, `.mdf`, `.toc`, `.cbn`, `.ccd` | RA `pcsx_rearmed` | SA `pcsx_rearmed`<br>RA `km_duckswanstation_xtreme_amped`<br>`RA: SWANSTATION-MALISX2` |
+| PlayStation 2 | `Roms/ps2/` | `.iso`, `.bin`, `.img`, `.mdf`, `.gz`, `.cso`, `.zso`, `.chd`, `.elf` | SA `ARMSX2`（試験対応） | — |
 | N64 | `Roms/N64/`<br>`Roms/n64/` | `.z64`, `.n64`, `.v64`, `.zip`, `.7z` | RA `parallel_n64` | `SA: MUPEN64PLUS-GLIDEN64`、RA `mupen64plus_next`<br>試験対応は `MUPEN64-MALISX2`、`PARALLEL-N64 GLES`、`PARALLEL-N64 VK`、`ARES N64` |
-| Dreamcast | `Roms/DC/`<br>`Roms/dreamcast/` | `.chd`, `.cdi`, `.gdi`, `.m3u`, `.cue` | RA `flycast_xtreme` | RA `flycast`, RA `flycast2021` |
+| Dreamcast | `Roms/DC/`<br>`Roms/dreamcast/` | `.chd`, `.cdi`, `.gdi`, `.m3u`, `.cue` | RA `flycast_xtreme` | RA `flycast`、`flycast2021`、`flycast_malisx2`、`flycast2021_malisx2` |
 | Saturn | `Roms/SATURN/`<br>`Roms/saturn/` | `.ccd`, `.cue`, `.chd`, `.iso`, `.m3u`, `.bin` | `SA: YABASANSHIRO-PIRRY` | SA `yabasanshiro`<br>RA `yabasanshiro`, `beetle_saturn` |
 | Neo Geo CD | `Roms/NEOCD/`<br>`Roms/neogeocd/`<br>`Roms/_etc/neogeocd/` | `.cue`, `.chd` | RA `neocd` | — |
 | Atari 2600 | `Roms/ATARI2600/`<br>`Roms/atari2600/`<br>`Roms/ATARI/2600/` | `.a26`, `.bin`, `.zip`, `.7z` | RA `stella2014` | — |
