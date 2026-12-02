@@ -2,14 +2,25 @@
 
 [日本語](updates.ja.md) · [Guide index](README.md)
 
-## Move from v0.1.x to v0.2.1
+## Update the runtime from v0.2.1 to v0.2.2
 
-Back up your saves and settings, then write the v0.2.1 common SD image to the TF1 card. [v0.2.1 release](https://github.com/game-de-it/plumOS-RK3566/releases/tag/v0.2.1) · [Data locations](storage.md) · [Installation](install.md)
+In `START` → `System Settings` → `Information`, check that the current runtime version is `0.2.1`. The updater uses the public key included with the installed system. [v0.2.2 release](https://github.com/game-de-it/plumOS-RK3566/releases/tag/v0.2.2)
 
-## Signed runtime updates
+1. Download `plumos-rk3566-runtime-0.2.2.tar.gz` and verify it against the attached SHA-256.
+2. On Windows or macOS, copy the archive as downloaded to `updates/` on the TF1 **PLUMOS** volume. Create the folder if needed, then eject the card safely.
 
-The v0.2.0 common SD image includes the official public key and the RK3566 updater. If your runtime is `0.2.0`, install the v0.2.1 update through the standard System Update menu using the embedded key. [v0.2.1 release](https://github.com/game-de-it/plumOS-RK3566/releases/tag/v0.2.1)
+   ```text
+   PLUMOS/
+   └── updates/
+       └── plumos-rk3566-runtime-0.2.2.tar.gz
+   ```
 
-1. Download `plumos-rk3566-runtime-0.2.1.tar.gz` and verify its attached SHA-256.
-2. Place the archive in `updates/` on the TF1 **PLUMOS** volume.
-3. Open `START` → `System Settings` → `System Update`. After the automatic reboot, check the runtime version in `Information`.
+3. On the handheld, select `START` → `System Settings` → `System Update`. Wait for installation and the automatic reboot. In `Information`, confirm the runtime version is `0.2.2`.
+
+This update applies to the frontend and emulators and keeps the installed base OS version. RG ARC boot support, boot screen changes, and changes to networking at startup require the v0.2.2 common SD image. [Installation](install.md)
+
+## Other starting versions
+
+- **v0.2.0** must first apply the published v0.2.1 update. Then follow the steps above for v0.2.2. [v0.2.1 release](https://github.com/game-de-it/plumOS-RK3566/releases/tag/v0.2.1)
+- **v0.1.x** users can back up saves and settings and write the v0.2.2 common SD image. [Save and settings locations](storage.md) · [Installation](install.md)
+- **v0.2.2** already includes this update.

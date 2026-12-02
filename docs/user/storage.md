@@ -37,7 +37,7 @@ These paths apply to games launched from the frontend. They are relative to `/st
 | OpenBOR (SA) | `config/standalone/openbor/data/Saves/` | Unavailable |
 | Mupen64Plus + GLideN64 (SA, N64) | `state/standalone/mupen64plus-gliden64/save/` | The same `save/` directory |
 | PPSSPP (SA, PSP) | [PPSSPP save locations](#ppsspp) | [PPSSPP save locations](#ppsspp) |
-| ARMSX2 (SA, PS2, builds with the experimental route) | `.ps2` memory cards in `state/standalone/armsx2/ARMSX2/memcards/` | `.p2s` files in `state/standalone/armsx2/ARMSX2/sstates/` |
+| ARMSX2 (SA, PS2, experimental) | `.ps2` memory cards in `state/standalone/armsx2/ARMSX2/memcards/` | `.p2s` files in `state/standalone/armsx2/ARMSX2/sstates/` |
 
 For RetroArch, also check subfolders named for the core or the ROM's parent folder. Save and state support and file formats depend on the core. Games using writable disk images can also store changes in the disk image itself.
 

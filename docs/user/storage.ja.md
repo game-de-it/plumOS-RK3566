@@ -37,7 +37,7 @@
 | OpenBOR（SA） | `config/standalone/openbor/data/Saves/` | 非対応 |
 | Mupen64Plus＋GLideN64（SA、N64） | `state/standalone/mupen64plus-gliden64/save/` | 同じ `save/` フォルダ |
 | PPSSPP（SA、PSP） | [PPSSPPの保存先](#ppsspp) | [PPSSPPの保存先](#ppsspp) |
-| ARMSX2（SA、PS2、試験経路搭載ビルド） | `state/standalone/armsx2/ARMSX2/memcards/` の `.ps2` | `state/standalone/armsx2/ARMSX2/sstates/` の `.p2s` |
+| ARMSX2（SA、PS2、試験対応） | `state/standalone/armsx2/ARMSX2/memcards/` の `.ps2` | `state/standalone/armsx2/ARMSX2/sstates/` の `.p2s` |
 
 RetroArchではコアやROMの親フォルダで分けられたサブフォルダも確認してください。セーブやステートへの対応とファイル形式はコアによって異なります。書き込み可能なディスクイメージを使うゲームでは、ディスク自体に変更が保存される場合もあります。
 

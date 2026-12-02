@@ -12,7 +12,7 @@
 | Power | Short-press the power button to bring up the power menu. Choose `Sleep` and short-press power again to wake, or use `Shutdown` before removing a card. |
 | Volume | Use the hardware volume buttons during gameplay or the frontend's `Volume` setting. |
 
-With the default RetroArch bindings, `SELECT + START` exits to the frontend, `SELECT + R` saves a state, and `SELECT + L` loads one. Use the emulator's menu if your controls have been remapped.
+With the default RetroArch bindings, press `SELECT + START` twice to exit to the frontend, `SELECT + R` saves a state, and `SELECT + L` loads one. Use the emulator's menu if your controls have been remapped.
 
 ## Display and audio
 
