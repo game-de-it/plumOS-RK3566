@@ -2,7 +2,8 @@
 +++ b/src/frontend/plumos_text_ui.c
 @@ -1366,6 +1366,7 @@
     */
-   if (strcmp(core_id, "flycast") == 0 || strcmp(core_id, "flycast_xtreme") == 0 ||
+-  if (strcmp(core_id, "flycast") == 0 || strcmp(core_id, "flycast_xtreme") == 0 ||
++  if (strncmp(core_id, "flycast", 7) == 0 ||
        strcmp(core_id, "km_duckswanstation_xtreme_amped") == 0 ||
 +      strcmp(core_id, "swanstation_malisx2") == 0 ||
        strcmp(core_id, "mupen64plus_next") == 0 || strcmp(core_id, "parallel_n64") == 0 ||
