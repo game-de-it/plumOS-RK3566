@@ -2,7 +2,7 @@
 
 [日本語](supported-systems.ja.md) · [User manual](README.md)
 
-The plumOS-RK3566 frontend provides launch profiles for 98 systems. Put games under `Roms/` on the SD1 **PLUMOS** volume or on SD2. Use the first folder listed for each system. The frontend also recognizes the other names, and using multiple folders for one system may produce duplicate entries. [SD card layout and game files](storage.md)
+The plumOS-RK3566 frontend provides launch profiles for 98 systems. Put games under `Roms/` on the SD1 **PLUMOS** volume or on SD2. Use the first folder listed for each system. The frontend also recognizes the other names, and using multiple folders for one system may produce duplicate entries. [SD card layout and game files](storage.md) · [BIOS filenames and locations](bios.md)
 
 File extensions are case-insensitive. The tables list the extensions and launch options recognized by the frontend. Compatibility and speed vary by title, core, BIOS, ROM set, and handheld. For disc games, keep descriptors such as `.cue` or `.m3u` alongside all referenced tracks or discs.
 

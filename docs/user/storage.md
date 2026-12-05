@@ -4,7 +4,7 @@
 
 ## Games and BIOS
 
-Bring your own game ROMs and, where required, matching BIOS files. On the SD1 **PLUMOS** volume or a FAT32 SD2, put ROMs in `Roms/<system>/` and BIOS files in `BIOS/` at the root. An SD2 ROM or BIOS folder takes priority over the corresponding SD1 folder. For disc games using a `.cue` or `.m3u` file, keep the files it references together.
+Bring your own game ROMs and, where required, matching BIOS files. On the SD1 **PLUMOS** volume or a FAT32 SD2, put ROMs in `Roms/<system>/` and BIOS files in `BIOS/` at the root. An SD2 ROM or BIOS folder takes priority over the corresponding SD1 folder. See [BIOS filenames and locations](bios.md) for each emulator. For disc games using a `.cue` or `.m3u` file, keep the files it references together.
 
 | Example folder | Example content |
 | --- | --- |
