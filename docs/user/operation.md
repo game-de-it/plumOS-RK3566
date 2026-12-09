@@ -16,6 +16,8 @@ With the default RetroArch bindings, press `SELECT + START` twice to exit to the
 
 On RG ARC-S and RG ARC-D, `RA: MUPEN64-MALISX2` maps the D-pad to the N64 Control Stick by default. Existing game, content-directory and core remaps take precedence.
 
+On RG ARC-S and RG ARC-D, `SA: MUPEN64PLUS-GLIDEN64` maps the D-pad to both the N64 Control Stick and D-pad. The handheld's `A` and `B` map to the N64 `A` and `B`. `X`, `Z`, `Y`, and `C` map to C-Up, C-Down, C-Left, and C-Right respectively. Press `SELECT + START` to return to the frontend.
+
 ## Display and audio
 
 On RG353M, hold `START` and press left or right on the D-pad to adjust brightness. Volume steps are finer near mute. A compatible USB DAC on the data/OTG port can take over from the speaker during gameplay. Disconnecting it can return playback to the speaker. This was checked with representative devices and emulators; support varies with the DAC and game.

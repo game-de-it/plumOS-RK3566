@@ -58,17 +58,30 @@ set -- --configdir "$XDG_CONFIG_HOME" --datadir "$runtime" \
     --set 'Video-GLideN64[AspectRatio]=1' --set 'Video-GLideN64[EnableHWLighting]=False' \
     --set 'Audio-SDL[PRIMARY_BUFFER_TARGET]=3072' --set 'Audio-SDL[RESAMPLE]=trivial'
 
-if [ "$model" = 'Anbernic RG353M' ]; then
+case "$model" in
+    'Anbernic RG353M')
+        n64_a='button(0)' n64_b='button(1)'
+        stick_x='axis(0-,0+)' stick_y='axis(1-,1+)'
+        c_up='axis(3-)' c_down='axis(3+)' c_left='axis(2-)' c_right='axis(2+)'
+        ;;
+    'Anbernic RG ARC')
+        # The ARC has six face buttons and no physical analog stick.
+        n64_a='button(1)' n64_b='button(0)'
+        stick_x='button(15,16)' stick_y='button(13,14)'
+        c_up='button(2)' c_down='button(11)' c_left='button(3)' c_right='button(12)'
+        ;;
+esac
+if [ -n "${stick_x:-}" ]; then
     set -- "$@" --set 'Input-SDL-Control1[mode]=0' --set 'Input-SDL-Control1[device]=0' \
         --set 'Input-SDL-Control1[name]=retrogame_joypad' --set 'Input-SDL-Control1[plugged]=True' \
-        --set 'Input-SDL-Control1[A Button]=button(0)' --set 'Input-SDL-Control1[B Button]=button(1)' \
+        --set "Input-SDL-Control1[A Button]=$n64_a" --set "Input-SDL-Control1[B Button]=$n64_b" \
         --set 'Input-SDL-Control1[Start]=button(9)' --set 'Input-SDL-Control1[Z Trig]=button(6)' \
         --set 'Input-SDL-Control1[L Trig]=button(4)' --set 'Input-SDL-Control1[R Trig]=button(5)' \
         --set 'Input-SDL-Control1[DPad U]=button(13)' --set 'Input-SDL-Control1[DPad D]=button(14)' \
         --set 'Input-SDL-Control1[DPad L]=button(15)' --set 'Input-SDL-Control1[DPad R]=button(16)' \
-        --set 'Input-SDL-Control1[X Axis]=axis(0-,0+)' --set 'Input-SDL-Control1[Y Axis]=axis(1-,1+)' \
-        --set 'Input-SDL-Control1[C Button U]=axis(3-)' --set 'Input-SDL-Control1[C Button D]=axis(3+)' \
-        --set 'Input-SDL-Control1[C Button L]=axis(2-)' --set 'Input-SDL-Control1[C Button R]=axis(2+)' \
+        --set "Input-SDL-Control1[X Axis]=$stick_x" --set "Input-SDL-Control1[Y Axis]=$stick_y" \
+        --set "Input-SDL-Control1[C Button U]=$c_up" --set "Input-SDL-Control1[C Button D]=$c_down" \
+        --set "Input-SDL-Control1[C Button L]=$c_left" --set "Input-SDL-Control1[C Button R]=$c_right" \
         --set 'Input-SDL-Control2[plugged]=False' --set 'Input-SDL-Control3[plugged]=False' \
         --set 'Input-SDL-Control4[plugged]=False' \
         --set 'CoreEvents[Joy Mapping Stop]=J0B9/B8' \
