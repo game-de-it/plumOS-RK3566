@@ -85,12 +85,14 @@ OpenGL ESで起動するには、PSP一覧でゲームにカーソルを合わ�
 | システム | ROMフォルダ | 認識する拡張子 | 既定の起動方法 | その他の選択肢 |
 | --- | --- | --- | --- | --- |
 | Neo Geo | `Roms/NEOGEO/`<br>`Roms/neogeo/`<br>`Roms/_etc/neogeo/` | `.zip`, `.7z` | RA `fbneo` | RA `fbalpha2012`, `fbalpha2012_neogeo` |
-| Arcade | `Roms/ARCADE/`<br>`Roms/arcade/`<br>`Roms/ATARI/Arcade/` | `.zip`, `.7z` | RA `mame2003_plus` | RA `km_mame2003_xtreme`, `fbneo`, `fbalpha2012`, `mame2000`, `mba_mini` |
+| Arcade | `Roms/ARCADE/`<br>`Roms/arcade/`<br>`Roms/ATARI/Arcade/` | `.zip`, `.7z` | RA `mame2003_plus` | RA `mame2010`, `km_mame2003_xtreme`, `fbneo`, `fbalpha2012`, `mame2000`, `mba_mini` |
 | FBNeo | `Roms/FBNEO/`<br>`Roms/ARCADE/`<br>`Roms/fbneo/` | `.zip`, `.7z` | RA `fbneo` | — |
-| MAME 2003+ | `Roms/MAME2003PLUS/`<br>`Roms/ARCADE/`<br>`Roms/mame/` | `.zip`, `.7z` | RA `mame2003_plus` | — |
+| MAME 2003+ | `Roms/MAME2003PLUS/`<br>`Roms/ARCADE/`<br>`Roms/mame/` | `.zip`, `.7z` | RA `mame2003_plus` | RA `mame2010` |
 | CPS1 | `Roms/CPS1/`<br>`Roms/ARCADE/`<br>`Roms/cps1/` | `.zip`, `.7z` | RA `fbneo` | RA `fbalpha2012`, `fbalpha2012_cps1` |
 | CPS2 | `Roms/CPS2/`<br>`Roms/ARCADE/`<br>`Roms/cps2/` | `.zip`, `.7z` | RA `fbneo` | RA `fbalpha2012`, `fbalpha2012_cps2` |
 | CPS3 | `Roms/CPS3/`<br>`Roms/ARCADE/`<br>`Roms/cps3/` | `.zip`, `.7z` | RA `fbneo` | RA `fbalpha2012`, `fbalpha2012_cps3` |
+
+MAME 2010ではMAME 0.139用のROMセットを使います。ゲーム一覧の `SELECT → CORES` から `RA: mame2010` を選択できます。 [MAME 2010](https://docs.libretro.com/library/mame_2010/)
 
 ## コンピューター
 

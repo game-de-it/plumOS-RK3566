@@ -62,6 +62,10 @@ if [ -n "${PLUMOS_ARES_N64_BUILD:-}" ]; then
     install -m644 "$PLUMOS_ARES_N64_BUILD/ares_n64_libretro.so" "$work/"
     install -m644 "$PLUMOS_ARES_N64_BUILD/ares-N64-LICENSE" "$work/"
 fi
+if [ -n "${PLUMOS_MAME2010_BUILD:-}" ]; then
+    install -m644 "$PLUMOS_MAME2010_BUILD/mame2010_libretro.so" "$work/"
+    install -m644 "$PLUMOS_MAME2010_BUILD/MAME2010-LICENSE" "$work/"
+fi
 if [ -n "${PLUMOS_FLYCAST2021_BUILD:-}" ]; then
     install -m644 "$PLUMOS_FLYCAST2021_BUILD/flycast2021_libretro.so" "$work/"
     install -m644 "$PLUMOS_FLYCAST2021_BUILD/Flycast2021-LICENSE" "$work/"
@@ -159,6 +163,10 @@ fi
 if [ -f /build/ares_n64_libretro.so ]; then
     install -m644 /build/ares_n64_libretro.so "$frontend/cores/"
     install -m644 /build/ares-N64-LICENSE "$frontend/licenses/"
+fi
+if [ -f /build/mame2010_libretro.so ]; then
+    install -m644 /build/mame2010_libretro.so "$frontend/cores/"
+    install -m644 /build/MAME2010-LICENSE "$frontend/licenses/"
 fi
 if [ -f /build/flycast2021_libretro.so ]; then
     install -m644 /build/flycast2021_libretro.so "$frontend/cores/"

@@ -148,6 +148,20 @@ if 'export PLUMOS_PPSSPP_BACKEND=' not in launcher.read_text():
 
 ppsspp_gles_profile = "standalone:ppsspp-gles"
 
+mame2010_profile = "retroarch:mame2010"
+mame2010_core = "cores/mame2010_libretro.so"
+mame2010_info = "info/mame2010_libretro.info"
+mame2010_license = "licenses/MAME2010-LICENSE"
+mame2010_systems = {"arcade", "mame2003plus"}
+mame2010 = (root / mame2010_core).is_file()
+if mame2010:
+    (root / mame2010_info).write_text(
+        'display_name = "Arcade (MAME 2010)"\n'
+        'corename = "MAME 2010"\n'
+        'supported_extensions = "zip|7z|chd"\n'
+        'license = "MAME Noncommercial"\n'
+    )
+
 flycast_profile = "retroarch:flycast_malisx2"
 flycast_core = "cores/flycast_malisx2_libretro.so"
 vulkan_frontend = "bin/retroarch-vulkan"
@@ -381,6 +395,10 @@ for path in (
                 "menu": "apps",
             })
     elif path == root / "config/frontend/systems.json":
+        if mame2010:
+            for system in updated["systems"]:
+                if system["id"] in mame2010_systems and mame2010_profile not in system["launch_profiles"]:
+                    system["launch_profiles"].append(mame2010_profile)
         if swanstation:
             psx = next(system for system in updated["systems"] if system["id"] == "psx")
             if swanstation_profile not in psx["launch_profiles"]:
@@ -402,6 +420,22 @@ for path in (
         if flycast2021_malisx2 and flycast2021_malisx2_profile not in dreamcast["launch_profiles"]:
             dreamcast["launch_profiles"].append(flycast2021_malisx2_profile)
     elif path == root / "config/frontend/runtime-coverage.json":
+        if mame2010:
+            for system in updated["systems"]:
+                if system["system_id"] not in mame2010_systems:
+                    continue
+                if any(route["profile"] == mame2010_profile for route in system["routes"]):
+                    continue
+                base = next(route for route in system["routes"] if route["profile"] == "retroarch:mame2003_plus")
+                system["routes"].append({
+                    **base,
+                    "profile": mame2010_profile,
+                    "runtime_id": "mame2010",
+                    "source_core_id": "mame2010",
+                    "binary": mame2010_core,
+                    "core_supported_extensions": ["zip", "7z", "chd"],
+                    "license": {**base["license"], "path": mame2010_license},
+                })
         if swanstation:
             psx = next(system for system in updated["systems"] if system["system_id"] == "psx")
             base = next(route for route in psx["routes"]
@@ -498,6 +532,18 @@ for path in (
             })
     elif path == root / "components/libretro-cores/manifest.json":
         cores = updated["cores"]
+        if mame2010 and not any(core["id"] == "mame2010" for core in cores):
+            cores.append({
+                "id": "mame2010",
+                "source": "https://github.com/libretro/mame2010-libretro.git",
+                "source_commit": "16a9093cf0fded4895c035e7fb01e88f38eaf08d",
+                "binary": Path(mame2010_core).name,
+                "binary_aliases": [],
+                "rendering": "software",
+                "package_revision": "rk3566-mame2010-v1",
+                "system_asset_root": "",
+                "runtime_libraries": [],
+            })
         if swanstation:
             record = {
                 "id": swanstation_id,
@@ -708,6 +754,45 @@ if arc_ra_hook not in text:
     future = future.replace(arc_session_anchor, 'if [ "$arc_six_button" -eq 1 ] ||\n   ' + arc_session_anchor[3:], 1)
     write(arc_retroarch, future, text)
 
+arc_n64_defaults = root / "factory-defaults/retroarch/rg-arc-mupen64-malisx2.rmp"
+shutil.copyfile(prototype / "emulators/rg-arc-mupen64-malisx2.rmp", arc_n64_defaults)
+
+text = arc_retroarch.read_text()
+arc_n64_hook = """arc_n64_remap=0
+if [ "$system:$core_id" = n64:mupen64plus_next_malisx2 ] &&
+    [ "$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG ARC' ]; then
+    core_name="Mupen64Plus-Next (MaliSX2)"
+    common_remaps=$(get_config_string input_remapping_directory)
+    common_remaps=${common_remaps:-$PLUMOS_ROOT/config/retroarch/remaps}
+    common=$common_remaps/$core_name
+    if [ "$(get_config_string input_remap_sort_by_controller_enable)" = true ]; then
+        common=$common/retrogame_joypad
+    fi
+    rom_name=${rom##*/}
+    rom_dir=${rom%/*}
+    if [ ! -e "$common/$core_name.rmp" ] &&
+       [ ! -e "$common/${rom_name%.*}.rmp" ] &&
+       [ ! -e "$common/${rom_dir##*/}.rmp" ]; then
+        arc_n64_remap=1
+        remaps=$PLUMOS_ROOT/config/retroarch/remaps/rg-arc/mupen64-malisx2
+        remap="$remaps/$core_name/$core_name.rmp"
+        if [ ! -e "$remap" ]; then
+            "$BB" mkdir -p "${remap%/*}"
+            "$BB" cp "$PLUMOS_ROOT/factory-defaults/retroarch/rg-arc-mupen64-malisx2.rmp" "$remap"
+        fi
+        printf 'input_remapping_directory = "%s"\\n' "$remaps" >>"$append_config"
+        printf '%s\\n' 'input_remap_sort_by_controller_enable = "false"' >>"$append_config"
+    fi
+fi
+"""
+arc_session_test = 'if [ "$arc_six_button" -eq 1 ] ||'
+if arc_n64_hook not in text:
+    if text.count(arc_ra_anchor) != 1 or text.count(arc_session_test) != 1:
+        raise SystemExit("Missing RetroArch session setup for RG-ARC N64")
+    future = text.replace(arc_ra_anchor, arc_n64_hook + arc_ra_anchor, 1)
+    future = future.replace(arc_session_test, arc_session_test + '\n   [ "$arc_n64_remap" -eq 1 ] ||', 1)
+    write(arc_retroarch, future, text)
+
 for path in root.glob("components/*/checksums.sha256"):
     text = path.read_text()
     entries = []
@@ -719,6 +804,8 @@ for path in root.glob("components/*/checksums.sha256"):
         entries.append(f"{digest}  {relative}")
     new_files = ()
     if path.parent.name == "libretro-cores":
+        if mame2010:
+            new_files += (mame2010_core, mame2010_info, mame2010_license)
         if swanstation:
             new_files += (swanstation_core, swanstation_info, swanstation_license)
         for core_id, core in n64_alternatives.items():
@@ -732,7 +819,8 @@ for path in root.glob("components/*/checksums.sha256"):
         if flycast2021_malisx2:
             new_files += (flycast2021_malisx2_core, flycast2021_malisx2_info)
     elif path.parent.name == "retroarch":
-        new_files = (arc_md_defaults.relative_to(root).as_posix(),)
+        new_files = tuple(item.relative_to(root).as_posix()
+                          for item in (arc_md_defaults, arc_n64_defaults, arc_retroarch))
         if vulkan_retroarch:
             new_files += (vulkan_frontend, *shader_files)
     elif path.parent.name == "standalone":

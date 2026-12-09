@@ -14,6 +14,8 @@
 
 With the default RetroArch bindings, press `SELECT + START` twice to exit to the frontend, `SELECT + R` saves a state, and `SELECT + L` loads one. Use the emulator's menu if your controls have been remapped.
 
+On RG ARC-S and RG ARC-D, `RA: MUPEN64-MALISX2` maps the D-pad to the N64 Control Stick by default. Existing game, content-directory and core remaps take precedence.
+
 ## Display and audio
 
 On RG353M, hold `START` and press left or right on the D-pad to adjust brightness. Volume steps are finer near mute. A compatible USB DAC on the data/OTG port can take over from the speaker during gameplay. Disconnecting it can return playback to the speaker. This was checked with representative devices and emulators; support varies with the DAC and game.

@@ -71,6 +71,13 @@ for dependency in (
     require(ppsspp_driver / dependency)
 require("frontend/lib/libplumos-malisx2-legacy-kms.so")
 
+for system_id in ("arcade", "mame2003plus"):
+    mame2010 = routes.get((system_id, "retroarch:mame2010"))
+    if not mame2010 or mame2010["binary"] != "cores/mame2010_libretro.so":
+        raise SystemExit(f"MAME 2010 is missing from {system_id}")
+require("info/mame2010_libretro.info")
+require("licenses/MAME2010-LICENSE")
+
 psx = next(system for system in catalog["systems"] if system["id"] == "psx")
 psx_coverage = next(system for system in coverage["systems"] if system["system_id"] == "psx")
 psx_default = "retroarch:pcsx_rearmed"

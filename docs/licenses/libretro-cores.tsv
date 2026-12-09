@@ -73,6 +73,7 @@ retroarch:lowresnx	cores/lowresnx_libretro.so	zlib	licenses/lowresnx-LICENSE	htt
 retroarch:lutro	cores/lutro_libretro.so	MIT	licenses/lutro-LICENSE	https://github.com/libretro/libretro-lutro.git	09a134eccad87127ec757503f736d6e4f9d06d4c
 retroarch:mame2000	cores/mame2000_libretro.so	MAME	licenses/mame2000-LICENSE	https://github.com/libretro/mame2000-libretro.git	0208517404e841fce0c094f1a2776a0e1c6c101d
 retroarch:mame2003_plus	cores/mame2003_plus_libretro.so	MAME Noncommercial	licenses/mame2003_plus-LICENSE	https://github.com/libretro/mame2003-plus-libretro.git	4bf97d5a4954c2fcb4b9dc19c864357f94e2fbf1
+retroarch:mame2010	cores/mame2010_libretro.so	MAME Noncommercial	licenses/MAME2010-LICENSE	https://github.com/libretro/mame2010-libretro.git	16a9093cf0fded4895c035e7fb01e88f38eaf08d
 retroarch:mba_mini	cores/mba_mini_libretro.so	MAME	licenses/mba_mini-LICENSE	https://github.com/wonder199999/MBA.mini-libretro.git	705854e6be548c68b4ab42c961f87dc19ba2309b
 retroarch:mednafen_gba	cores/mednafen_gba_libretro.so	GPLv2	licenses/mednafen_gba-LICENSE	https://github.com/libretro/beetle-gba-libretro.git	38182572571a48cb58057cde64b915237c4e2d58
 retroarch:mednafen_lynx	cores/mednafen_lynx_libretro.so	Zlib|GPLv2	licenses/mednafen_lynx-LICENSE	https://github.com/libretro/beetle-lynx-libretro.git	3d2fcc5a555bea748b76f92a082c40227dff8222
