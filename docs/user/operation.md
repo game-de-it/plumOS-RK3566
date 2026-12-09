@@ -18,6 +18,15 @@ On RG ARC-S and RG ARC-D, the D-pad also drives the left analog stick in RetroAr
 
 On RG ARC-S and RG ARC-D, `SA: MUPEN64PLUS-GLIDEN64` maps the D-pad to both the N64 Control Stick and D-pad. The handheld's `A` and `B` map to the N64 `A` and `B`. `X`, `Z`, `Y`, and `C` map to C-Up, C-Down, C-Left, and C-Right respectively. Press `SELECT + START` to return to the frontend.
 
+## Analog controls for PSP and PS2 on RG ARC
+
+The RG ARC-S and RG ARC-D have no physical analog sticks. In PPSSPP and ARMSX2, the D-pad sends digital directions by default. A game's menus and face buttons can work even when analog-only movement or steering does not respond.
+
+- **PSP (PPSSPP)** — Open `Game Settings → Controls → Control mapping` and assign a spare button to `Axis swap (toggle)`. Press it during a game to use the D-pad as the analog stick. Press it again to restore digital directions. This setting is available in both the MaliSX2 and OpenGL ES launch options.
+- **PS2 (ARMSX2)** — Open `Settings → Controller Settings → Controller Port 1`. Assign the corresponding physical D-pad directions to `Left Stick Up`, `Left Stick Down`, `Left Stick Left`, and `Left Stick Right`. The same screen shows the existing digital D-pad bindings.
+
+These instructions describe the emulator settings. Analog-only gameplay on RG ARC has yet to be verified.
+
 ## Display and audio
 
 On RG353M, hold `START` and press left or right on the D-pad to adjust brightness. Volume steps are finer near mute. A compatible USB DAC on the data/OTG port can take over from the speaker during gameplay. Disconnecting it can return playback to the speaker. This was checked with representative devices and emulators; support varies with the DAC and game.

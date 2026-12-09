@@ -18,6 +18,15 @@ RG ARC-S・RG ARC-DでRetroArchのN64コア（Mupen64Plus-Next、ParaLLEl N64、
 
 RG ARC-S・RG ARC-Dの `SA: MUPEN64PLUS-GLIDEN64` では、十字キーをN64のControl Stickと十字キーに割り当てます。本体の `A`・`B` はN64の `A`・`B`、`X`・`Z`・`Y`・`C` は順にCボタンの上・下・左・右です。`SELECT＋START` でフロントエンドに戻ります。
 
+## RG ARCのPSP・PS2でアナログ操作を使う
+
+RG ARC-S・RG ARC-Dには物理アナログスティックがありません。PPSSPPとARMSX2では、既定の十字キーはゲーム機の十字キーとして動作します。メニューや決定ボタンが効いていても、アナログ入力を使うゲームではキャラクターの移動や車の操舵に反応しないことがあります。
+
+- **PSP（PPSSPP）** — `ゲームの設定 → コントロール → キーマッピング（入力ボタン設定）` を開き、`軸の入れ替え (切り替え)`（`Axis swap (toggle)`）に空いているボタンを割り当てます。ゲーム中に押すと十字キーでアナログスティックを操作でき、もう一度押すと十字キー操作に戻ります。MaliSX2とOpenGL ESの両方で使えます。
+- **PS2（ARMSX2）** — `Settings → Controller Settings → Controller Port 1` で、`Left Stick Up`、`Left Stick Down`、`Left Stick Left`、`Left Stick Right` に本体の十字キーの対応する方向を割り当てます。十字キー自体の割り当ては同じ画面で確認できます。
+
+この手順はエミュレータの設定項目を案内するものです。RG ARCでのアナログ必須タイトルの実プレイは未確認です。
+
 ## 表示と音声
 
 RG353Mでは `START` を押しながら十字キーの左右で輝度を調整できます。音量は小さい範囲ほど細かく変化します。対応するUSB DACをデータ通信できるOTG端子に挿すと、プレイ中も出力先を切り替えられます。抜去後にスピーカーへ戻ることは代表的な構成で確認済みです。動作はDACとゲームによって異なります。
