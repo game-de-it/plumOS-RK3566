@@ -14,7 +14,7 @@
 
 RetroArchの既定では `SELECT＋START` を2回押すとフロントエンドへ戻り、`SELECT＋R` でステート保存、`SELECT＋L` で読み込みます。キー割り当てを変更している場合は、エミュレータのメニューから操作できます。
 
-RG ARC-S・RG ARC-Dの `RA: MUPEN64-MALISX2` では、十字キーが既定でN64のControl Stickを操作します。既存のゲーム別・フォルダ別・コア別リマップがあれば、その設定が優先されます。
+RG ARC-S・RG ARC-DでRetroArchのN64コア（Mupen64Plus-Next、ParaLLEl N64、ares N64）やドリームキャストのFlycast系を使うと、十字キーが従来の十字キー入力に加えて左アナログスティックを操作します。既存のリマップや明示的なスティックのボタン割り当てがあれば、その設定が優先されます。
 
 RG ARC-S・RG ARC-Dの `SA: MUPEN64PLUS-GLIDEN64` では、十字キーをN64のControl Stickと十字キーに割り当てます。本体の `A`・`B` はN64の `A`・`B`、`X`・`Z`・`Y`・`C` は順にCボタンの上・下・左・右です。`SELECT＋START` でフロントエンドに戻ります。
 

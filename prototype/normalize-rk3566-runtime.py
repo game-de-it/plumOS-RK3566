@@ -762,10 +762,20 @@ arc_n64_defaults = root / "factory-defaults/retroarch/rg-arc-mupen64-malisx2.rmp
 shutil.copyfile(prototype / "emulators/rg-arc-mupen64-malisx2.rmp", arc_n64_defaults)
 
 text = arc_retroarch.read_text()
-arc_n64_hook = """arc_n64_remap=0
-if [ "$system:$core_id" = n64:mupen64plus_next_malisx2 ] &&
-    [ "$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG ARC' ]; then
-    core_name="Mupen64Plus-Next (MaliSX2)"
+arc_n64_start = "arc_n64_remap=0\n"
+arc_n64_hook = arc_n64_start + """core_name=
+if [ "$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG ARC' ]; then
+    case "$system:$core_id" in
+        n64:mupen64plus_next) core_name='Mupen64Plus-Next' ;;
+        n64:mupen64plus_next_malisx2) core_name='Mupen64Plus-Next (MaliSX2)' ;;
+        n64:parallel_n64) core_name='ParaLLEl N64' ;;
+        n64:parallel_n64_gles|n64:parallel_n64_malisx2) core_name='ParaLLEl N64 (GLideN64)' ;;
+        n64:ares_n64) core_name='ares N64' ;;
+        dreamcast:flycast|dreamcast:flycast_xtreme|dreamcast:flycast_malisx2) core_name='Flycast' ;;
+        dreamcast:flycast2021|dreamcast:flycast2021_malisx2) core_name='Flycast 2021' ;;
+    esac
+fi
+if [ -n "$core_name" ]; then
     common_remaps=$(get_config_string input_remapping_directory)
     common_remaps=${common_remaps:-$PLUMOS_ROOT/config/retroarch/remaps}
     common=$common_remaps/$core_name
@@ -774,18 +784,37 @@ if [ "$system:$core_id" = n64:mupen64plus_next_malisx2 ] &&
     fi
     rom_name=${rom##*/}
     rom_dir=${rom%/*}
+    game_remap=${rom_name%.*}.rmp
+    folder_remap=${rom_dir##*/}.rmp
     if [ ! -e "$common/$core_name.rmp" ] &&
-       [ ! -e "$common/${rom_name%.*}.rmp" ] &&
-       [ ! -e "$common/${rom_dir##*/}.rmp" ]; then
-        arc_n64_remap=1
-        remaps=$PLUMOS_ROOT/config/retroarch/remaps/rg-arc/mupen64-malisx2
-        remap="$remaps/$core_name/$core_name.rmp"
-        if [ ! -e "$remap" ]; then
-            "$BB" mkdir -p "${remap%/*}"
-            "$BB" cp "$PLUMOS_ROOT/factory-defaults/retroarch/rg-arc-mupen64-malisx2.rmp" "$remap"
+       [ ! -e "$common/$game_remap" ] && [ ! -e "$common/$folder_remap" ]; then
+        legacy_remaps=$PLUMOS_ROOT/config/retroarch/remaps/rg-arc/mupen64-malisx2
+        legacy=$legacy_remaps/$core_name
+        factory=$PLUMOS_ROOT/factory-defaults/retroarch/rg-arc-mupen64-malisx2.rmp
+        if [ "$core_id" = mupen64plus_next_malisx2 ] && {
+            [ -e "$legacy/$game_remap" ] || [ -e "$legacy/$folder_remap" ] ||
+            { [ -e "$legacy/$core_name.rmp" ] && ! "$BB" cmp -s "$legacy/$core_name.rmp" "$factory"; }
+        }; then
+            arc_n64_remap=1
+            printf 'input_remapping_directory = "%s"\\n' "$legacy_remaps" >>"$append_config"
+            printf '%s\\n' 'input_remap_sort_by_controller_enable = "false"' >>"$append_config"
+        else
+            # Add left-stick bindings at the input driver, keeping the D-pad
+            # available to the core and preserving explicit stick bindings.
+            for binding in l_y_minus:up:13 l_y_plus:down:14 l_x_minus:left:15 l_x_plus:right:16; do
+                axis=${binding%%:*}
+                direction=${binding#*:}
+                axis_setting=input_player1_${axis}_btn
+                case "$(get_config_string "$axis_setting")" in
+                    ''|nul)
+                        button=$(get_config_string "input_player1_${direction%%:*}_btn")
+                        case "$button" in ''|nul) button=${binding##*:} ;; esac
+                        printf '%s = "%s"\\n' "$axis_setting" "$button" >>"$append_config"
+                        arc_n64_remap=1
+                        ;;
+                esac
+            done
         fi
-        printf 'input_remapping_directory = "%s"\\n' "$remaps" >>"$append_config"
-        printf '%s\\n' 'input_remap_sort_by_controller_enable = "false"' >>"$append_config"
     fi
 fi
 """
@@ -793,8 +822,13 @@ arc_session_test = 'if [ "$arc_six_button" -eq 1 ] ||'
 if arc_n64_hook not in text:
     if text.count(arc_ra_anchor) != 1 or text.count(arc_session_test) != 1:
         raise SystemExit("Missing RetroArch session setup for RG-ARC N64")
-    future = text.replace(arc_ra_anchor, arc_n64_hook + arc_ra_anchor, 1)
-    future = future.replace(arc_session_test, arc_session_test + '\n   [ "$arc_n64_remap" -eq 1 ] ||', 1)
+    if arc_n64_start in text:
+        start = text.index(arc_n64_start)
+        end = text.index(arc_ra_anchor, start)
+        future = text[:start] + arc_n64_hook + text[end:]
+    else:
+        future = text.replace(arc_ra_anchor, arc_n64_hook + arc_ra_anchor, 1)
+        future = future.replace(arc_session_test, arc_session_test + '\n   [ "$arc_n64_remap" -eq 1 ] ||', 1)
     write(arc_retroarch, future, text)
 
 for path in root.glob("components/*/checksums.sha256"):
