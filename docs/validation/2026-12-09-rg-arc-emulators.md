@@ -37,3 +37,11 @@ when launching Mario Kart 64 from the frontend. D-pad Right moved the mode
 selection from 1P Game to 2P Game, and D-pad Left moved it back. This check
 covered menu navigation. RG ARC-D was not available for hardware testing.
 Audio was checked through ALSA playback status.
+
+## Dreamcast default
+
+The frontend catalog and runtime coverage now select `retroarch:flycast_malisx2`
+by default. Docker validation checked all 210 launch profiles. On RG ARC-S,
+the frontend launched Crazy Taxi from its game list with no core override.
+The title screen rendered, the log identified MaliSX2 and Vulkan on Mali-G52,
+and the internal PCM hardware pointer advanced.

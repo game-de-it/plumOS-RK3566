@@ -151,12 +151,16 @@ if armsx2:
     require("emulator/standalone/armsx2/resources/fonts/Roboto-Regular.ttf")
     require("emulator/standalone/armsx2/licenses/SOURCE.txt")
 
-flycast_vulkan = routes.get(("dreamcast", "retroarch:flycast_malisx2"))
-if flycast_vulkan:
-    if flycast_vulkan["renderer"] != "malisx2-vulkan-kmsdrm":
-        raise SystemExit("Flycast MaliSX2 requires the Vulkan renderer")
-    require("bin/retroarch-vulkan", executable=True)
-    require("info/flycast_malisx2_libretro.info")
+dreamcast = next(system for system in catalog["systems"] if system["id"] == "dreamcast")
+dreamcast_coverage = next(system for system in coverage["systems"] if system["system_id"] == "dreamcast")
+dreamcast_default = "retroarch:flycast_malisx2"
+flycast_vulkan = routes.get(("dreamcast", dreamcast_default))
+if (dreamcast["default_launch_profile"] != dreamcast_default or
+        dreamcast_coverage["default_launch_profile"] != dreamcast_default or
+        not flycast_vulkan or flycast_vulkan["renderer"] != "malisx2-vulkan-kmsdrm"):
+    raise SystemExit("Dreamcast requires Flycast MaliSX2 with Vulkan as its default")
+require("bin/retroarch-vulkan", executable=True)
+require("info/flycast_malisx2_libretro.info")
 
 flycast2021 = routes.get(("dreamcast", "retroarch:flycast2021"))
 saturn = next(system for system in catalog["systems"] if system["id"] == "saturn")
@@ -178,7 +182,7 @@ if flycast2021:
     require("licenses/Flycast2021-LICENSE")
 
 flycast2021_malisx2 = routes.get(("dreamcast", "retroarch:flycast2021_malisx2"))
-if bool(flycast2021_malisx2) != bool(flycast2021 and flycast_vulkan):
+if bool(flycast2021_malisx2) != bool(flycast2021):
     raise SystemExit("Flycast 2021 MaliSX2 requires the Flycast 2021 core and Vulkan runtime")
 if flycast2021_malisx2:
     if flycast2021_malisx2["renderer"] != "malisx2-vulkan-kmsdrm":

@@ -413,8 +413,10 @@ for path in (
         if ppsspp_gles_profile not in psp["launch_profiles"]:
             psp["launch_profiles"].append(ppsspp_gles_profile)
         dreamcast = next(system for system in updated["systems"] if system["id"] == "dreamcast")
-        if flycast_vulkan and flycast_profile not in dreamcast["launch_profiles"]:
-            dreamcast["launch_profiles"].append(flycast_profile)
+        if flycast_vulkan:
+            dreamcast["default_launch_profile"] = flycast_profile
+            if flycast_profile not in dreamcast["launch_profiles"]:
+                dreamcast["launch_profiles"].append(flycast_profile)
         if flycast2021 and flycast2021_profile not in dreamcast["launch_profiles"]:
             dreamcast["launch_profiles"].append(flycast2021_profile)
         if flycast2021_malisx2 and flycast2021_malisx2_profile not in dreamcast["launch_profiles"]:
@@ -501,6 +503,8 @@ for path in (
                 "rendering": "mali-g52-kmsdrm-gles2",
             })
         dreamcast = next(system for system in updated["systems"] if system["system_id"] == "dreamcast")
+        if flycast_vulkan:
+            dreamcast["default_launch_profile"] = flycast_profile
         if flycast_vulkan and not any(route["profile"] == flycast_profile for route in dreamcast["routes"]):
             flycast = next(route for route in dreamcast["routes"] if route["profile"] == "retroarch:flycast")
             dreamcast["routes"].append({
