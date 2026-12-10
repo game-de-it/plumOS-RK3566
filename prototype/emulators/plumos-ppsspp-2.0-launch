@@ -38,5 +38,5 @@ else
     graphics=vulkan
 fi
 
-cd "$runtime"
-exec ./bin/PPSSPPSDL --fullscreen --graphics="$graphics" "$@"
+cd "$runtime/bin"
+exec ./PPSSPPSDL --fullscreen --graphics="$graphics" "$@"

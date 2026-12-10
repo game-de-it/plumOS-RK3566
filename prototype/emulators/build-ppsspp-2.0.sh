@@ -81,8 +81,7 @@ runtime=/out/runtime
 install -d "$runtime/bin" "$runtime/licenses"
 strip --strip-unneeded -o "$runtime/bin/PPSSPPSDL" build/PPSSPPSDL
 chmod 755 "$runtime/bin/PPSSPPSDL"
-cp -a build/assets "$runtime/"
-ln -s ../assets "$runtime/bin/assets"
+cp -a build/assets "$runtime/bin/"
 install -m755 /recipe/plumos-ppsspp-2.0-launch "$runtime/launch"
 install -m644 ppsspp/LICENSE.TXT "$runtime/licenses/PPSSPP.txt"
 install -m644 ppsspp/ext/ffmpeg/COPYING.LGPLv2.1 "$runtime/licenses/FFmpeg.txt"

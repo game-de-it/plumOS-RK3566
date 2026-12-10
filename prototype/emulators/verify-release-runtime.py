@@ -69,6 +69,10 @@ for runtime in (ppsspp20, ppsspp_legacy):
         raise SystemExit(f"PPSSPP FE backend selection is missing from {runtime}")
 require(ppsspp20 / "launch", executable=True)
 require(ppsspp20 / "SHA256SUMS")
+require(ppsspp20 / "bin/assets/ppge_atlas.zim")
+require(ppsspp20 / "bin/assets/ui_images/icon.png")
+if (ppsspp20 / "bin/assets").is_symlink():
+    raise SystemExit("PPSSPP 2.0 assets must be bundled directly for signed runtime updates")
 if require(ppsspp20 / "SOURCE_COMMIT").read_text().strip() != "30ac244e064748164c2ea4a135a597761aa1ab63":
     raise SystemExit("Unexpected PPSSPP 2.0 source revision")
 for dependency in ("libmali.so.1", "libEGL.so.1", "libGLESv2.so.2", "libgbm.so.1"):

@@ -133,7 +133,14 @@ esac'''
         "$renderer" "${content##*/}" >>"$log"'''
     new_log = '''    printf 'ppsspp_start=version-%s renderer-%s content-%s\\n' \\
         "$ppsspp_version" "$renderer" "${content##*/}" >>"$log"'''
-    for before, after in ((old_dispatch, dispatch), (init, profile), (launch, new_launch), (old_log, new_log)):
+    assets_check = '    [ -x "$ppsspp" ] && [ -d "$runtime/assets" ] &&'
+    assets_by_binary = '''    assets="$runtime/assets"
+    if [ "$ppsspp_version" = 2.0 ]; then
+        assets="$runtime/bin/assets"
+    fi
+    [ -x "$ppsspp" ] && [ -d "$assets" ] &&'''
+    for before, after in ((old_dispatch, dispatch), (init, profile), (launch, new_launch),
+                          (old_log, new_log), (assets_check, assets_by_binary)):
         if text.count(before) != 1:
             raise SystemExit("Unexpected PPSSPP standalone launcher layout")
         text = text.replace(before, after, 1)
