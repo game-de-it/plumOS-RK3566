@@ -36,6 +36,8 @@ fi
 "$prototype/emulators/stage-jelos-gpu.sh" "$stock" "$work/bubble/build/rg353m-jelos-gpu"
 PLUMOS_BUBBLE_INCLUDE_CAPTURED_VENDOR_GPU=1 ./scripts/build-standalone-bubble.sh
 "$prototype/emulators/assemble-runtime.sh" "$work/bubble" "$work/runtime"
+"$prototype/emulators/build-ppsspp-2.0.sh" "$work/ppsspp-2.0"
+mv "$work/ppsspp-2.0/runtime" "$work/runtime/emulator/standalone/ppsspp-2.0"
 bash "$prototype/emulators/build-yabasanshiro-pirry.sh" "$work/runtime/emulator/standalone/yabasanshiro-pirry"
 bash "$prototype/emulators/build-mame2010.sh" "$work/mame2010"
 install -m644 "$work/mame2010/mame2010_libretro.so" "$work/runtime/cores/"

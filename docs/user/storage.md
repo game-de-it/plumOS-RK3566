@@ -55,12 +55,12 @@ On first launch, the default `SA: YABASANSHIRO-PIRRY` copies the original YabaSa
 
 ### PPSSPP
 
-`SA: PPSSPP-MALISX2` stores its data by default on SD1 under `/storage/plumos-rk3566/frontend/config/standalone/ppsspp/ppsspp/PSP/`. It uses this location even when the PSP game runs from SD2.
+PSP games and the PPSSPP entry under Apps default to PPSSPP 2.0 with MaliSX2. Choose another version or renderer under the game's `SELECT → CORES` menu. The paths below are on SD1 even when the game is on SD2.
 
-| Data | Folder inside `PSP/` |
+| Data | Path |
 | --- | --- |
-| Saves made in the game | `SAVEDATA/` |
-| PPSSPP save states | `PPSSPP_STATE/` |
-| PPSSPP settings and button mappings | `SYSTEM/` |
+| Saves made in the game, shared by both versions | `/storage/plumos-rk3566/frontend/config/standalone/ppsspp/ppsspp/PSP/SAVEDATA/` |
+| PPSSPP 2.0 save states and settings | `/storage/plumos-rk3566/frontend/state/standalone/ppsspp-2.0/config/ppsspp/PSP/` |
+| PPSSPP 1.20.4 save states and settings | `/storage/plumos-rk3566/frontend/config/standalone/ppsspp/ppsspp/PSP/` |
 
-Exit PPSSPP before transferring saves. Copy each game's full directory from `SAVEDATA/`. To back up saves, save states, and settings together, copy the entire `PSP/` folder. SFTP opens in `/storage/user`. Enter the absolute path above to reach the PPSSPP folder. [Connecting over SFTP or USB ADB](network.md)
+Each version stores its save states in `PPSSPP_STATE/` and settings and button mappings in `SYSTEM/`. Select 1.20.4 to resume an existing 1.20.4 state. Exit PPSSPP before transferring saves and copy each game's full directory from `SAVEDATA/`. [Connecting over SFTP or USB ADB](network.md)

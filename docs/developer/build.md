@@ -60,6 +60,8 @@ For a raw-image release, package the verified `.img.gz` and its matching checksu
 
 To build from the RGB10 Max 3 Wi-Fi test SYSTEM or another validated build, run `prototype/build-rk3566-release-system.sh BASE_SYSTEM "$BUBBLE_GIT" "$RELEASE_VERSION" NEW_OUTPUT_DIRECTORY`. This rebuilds the frontend and repacks the validated drivers and emulators. To include a rebuilt RetroArch with the updated diagnostics, pass its executable as the fifth argument. Pass the existing JELOS input, boot assets, and common U-Boot FIT to the image builder above.
 
+A SYSTEM repack builds PPSSPP 2.0 in Docker and keeps the included PPSSPP 1.20.4. To reuse a verified PPSSPP 2.0 build, set `PLUMOS_PPSSPP20_BUILD` to the complete `runtime/` directory produced by `prototype/emulators/build-ppsspp-2.0.sh`.
+
 When repacking a v0.2.1 or earlier SYSTEM for v0.2.2, set `PLUMOS_PPSSPP_BUILD` to the path of `PPSSPPSDL` built from the current sources. The full build applies the PPSSPP changes when it builds the emulator from source.
 
 Set `PLUMOS_ENABLE_FLYCAST_MALISX2=1` for the full emulator build to include the experimental Flycast Vulkan profile. When repacking a SYSTEM, build its two binaries with `bash prototype/emulators/build-flycast-malisx2.sh PREPARED_BUBBLE_SOURCE NEW_OUTPUT_DIRECTORY` and set `PLUMOS_FLYCAST_MALISX2_BUILD` to that output directory. The prepared source comes from `prototype/emulators/prepare-bubble-source.sh`. Choose `RA: flycast_malisx2` in the Dreamcast game's core menu to use this route.

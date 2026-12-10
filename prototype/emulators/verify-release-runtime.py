@@ -47,20 +47,30 @@ for route in routes.values():
     require(coverage["ownership_policies"][route["runtime"]]["loader"], executable=True)
 
 psp = next(system for system in catalog["systems"] if system["id"] == "psp")
-psp_renderers = {
-    "standalone:ppsspp": "malisx2-vulkan-kmsdrm",
-    "standalone:ppsspp-gles": "mali-g52-kmsdrm-gles2",
+psp_coverage = next(system for system in coverage["systems"] if system["system_id"] == "psp")
+ppsspp20 = Path("emulator/standalone/ppsspp-2.0")
+ppsspp_legacy = Path("emulator/standalone/ppsspp")
+psp_routes = {
+    "standalone:ppsspp20": (ppsspp20, "malisx2-vulkan-kmsdrm"),
+    "standalone:ppsspp20-gles": (ppsspp20, "mali-g52-kmsdrm-gles2"),
+    "standalone:ppsspp": (ppsspp_legacy, "malisx2-vulkan-kmsdrm"),
+    "standalone:ppsspp-gles": (ppsspp_legacy, "mali-g52-kmsdrm-gles2"),
 }
-if (psp["default_launch_profile"] != "standalone:ppsspp" or
-        psp["launch_profiles"] != list(psp_renderers)):
-    raise SystemExit("PSP requires MaliSX2 as its default with OpenGL ES available as an alternative")
-ppsspp = "emulator/standalone/ppsspp/bin/PPSSPPSDL"
-for profile, renderer in psp_renderers.items():
+if (psp["default_launch_profile"] != "standalone:ppsspp20" or
+        psp_coverage["default_launch_profile"] != psp["default_launch_profile"] or
+        psp["launch_profiles"] != list(psp_routes)):
+    raise SystemExit("PSP requires PPSSPP 2.0 MaliSX2 as its default and both legacy routes")
+for profile, (runtime, renderer) in psp_routes.items():
     route = routes[("psp", profile)]
-    if route["renderer"] != renderer or route["binary"] != ppsspp:
+    if route["renderer"] != renderer or route["binary"] != (runtime / "bin/PPSSPPSDL").as_posix():
         raise SystemExit(f"Unexpected PPSSPP renderer or binary for {profile}")
-if b"PLUMOS_PPSSPP_BACKEND\0" not in require(ppsspp, executable=True).read_bytes():
-    raise SystemExit("Rebuild PPSSPP with the FE backend patch and set PLUMOS_PPSSPP_BUILD for a SYSTEM repack")
+for runtime in (ppsspp20, ppsspp_legacy):
+    if b"PLUMOS_PPSSPP_BACKEND\0" not in require(runtime / "bin/PPSSPPSDL", executable=True).read_bytes():
+        raise SystemExit(f"PPSSPP FE backend selection is missing from {runtime}")
+require(ppsspp20 / "launch", executable=True)
+require(ppsspp20 / "SHA256SUMS")
+if require(ppsspp20 / "SOURCE_COMMIT").read_text().strip() != "30ac244e064748164c2ea4a135a597761aa1ab63":
+    raise SystemExit("Unexpected PPSSPP 2.0 source revision")
 for dependency in ("libmali.so.1", "libEGL.so.1", "libGLESv2.so.2", "libgbm.so.1"):
     require(Path("emulator/lib") / dependency)
 ppsspp_driver = Path("emulator/standalone/ppsspp/vulkan")
@@ -192,6 +202,10 @@ if flycast2021_malisx2:
         raise SystemExit("Both Flycast 2021 routes must use the same core build")
 
 apps = json.loads((frontend / "apps.json").read_text())["apps"]
+ppsspp_app = next((app for app in apps if app["id"] == "ppsspp"), None)
+if (not ppsspp_app or ppsspp_app["menu"] != "apps" or not ppsspp_app.get("visible", True) or
+        ppsspp_app["launch_profile"] != "shell:$PLUMOS_ROOT/bin/plumos-standalone-launch ppsspp20 --menu"):
+    raise SystemExit("Apps must open PPSSPP 2.0 using its default MaliSX2 backend")
 internal_tools = {
     "internal:scraping": ("bin/plumos-thumbnail-scraper", "bin/curl", "scraper/lib/plumos-curl"),
     "internal:sd2-repair": ("bin/plumos-sd2-repair", "bin/plumos-fsck-fat", "storage-tools/fsck.fat"),

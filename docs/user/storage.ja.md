@@ -55,12 +55,12 @@ PyxelとPortsの保存先はゲームごとに異なります。ホームフォ�
 
 ### PPSSPP
 
-`SA: PPSSPP-MALISX2` の既定の保存先は、SD1の `/storage/plumos-rk3566/frontend/config/standalone/ppsspp/ppsspp/PSP/` です。PSPのゲームをSD2から起動する場合も、この場所を使います。
+PSPのゲームとAppsのPPSSPPは、既定でPPSSPP 2.0のMaliSX2で起動します。ゲーム一覧の `SELECT → CORES` から版と描画方式を選べます。ゲームがSD2にある場合も、以下の保存先はSD1です。
 
-| データ | 上記の `PSP/` 内のフォルダ |
+| データ | 保存先 |
 | --- | --- |
-| ゲーム内で保存した通常セーブ | `SAVEDATA/` |
-| PPSSPPのセーブステート | `PPSSPP_STATE/` |
-| PPSSPPの設定とボタン割り当て | `SYSTEM/` |
+| ゲーム内で保存した通常セーブ。両版で共有 | `/storage/plumos-rk3566/frontend/config/standalone/ppsspp/ppsspp/PSP/SAVEDATA/` |
+| PPSSPP 2.0のステート・設定 | `/storage/plumos-rk3566/frontend/state/standalone/ppsspp-2.0/config/ppsspp/PSP/` |
+| PPSSPP 1.20.4のステート・設定 | `/storage/plumos-rk3566/frontend/config/standalone/ppsspp/ppsspp/PSP/` |
 
-セーブを移行するときはPPSSPPを終了し、`SAVEDATA/` のゲーム別フォルダを中のファイルごとコピーします。ステートと設定もまとめて保存する場合は `PSP/` フォルダを丸ごとバックアップしてください。SFTPで接続した直後は `/storage/user` が開くので、上記の絶対パスに移動します。[SFTPとUSB ADBの接続方法](network.ja.md)
+各版のステートは `PPSSPP_STATE/`、設定とボタン割り当ては `SYSTEM/` にあります。既存の1.20.4のステートから再開するときは1.20.4を選んでください。セーブを移行するときはPPSSPPを終了し、`SAVEDATA/` のゲーム別フォルダを中のファイルごとコピーします。[SFTPとUSB ADBの接続方法](network.ja.md)

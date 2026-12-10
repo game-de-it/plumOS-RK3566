@@ -22,6 +22,12 @@ fi
 if [ -n "${PLUMOS_PPSSPP_BUILD:-}" ]; then
     install -m755 "$PLUMOS_PPSSPP_BUILD" "$work/PPSSPPSDL"
 fi
+if [ -n "${PLUMOS_PPSSPP20_BUILD:-}" ]; then
+    cp -a "$PLUMOS_PPSSPP20_BUILD" "$work/ppsspp-2.0"
+else
+    "$prototype/emulators/build-ppsspp-2.0.sh" "$work/ppsspp20-build"
+    mv "$work/ppsspp20-build/runtime" "$work/ppsspp-2.0"
+fi
 if [ -n "${PLUMOS_PANEL_SDL2_BUILD:-}" ]; then
     install -m755 "$PLUMOS_PANEL_SDL2_BUILD" "$work/panel-sdl2.so"
 fi
@@ -121,6 +127,9 @@ if [ -f /build/PPSSPPSDL ]; then
     sed -i "s|^[[:xdigit:]]\{64\}  $ppsspp\$|$digest  $ppsspp|" \
         "$frontend/components/standalone/checksums.sha256"
 fi
+(cd /build/ppsspp-2.0 && sha256sum -c SHA256SUMS)
+rm -rf "$frontend/emulator/standalone/ppsspp-2.0"
+cp -a /build/ppsspp-2.0 "$frontend/emulator/standalone/"
 update_binary() {
     source=$1
     relative=$2

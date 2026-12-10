@@ -9,7 +9,7 @@
        strcmp(core_id, "mupen64plus_next") == 0 || strcmp(core_id, "parallel_n64") == 0 ||
        strcmp(core_id, "yabasanshiro") == 0) {
      return 0;
-@@ -1482,12 +1483,21 @@
+@@ -1482,12 +1483,23 @@
    if (strncmp(profile, "retroarch:", 10) == 0) {
      label = "RA";
      value = profile + 10;
@@ -24,8 +24,10 @@
    } else if (strncmp(profile, "standalone:", 11) == 0) {
      label = "SA";
      value = profile + 11;
-+    if (strcmp(value, "ppsspp") == 0) value = "PPSSPP-MALISX2";
-+    if (strcmp(value, "ppsspp-gles") == 0) value = "PPSSPP-OpenGL ES";
++    if (strcmp(value, "ppsspp20") == 0) value = "PPSSPP 2.0 MaliSX2";
++    if (strcmp(value, "ppsspp20-gles") == 0) value = "PPSSPP 2.0 OpenGL ES";
++    if (strcmp(value, "ppsspp") == 0) value = "PPSSPP 1.20.4 MaliSX2";
++    if (strcmp(value, "ppsspp-gles") == 0) value = "PPSSPP 1.20.4 OpenGL ES";
 +    if (strcmp(value, "armsx2") == 0) value = "ARMSX2-MALISX2";
 +    if (strcmp(value, "mupen64plus-gliden64") == 0) value = "MUPEN64PLUS-GLIDEN64";
    }
@@ -33,7 +35,7 @@
      snprintf(out, out_size, "%s: %s", label, value);
 --- a/src/frontend/plumos_controller_ui.c
 +++ b/src/frontend/plumos_controller_ui.c
-@@ -8595,12 +8595,21 @@
+@@ -8595,12 +8595,23 @@
    if (strncmp(profile, "retroarch:", 10) == 0) {
      label = "RA";
      value = profile + 10;
@@ -48,8 +50,10 @@
    } else if (strncmp(profile, "standalone:", 11) == 0) {
      label = "SA";
      value = profile + 11;
-+    if (strcmp(value, "ppsspp") == 0) value = "PPSSPP-MALISX2";
-+    if (strcmp(value, "ppsspp-gles") == 0) value = "PPSSPP-OpenGL ES";
++    if (strcmp(value, "ppsspp20") == 0) value = "PPSSPP 2.0 MaliSX2";
++    if (strcmp(value, "ppsspp20-gles") == 0) value = "PPSSPP 2.0 OpenGL ES";
++    if (strcmp(value, "ppsspp") == 0) value = "PPSSPP 1.20.4 MaliSX2";
++    if (strcmp(value, "ppsspp-gles") == 0) value = "PPSSPP 1.20.4 OpenGL ES";
 +    if (strcmp(value, "armsx2") == 0) value = "ARMSX2-MALISX2";
 +    if (strcmp(value, "mupen64plus-gliden64") == 0) value = "MUPEN64PLUS-GLIDEN64";
    }
