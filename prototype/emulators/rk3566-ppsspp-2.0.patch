@@ -1,0 +1,153 @@
+diff --git a/Common/GPU/Vulkan/VulkanContext.cpp b/Common/GPU/Vulkan/VulkanContext.cpp
+index 054700e..aa74ef9 100644
+--- a/Common/GPU/Vulkan/VulkanContext.cpp
++++ b/Common/GPU/Vulkan/VulkanContext.cpp
+@@ -1,6 +1,7 @@
+ #define __STDC_LIMIT_MACROS
+
+ #include <cstdlib>
++#include <cstdio>
+ #include <cstdint>
+ #include <cstring>
+ #include <iostream>
+@@ -1644,6 +1645,20 @@ bool VulkanContext::InitSwapchain(VkPresentModeKHR desiredPresentMode) {
+
+ 	if (surfCapabilities_.currentTransform & (VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR | VK_SURFACE_TRANSFORM_INHERIT_BIT_KHR)) {
+ 		preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
++		if (winsys_ == WINDOWSYSTEM_DISPLAY && swapChainExtent_.width < swapChainExtent_.height) {
++			char model[64]{};
++			if (FILE *file = std::fopen("/proc/device-tree/model", "rb")) {
++				std::fread(model, 1, sizeof(model) - 1, file);
++				std::fclose(file);
++			}
++			if (std::strcmp(model, "Anbernic RG ARC") == 0) {
++				g_display.rotation = DisplayRotation::ROTATE_90;
++				g_display.rot_matrix.setRotationZ90();
++			} else if (std::strcmp(model, "Powkiddy RGB10 Max 3") == 0 || std::strcmp(model, "Powkiddy RGB10MAX3") == 0) {
++				g_display.rotation = DisplayRotation::ROTATE_270;
++				g_display.rot_matrix.setRotationZ270();
++			}
++		}
+ 	} else if (surfCapabilities_.currentTransform & (VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR | VK_SURFACE_TRANSFORM_ROTATE_180_BIT_KHR | VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR)) {
+ 		// Normal, sensible rotations. Let's handle it.
+ 		preTransform = surfCapabilities_.currentTransform;
+diff --git a/SDL/SDLMain.cpp b/SDL/SDLMain.cpp
+index 8cb419b..9ead456 100644
+--- a/SDL/SDLMain.cpp
++++ b/SDL/SDLMain.cpp
+@@ -1601,8 +1601,10 @@ static void ProcessSDLEvent(SDL_Window *window, const SDL_Event &event, InputSta
+ 	case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+ 		{
+ 			INFO_LOG(Log::UI, "SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: %d x %d", event.window.data1, event.window.data2);
+-			const int new_width = event.window.data1;
+-			const int new_height = event.window.data2;
++			int new_width = event.window.data1;
++			int new_height = event.window.data2;
++			if ((g_display.rotation == DisplayRotation::ROTATE_90 || g_display.rotation == DisplayRotation::ROTATE_270) && new_width < new_height)
++				std::swap(new_width, new_height);
+
+ 			Native_NotifyWindowHidden(false);
+
+@@ -1638,6 +1640,8 @@ static void ProcessSDLEvent(SDL_Window *window, const SDL_Event &event, InputSta
+ 			int pixelWidth = 0;
+ 			int pixelHeight = 0;
+ 			SDL_GetWindowSizeInPixels(window, &pixelWidth, &pixelHeight);
++			if ((g_display.rotation == DisplayRotation::ROTATE_90 || g_display.rotation == DisplayRotation::ROTATE_270) && pixelWidth < pixelHeight)
++				std::swap(pixelWidth, pixelHeight);
+ 			System_RunOnMainThread([pixelWidth, pixelHeight]() {
+ 				Native_UpdateScreenScale(pixelWidth, pixelHeight, UIScaleFactorToMultiplier(g_Config.iUIScaleFactor));
+ 			});
+@@ -2136,8 +2140,10 @@ int main(int argc, char *argv[]) {
+ 		preferWayland = true;
+ 	}
+
++	const char *plumosBackend = getenv("PLUMOS_PPSSPP_BACKEND");
++	const bool forcedOpenGL = plumosBackend && strcmp(plumosBackend, "gles2") == 0;
+ 	bool vulkanMayBeAvailable = false;
+-	if (VulkanMayBeAvailable()) {
++	if (!forcedOpenGL && VulkanMayBeAvailable()) {
+ 		fprintf(stderr, "DEBUG: Vulkan might be available.\n");
+ 		vulkanMayBeAvailable = true;
+ 	} else {
+@@ -2345,6 +2351,16 @@ int main(int argc, char *argv[]) {
+ 		break;
+ 	}
+
++	if (plumosBackend) {
++		if (!forcedOpenGL && !vulkanMayBeAvailable) {
++			fprintf(stderr, "plumOS PPSSPP: the MaliSX2 Vulkan driver is unavailable\n");
++			SDL_Quit();
++			return 1;
++		}
++		g_Config.iGPUBackend = (int)(forcedOpenGL ? GPUBackend::OPENGL : GPUBackend::VULKAN);
++		fallbackGPUBackend = -1;
++	}
++
+ 	SDL_Window *window = nullptr;
+ 	WindowDesc windowDesc;
+ 	auto initializeBackend = [&](GPUBackend backend, GraphicsContext **graphicsContext, std::string *errorMessage) -> bool {
+@@ -2484,6 +2500,8 @@ int main(int argc, char *argv[]) {
+ 	// otherwise the first frames can render with dp_xres/dp_yres still at their defaults.
+ 	int initialPixelWidth = 0, initialPixelHeight = 0;
+ 	SDL_GetWindowSizeInPixels(window, &initialPixelWidth, &initialPixelHeight);
++	if ((g_display.rotation == DisplayRotation::ROTATE_90 || g_display.rotation == DisplayRotation::ROTATE_270) && initialPixelWidth < initialPixelHeight)
++		std::swap(initialPixelWidth, initialPixelHeight);
+ 	Native_UpdateScreenScale(initialPixelWidth, initialPixelHeight, UIScaleFactorToMultiplier(g_Config.iUIScaleFactor));
+
+ 	SDL_SetWindowTitle(window, (app_name_nice + " " + PPSSPP_GIT_VERSION).c_str());
+diff --git a/SDL/SDLUtil.cpp b/SDL/SDLUtil.cpp
+index d363f07..95e559b 100644
+--- a/SDL/SDLUtil.cpp
++++ b/SDL/SDLUtil.cpp
+@@ -1,4 +1,5 @@
+ #include <SDL3/SDL.h>
++#include <cstring>
+
+ #include "ppsspp_config.h"
+
+@@ -15,6 +16,15 @@
+
+ bool DetermineVulkanWindowSystem(SDL_Window *window, WindowDesc *desc, std::string *errorMessage) {
+ 	_dbg_assert_(window);
++#ifdef VK_USE_PLATFORM_DISPLAY_KHR
++	const char *driver = SDL_GetCurrentVideoDriver();
++	if (driver && std::strcmp(driver, "kmsdrm") == 0) {
++		desc->winsys = WINDOWSYSTEM_DISPLAY;
++		desc->data1 = nullptr;
++		desc->data2 = nullptr;
++		return true;
++	}
++#endif
+ 	SDL_PropertiesID windowProps = SDL_GetWindowProperties(window);
+ 	void *x11Display = SDL_GetPointerProperty(windowProps, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr);
+ 	if (x11Display != nullptr) {
+diff --git a/UI/NativeApp.cpp b/UI/NativeApp.cpp
+index c02f16e..c749157 100644
+--- a/UI/NativeApp.cpp
++++ b/UI/NativeApp.cpp
+@@ -1086,7 +1086,11 @@ void NativeInit(int argc, const char *argv[], const CommandLineOptions &cmdLineO
+
+ 	// We do this here, instead of in NativeInitGraphics, because the display may be reset.
+ 	// When it's reset we don't want to forget all our managed things.
+-	CheckFailedGPUBackends();
++	if (const char *backend = getenv("PLUMOS_PPSSPP_BACKEND")) {
++		g_Config.iGPUBackend = (int)(strcmp(backend, "gles2") == 0 ? GPUBackend::OPENGL : GPUBackend::VULKAN);
++	} else {
++		CheckFailedGPUBackends();
++	}
+ 	SetGPUBackend((GPUBackend)g_Config.iGPUBackend);
+ 	renderCounter = 0;
+
+diff --git a/UI/Settings/GraphicsPage.cpp b/UI/Settings/GraphicsPage.cpp
+index 48f2f1a..50e460c 100644
+--- a/UI/Settings/GraphicsPage.cpp
++++ b/UI/Settings/GraphicsPage.cpp
+@@ -180,7 +180,7 @@ void BuildGraphicsSettings(SettingsPage *page) {
+ 				choice->HideChoice((int)GPUBackend::METAL);
+ 		});
+
+-		if (!IsFirstInstance()) {
++		if (!IsFirstInstance() || getenv("PLUMOS_PPSSPP_BACKEND")) {
+ 			// If we're not the first instance, can't save the setting, and it requires a restart, so...
+ 			renderingBackendChoice->SetEnabled(false);
+ 		}
