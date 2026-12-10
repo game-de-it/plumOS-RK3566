@@ -206,10 +206,16 @@ if flycast2021_malisx2:
         raise SystemExit("Both Flycast 2021 routes must use the same core build")
 
 apps = json.loads((frontend / "apps.json").read_text())["apps"]
-ppsspp_app = next((app for app in apps if app["id"] == "ppsspp"), None)
-if (not ppsspp_app or ppsspp_app["menu"] != "apps" or not ppsspp_app.get("visible", True) or
-        ppsspp_app["launch_profile"] != "shell:$PLUMOS_ROOT/bin/plumos-standalone-launch ppsspp20 --menu"):
-    raise SystemExit("Apps must open PPSSPP 2.0 using its default MaliSX2 backend")
+for app_id, label, launcher_id in (
+    ("ppsspp", "PPSSPP 2.0", "ppsspp20"),
+    ("ppsspp-legacy", "PPSSPP 1.20.4", "ppsspp"),
+):
+    entries = [app for app in apps if app["id"] == app_id]
+    profile = f"shell:$PLUMOS_ROOT/bin/plumos-standalone-launch {launcher_id} --menu"
+    if (len(entries) != 1 or entries[0]["menu"] != "apps" or
+            not entries[0].get("visible", True) or entries[0]["display_name"] != label or
+            entries[0]["launch_profile"] != profile):
+        raise SystemExit(f"Apps must offer its own MaliSX2 launch entry for {label}")
 internal_tools = {
     "internal:scraping": ("bin/plumos-thumbnail-scraper", "bin/curl", "scraper/lib/plumos-curl"),
     "internal:sd2-repair": ("bin/plumos-sd2-repair", "bin/plumos-fsck-fat", "storage-tools/fsck.fat"),

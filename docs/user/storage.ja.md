@@ -55,7 +55,7 @@ PyxelとPortsの保存先はゲームごとに異なります。ホームフォ�
 
 ### PPSSPP
 
-PSPのゲームとAppsのPPSSPPは、既定でPPSSPP 2.0のMaliSX2で起動します。ゲーム一覧の `SELECT → CORES` から版と描画方式を選べます。ゲームがSD2にある場合も、以下の保存先はSD1です。
+PSPのゲームは、既定でPPSSPP 2.0のMaliSX2で起動します。ゲーム一覧の `SELECT → CORES` から版と描画方式を選べます。Appsには `PPSSPP 2.0` と `PPSSPP 1.20.4` が別々にあり、それぞれMaliSX2でメインメニューを開けます。ゲームがSD2にある場合も、以下の保存先はSD1です。
 
 | データ | 保存先 |
 | --- | --- |

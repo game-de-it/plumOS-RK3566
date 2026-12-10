@@ -31,8 +31,16 @@ def configure_systems(data):
 
 
 def configure_apps(data):
-    app = next(app for app in data["apps"] if app["id"] == "ppsspp")
-    app["launch_profile"] = "shell:$PLUMOS_ROOT/bin/plumos-standalone-launch ppsspp20 --menu"
+    apps = [app for app in data["apps"] if app["id"] != "ppsspp-legacy"]
+    index = next(i for i, app in enumerate(apps) if app["id"] == "ppsspp")
+    app = apps[index]
+    launcher = "shell:$PLUMOS_ROOT/bin/plumos-standalone-launch"
+    apps[index:index + 1] = [
+        {**app, "display_name": "PPSSPP 2.0", "launch_profile": f"{launcher} ppsspp20 --menu"},
+        {**app, "id": "ppsspp-legacy", "display_name": "PPSSPP 1.20.4",
+         "launch_profile": f"{launcher} ppsspp --menu"},
+    ]
+    data["apps"] = apps
 
 
 def configure_coverage(data):

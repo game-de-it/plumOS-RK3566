@@ -55,7 +55,7 @@ On first launch, the default `SA: YABASANSHIRO-PIRRY` copies the original YabaSa
 
 ### PPSSPP
 
-PSP games and the PPSSPP entry under Apps default to PPSSPP 2.0 with MaliSX2. Choose another version or renderer under the game's `SELECT → CORES` menu. The paths below are on SD1 even when the game is on SD2.
+PSP games default to PPSSPP 2.0 with MaliSX2. Choose another version or renderer under the game's `SELECT → CORES` menu. The Apps list opens the main menus of `PPSSPP 2.0` and `PPSSPP 1.20.4` separately with MaliSX2. The paths below are on SD1 even when the game is on SD2.
 
 | Data | Path |
 | --- | --- |
