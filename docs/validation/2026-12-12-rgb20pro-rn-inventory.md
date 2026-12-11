@@ -97,3 +97,9 @@ Dockerで主・副GPT、p4の全データ、p3に元からある全ファイル�
 |---|---|
 | `plumOS-RK3566-RGB20PRO-RN-boot-test.img` | `0cc8458f6a25cb225e0ff85ec60f00be7269caec266ebcf62f445aa26399b14b` |
 | `plumOS-RK3566-RGB20PRO-RN-boot-test.img.gz` | `5ba7045bcd39a45fd66c096fb05d9a3ef1194115cd08f4be49cf98bfde9754e1` |
+
+### RNローダーの切り分け用IMGでの実機起動
+
+利用者が切り分け用IMGを書き込んだRGB20 ProでFEの表示を確認した。USB ADBから、TF1のDDR・SPL領域とU-Boot FIT領域のSHA-256が起動済みのRNの採取データと一致することを確認した。実行中のDTBはU-Boot 2024.10を報告し、カーネルはRNの6.11.4。カーネル引数は共通p3・p4のUUIDを指定していた。RN内蔵initramfsの引き継ぎログがあり、PID 1はBusyBoxから `/usr/lib/plumos-353m/init` を実行していた。
+
+TF1の `/dev/mmcblk1p3` は `/flash`、4 GiBに拡張されたp4は `/storage` にマウント済み。新規のp5はLBA 12615680から作成され、ラベル `PLUMOS` のFAT32として `/storage/user` に読み書き可能でマウントされていた。 `Roms`、`BIOS`、`Images` とセットアップ完了マーカー `ready=v1` を確認した。FEプロセスも稼働していた。
