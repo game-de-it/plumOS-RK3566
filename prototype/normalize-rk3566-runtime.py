@@ -787,17 +787,17 @@ write(retroarch_menu, text.replace(old_menu_video, new_menu_video, 1), text)
 
 retroarch_factory = root / "factory-defaults/retroarch/retroarch-rk3566.cfg"
 text = retroarch_factory.read_text()
-old_filtering = 'video_smooth = "false"\n'
-new_filtering = 'video_smooth = "true"\n'
+old_filtering = 'video_smooth = "true"\n'
+new_filtering = 'video_smooth = "false"\n'
 if text.count(old_filtering) + text.count(new_filtering) != 1:
     raise SystemExit(f"Unexpected bilinear filtering setting in {retroarch_factory}")
 write(retroarch_factory, text.replace(old_filtering, new_filtering), text)
 
 retroarch_merge = root / "bin/plumos-retroarch-config-merge"
 text = retroarch_merge.read_text()
-marker_write = """printf '%s\\n' "$factory_sha256" >"$marker.next"
-"""
-filtering_migration = r'''# Adopt the new scaling default once for configurations that still have the
+# A reused SYSTEM can still have the migration from the temporary workaround.
+# Existing active settings remain user preferences.
+legacy_filtering_migration = r'''# Adopt the new scaling default once for configurations that still have the
 # previous factory value. Subsequent changes in the RetroArch menu are kept.
 filtering_marker=$state_dir/rk3566-bilinear-v1
 if [ ! -e "$filtering_marker" ] &&
@@ -817,10 +817,7 @@ if [ ! -e "$filtering_marker" ] &&
 fi
 
 '''
-if filtering_migration not in text:
-    if text.count(marker_write) != 1:
-        raise SystemExit(f"Missing factory checksum update in {retroarch_merge}")
-    write(retroarch_merge, text.replace(marker_write, filtering_migration + marker_write), text)
+write(retroarch_merge, text.replace(legacy_filtering_migration, "", 1), text)
 
 arc_retroarch = root / "bin/plumos-retroarch-launch"
 text = arc_retroarch.read_text()
