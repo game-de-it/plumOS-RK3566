@@ -28,3 +28,11 @@ PPSSPP 2.0のVulkan起動時に、カーネルのディスプレイコントロ�
 音声は各経路の内蔵スピーカー向けPCMがRUNNINGで、再生位置が進むことを確認した。実際に聞こえる音や音飛びの有無はこの試験では判定していない。ここでの結果はmini PLUS専用試験SDのもので、共通配布IMGおよび全コア・全タイトルの動作は試験範囲外。
 
 [mini PLUSのブートスクリプト](../../prototype/boot-system/gkd-mini-plus-boot.cmd) · [GKDの入力オーバーレイ](../../prototype/gkd-bubble-input-overlay.dts)
+
+## 内蔵スピーカーの無音
+
+利用者から無音の報告を受け、FEから起動していたRetroArch／gpSPの『スーパーマリオボール』で再調査した。PCMはRUNNINGで、再生位置は進行していた。RK817のミキサーは `Playback Path=SPK` だった。同じゲームとプロセスのまま `SPK_HP` に変更すると、利用者が内蔵スピーカーから音が聞こえることを確認した。[従来のmini PLUS版での調査記録](https://github.com/game-de-it/plumOS-mini-PLUS/blob/76a4d43ad5d88ec5449016234edabf9b1a2b1850/docs/validation/2026-10-21-mini-plus-sd2-rom2-emulator-audit.md#nes-audible-audio-correction)
+
+mini PLUSのスピーカー経路に `SPK_HP` を指定し、ヘッドホン出力にはカーネルが提供する `HP` を指定した。起動時の音声監視とランチャーの音声初期化で同じ設定を使う。DockerのSYSTEM生成ではキャッシュ済みのSYSTEMを使う場合も、現在の音声ルーティングを取り込む。
+
+実機ではゲームを続けた状態で修正版の音声監視を起動し、`SPK_HP` とPCMの進行を再確認した。修正版SYSTEMをDockerで作成し、ADBで転送した。SD上でSHA-256を照合し、既存の試験起動機能で次の起動に指定した。この時点で実機の再起動は保留した。

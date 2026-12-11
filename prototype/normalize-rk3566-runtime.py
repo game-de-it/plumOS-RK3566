@@ -118,6 +118,12 @@ for path in (
 ):
     edit_text(path)
 
+# Refresh the hardware audio policy when the build starts from an existing SYSTEM.
+audio_route = "bin/plumos-rk3566-audio-route"
+shutil.copyfile(prototype / "emulators/plumos-rk3566-audio-route", root / audio_route)
+(root / audio_route).chmod(0o755)
+changed.add(audio_route)
+
 portmaster_control = root / "bin/plumos-portmaster-frontend-control"
 text = portmaster_control.read_text()
 old_hold = 'VALIDATION_HOLD="${PLUMOS_FRONTEND_VALIDATION_HOLD:-/run/plumos/validation/frontend-hold}"'

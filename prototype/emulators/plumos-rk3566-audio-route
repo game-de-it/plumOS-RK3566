@@ -17,6 +17,11 @@ case "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" in
         headphone_path=SPK
         headphone_no_mic_path=SPK
         ;;
+    'GameKiddy GKDmini PRO')
+        # The mini PLUS vendor RK817 driver needs the combined playback path.
+        speaker_path=SPK_HP
+        headphone_no_mic_path=HP
+        ;;
     'Powkiddy RK2023')
         # Both outputs use HPOL/HPOR. The analog jack switches them in hardware.
         speaker_path=HP
