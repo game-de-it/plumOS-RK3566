@@ -53,3 +53,16 @@ RNカーネルから内蔵initramfsを取り出して、元の `/init` が `/fla
 | 右 | `ABS_RY` | −1800〜1568 |
 
 利用者が左右のスティックを操作し、ADB経由で `retrogame_joypad` の4軸すべてが中心から正負両方向に反応することを確認した。FNの代替は既存の共通入力と同じく、RetroArchがSELECT＋B、対応するPicoArchと単体エミュレータがSELECT＋STARTとした。後者のビルドをRGB20 Proで実行して内蔵の入力デバイスを開けることまで確認した。ゲーム内でのメニュー表示は未試験。
+
+## 共通SDイメージへの統合
+
+実機でADCチャンネル1が245を返し、ROCKNIX 20241120のRGB20 Pro判定値と一致した。共通U-Bootでは225〜265の範囲でRGB20 Proの起動経路を選ぶ。既存のRockchip resource内のADC値と許容差±30を照合し、既存の機種判定と重ならないことを確認した。[ROCKNIX 20241120のRGB20 Pro判定](https://raw.githubusercontent.com/ROCKNIX/distribution/20241120/projects/Rockchip/devices/RK3566/packages/u-boot-Generic/patches/004-rgb20pro.patch)
+
+共通SDのローダーから、p3の専用extlinux設定を使い、動作済みのRNのImageとDTBを読み込む。RNカーネル内蔵のinitramfsに共通p3とp4のUUIDを渡す。共通SYSTEMのplumOS initは、RGB20 Proかつ6.11.4の場合にだけ対応ドライバーを読み込み、以後は共通のp5初回セットアップとFE起動へ進む。この構成での電源投入からの実機確認は、専用SDでの確認とは別に行う。
+
+Dockerで、RNのImage・DTB・モジュール、共通GPT、p5の初回作成と再起動後の続行、既存データの保持、SYSTEMの更新と復旧を確認した。直前の共通IMGと比較し、先頭ローダー、GKDのFIT、Rockchip resource、JELOSとGKDのカーネル・DTB・起動設定が一致した。GKDのinitramfsも展開後のファイル内容が一致した。RGB20 Pro用FEの拡大、FN代替を含むヘルパー、RetroArchの共通描画設定を生成後のSYSTEMから読み戻した。共通IMGを使用したRGB20 Proと既存機種の実機起動試験は未実施。
+
+| ファイル | SHA-256 |
+|---|---|
+| `plumOS-RK3566-RGB20PRO-common-test.img` | `553768ce3ed5455a3c1cf7be85c0b1a4a4fbdf009d673748721e231a52d8f305` |
+| `plumOS-RK3566-RGB20PRO-common-test.img.gz` | `fee4c804afd73e4b6b880edff5c5e8b07f612471dc7e2e119541b157355a8650` |

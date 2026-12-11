@@ -68,6 +68,24 @@ with Path('/image').open('rb') as image:
         for name in ('Image', 'initrd.gz', 'lcd.dtb', 'hdmi.dtb'):
             assert (flash / 'plumos-gkd' / name).stat().st_size > 0
         print('GKD and JELOS FIT locations, boot script and boot files verified.')
+    rgb20pro = flash / 'plumos-rgb20pro'
+    if rgb20pro.is_dir():
+        image.seek(0x800000)
+        fit = image.read(4 * 1024 * 1024)
+        assert b'sysboot mmc 1:3 any ${scriptaddr} /plumos-rgb20pro/extlinux.conf\0' in fit
+        config = (rgb20pro / 'extlinux.conf').read_text().splitlines()
+        assert '  LINUX /plumos-rgb20pro/Image' in config
+        assert '  FDT /plumos-rgb20pro/rk3566-powkiddy-rgb20-pro.dtb' in config
+        assert any(line.startswith(
+            '  APPEND boot=UUID=2211-3302 disk=UUID=886d8592-40ad-4e4c-b9c4-fad8076d367a '
+        ) for line in config)
+        assert hashlib.sha256((rgb20pro / 'Image').read_bytes()).hexdigest() == (
+            '9c0110ec74b31a1963e9b8fad30c3e6e580538d4c98aeedce16ca0cc586c082d'
+        )
+        assert hashlib.sha256((rgb20pro / 'rk3566-powkiddy-rgb20-pro.dtb').read_bytes()).hexdigest() == (
+            '76be97feadbf9a8b6d6fb27aee1db78c393842af00cefac6ed38eead320d93a9'
+        )
+        print('RGB20 Pro extlinux, RN kernel and DTB verified.')
 assert resource[:4] == b'RSCE'
 count = struct.unpack_from('<I', resource, 12)[0]
 selected = []
@@ -81,6 +99,16 @@ assert selected == [(flash / 'rk3566-rg-arc-linux.dtb').read_bytes()]
 print('RG-ARC resource entry, DTB and SHA-1 verified.')
 PY
 unsquashfs -no-progress -d "$root" "$work/flash/SYSTEM"
+if [ -d "$work/flash/plumos-rgb20pro" ]; then
+    payload=$root/usr/lib/plumos-353m
+    modules=$root/usr/lib/kernel-overlays/base/lib/modules
+    test -d "$modules/4.19.172"
+    test "$(readlink -f "$modules/6.11.4")" = "$payload/hardware/rgb20pro/6.11.4"
+    grep -Fq '. "$payload/rgb20pro-start"' "$payload/init"
+    for module in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds; do
+        grep -aFq 'vermagic=6.11.4 SMP preempt mod_unload aarch64' "$modules/6.11.4/$module.ko"
+    done
+fi
 umount "$work/flash"
 mkdir -p "$root/flash" "$root/storage" "$root/dev" "$root/proc" "$root/sys" "$root/sysroot"
 mount --bind /dev "$root/dev"

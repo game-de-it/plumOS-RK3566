@@ -27,7 +27,7 @@ install -m755 "$prototype/system/usr/lib/plumos-353m/start-adb" "$payload/"
 install -d "$payload/hardware/rgb20pro/6.11.4"
 install -m644 "$modules/"*.ko "$payload/hardware/rgb20pro/6.11.4/"
 for file in regulatory.db regulatory.db.p7s; do
-    [ ! -s "$modules/$file" ] || install -Dm644 "$modules/$file" "$root/lib/firmware/$file"
+    [ ! -s "$modules/$file" ] || install -Dm644 "$modules/$file" "$root/lib/firmware/6.11.4/$file"
 done
 
 # RN's built-in /init checks the matching module directory, then passes
@@ -37,7 +37,6 @@ mkdir -p "$module_tree"
 ln -s ../../../../plumos-353m/hardware/rgb20pro/6.11.4 "$module_tree/6.11.4"
 test -d "$module_tree/6.11.4"
 test "$(readlink "$root/usr/lib/systemd/systemd")" = ../plumos-353m/init
-ln -sfn ../plumos-353m/rgb20pro-start "$root/usr/lib/systemd/systemd"
 test -x "$root/usr/lib/systemd/systemd"
 
 for file in init rgb20pro-start start-adb; do chroot "$root" /bin/sh -n "/usr/lib/plumos-353m/$file"; done

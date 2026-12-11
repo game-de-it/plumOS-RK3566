@@ -20,6 +20,8 @@ fit_mount=()
 gkd_mount=()
 gkd_bundle=${PLUMOS_GKD_BOOT_BUNDLE:-}
 gkd_prefix=${PLUMOS_GKD_BOOT_PREFIX:-}
+rgb20pro_mount=()
+rgb20pro=${PLUMOS_RGB20PRO_BOOT_DIRECTORY:-}
 case "$rgb30_regulator" in
     auto)
         if [ "$#" -ne 5 ]; then
@@ -51,6 +53,21 @@ if [ -n "$gkd_bundle$gkd_prefix" ]; then
     test -s "$gkd_prefix"
     gkd_mount=(-v "$gkd_bundle:/gkd-boot.tar:ro" -v "$gkd_prefix:/gkd-prefix.bin:ro")
 fi
+if [ -n "$rgb20pro" ]; then
+    if [ "$rgb30_regulator" != auto ] || ! grep -aFq '/plumos-rgb20pro/extlinux.conf' "$fit"; then
+        echo 'RGB20 Pro requires the common FIT from the current build-rk3566-uboot.sh.' >&2
+        exit 2
+    fi
+    rgb20pro=$(cd "$rgb20pro" && pwd)
+    rgb20pro_mount=(
+        -v "$rgb20pro/KERNEL:/rgb20pro-Image:ro"
+        -v "$rgb20pro/rk3566-powkiddy-rgb20-pro.dtb:/rgb20pro.dtb:ro"
+        -v "$rgb20pro/modules-6.11.4:/rgb20pro-modules:ro"
+    )
+    test -s "$rgb20pro/KERNEL"
+    test -s "$rgb20pro/rk3566-powkiddy-rgb20-pro.dtb"
+    test -s "$rgb20pro/modules-6.11.4/SHA256SUMS"
+fi
 test "$(shasum -a 256 "$source" | cut -d ' ' -f 1)" = 281bf1c1faf7f4c9d044f59677075fbb9af99d2a8d01f873c23c13587668c73f
 test -f "$system"
 for frame in boot-splash provision-start provision-error; do
@@ -65,6 +82,7 @@ docker run --rm -i --privileged --user 0 --platform linux/arm64 \
     -v "$source:/stock:ro" -v "$system:/system:ro" -v "$splash:/splash:ro" \
     ${fit_mount[@]+"${fit_mount[@]}"} \
     ${gkd_mount[@]+"${gkd_mount[@]}"} \
+    ${rgb20pro_mount[@]+"${rgb20pro_mount[@]}"} \
     -v "$prototype:/prototype:ro" -v "$out_dir:/output" "$image" bash -s -- "$name" "$rgb30_regulator" <<'BUILD'
 set -euo pipefail
 image=/output/$1
@@ -95,16 +113,30 @@ if [ -f /gkd-boot.tar ]; then
     fi
     bash /prototype/stage-gkd-bubble-boot.sh /gkd-boot.tar "$work/plumos-gkd"
 fi
+system=/system
+if [ -f /rgb20pro-Image ]; then
+    printf '%s\n' \
+        '9c0110ec74b31a1963e9b8fad30c3e6e580538d4c98aeedce16ca0cc586c082d  /rgb20pro-Image' \
+        '76be97feadbf9a8b6d6fb27aee1db78c393842af00cefac6ed38eead320d93a9  /rgb20pro.dtb' |
+        sha256sum -c -
+    test "$(fdtget -t s /rgb20pro.dtb / compatible)" = 'powkiddy,rgb20-pro rockchip,rk3566'
+    if ! command -v modinfo >/dev/null; then
+        apt-get update -qq
+        apt-get install -y -qq --no-install-recommends kmod
+    fi
+    system=$work/SYSTEM
+    bash /prototype/stage-rgb20pro-system.sh /system /rgb20pro-modules "$system"
+fi
 
 cc -static -Os -s -Wall -Wextra -Werror /prototype/boot-splash.c -o "$work/boot-splash"
 sh /prototype/prepare-rg-arc-dtb.sh "$work/rk3566-rg-arc-linux.dtb"
-unsquashfs -cat /system usr/lib/plumos-353m/native-system
-unsquashfs -cat /system usr/lib/plumos-353m/frontend-source
-unsquashfs -cat /system usr/lib/plumos-353m/start-frontend >/dev/null
-unsquashfs -cat /system usr/lib/plumos-353m/adbd >/dev/null
+unsquashfs -cat "$system" usr/lib/plumos-353m/native-system
+unsquashfs -cat "$system" usr/lib/plumos-353m/frontend-source
+unsquashfs -cat "$system" usr/lib/plumos-353m/start-frontend >/dev/null
+unsquashfs -cat "$system" usr/lib/plumos-353m/adbd >/dev/null
 for component in retroarch libretro-cores picoarch standalone pyxel portmaster freej2me-plus \
     nextcommander music-player; do
-    unsquashfs -cat /system "usr/lib/plumos-353m/frontend/components/$component/manifest.json" >/dev/null
+    unsquashfs -cat "$system" "usr/lib/plumos-353m/frontend/components/$component/manifest.json" >/dev/null
 done
 cp --sparse=always /stock "$partial"
 loop=$(losetup --find --show --partscan "$partial")
@@ -119,7 +151,7 @@ mount "$work/p4" "$work/storage"
 (
     cd "$work/flash"
     sha256sum KERNEL KERNEL.md5 extlinux/extlinux.conf rk3566-*.dtb > "$work/boot.sha256"
-    cp /system SYSTEM
+    cp "$system" SYSTEM
     printf '%s  target/SYSTEM\n' "$(md5sum SYSTEM | cut -d ' ' -f 1)" > SYSTEM.md5
     cp /prototype/boot-system/mount-storage.sh .
     mkdir plumos-splash
@@ -137,6 +169,14 @@ mount "$work/p4" "$work/storage"
         sed 's|  rk3566-rgb30-linux.dtb$|  plumos-board/rk3566-rgb30-tcs452x.dtb|' "$work/boot.sha256" | sha256sum -c -
     fi
     install -m 644 "$work/rk3566-rg-arc-linux.dtb" .
+    if [ -f /rgb20pro-Image ]; then
+        mkdir plumos-rgb20pro
+        cp /rgb20pro-Image plumos-rgb20pro/Image
+        cp /rgb20pro.dtb plumos-rgb20pro/rk3566-powkiddy-rgb20-pro.dtb
+        cp /prototype/boot-system/rgb20pro-extlinux.conf plumos-rgb20pro/extlinux.conf
+        cmp /rgb20pro-Image plumos-rgb20pro/Image
+        cmp /rgb20pro.dtb plumos-rgb20pro/rk3566-powkiddy-rgb20-pro.dtb
+    fi
     if [ -d "$work/plumos-gkd" ]; then
         awk 'toupper($1) ~ /^(LINUX|KERNEL)$/ && $2 == "/KERNEL" { found=1 } END { exit !found }' \
             extlinux/extlinux.conf
@@ -151,7 +191,7 @@ mount "$work/p4" "$work/storage"
         mkimage -A arm -T script -C none -n 'plumOS GKD Bubble' \
             -d /prototype/boot-system/gkd-vendor-boot.cmd boot.scr
     fi
-    cmp /system SYSTEM
+    cmp "$system" SYSTEM
     # Replacing the FAT file can leave original SYSTEM bytes in unused clusters.
     free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
     dd if=/dev/zero of=free-space.tmp bs=1024 count="$((free_kib - 64))" status=none

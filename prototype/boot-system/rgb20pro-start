@@ -1,19 +1,15 @@
-#!/bin/sh
-set -eu
-
-[ "$(tr -d '\000' </proc/device-tree/model)" = 'Powkiddy RGB20 Pro' ]
-[ "$(uname -r)" = '6.11.4' ]
-payload=/usr/lib/plumos-353m
-drivers=$payload/hardware/rgb20pro/6.11.4
+# Sourced by the native init on RGB20 Pro with the matching RN kernel.
+rgb20pro_drivers=$payload/hardware/rgb20pro/6.11.4
 export PLUMOS_USB_UDC=fcc00000.usb
 export PLUMOS_KEEP_KERNEL_MEM_SLEEP=1
 echo 'plumOS RGB20 Pro: RN initramfs reached the native userspace'
 printf '%s\n' rn-initramfs-handoff > /storage/plumos-rk3566/provision/rgb20pro-handoff.log || :
 
 # Load the RN modules that match this kernel before starting the shared services.
-for file in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds; do
-    module=$(printf '%s\n' "$file" | tr - _)
-    [ -d "/sys/module/$module" ] || /usr/bin/busybox insmod "$drivers/$file.ko" ||
-        echo "plumOS RGB20 Pro: could not load $file" >&2
+for rgb20pro_driver in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds; do
+    rgb20pro_module=$(printf '%s\n' "$rgb20pro_driver" | tr - _)
+    [ -d "/sys/module/$rgb20pro_module" ] ||
+        /usr/bin/busybox insmod "$rgb20pro_drivers/$rgb20pro_driver.ko" ||
+        echo "plumOS RGB20 Pro: could not load $rgb20pro_driver" >&2
 done
-exec "$payload/init"
+unset rgb20pro_drivers rgb20pro_driver rgb20pro_module

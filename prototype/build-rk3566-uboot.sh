@@ -34,6 +34,7 @@ cd /tmp/uboot
 tar -xf /source.tar
 patch -p1 < /patches/rk3566-uboot-rgb30-regulator.patch
 patch -p1 < /patches/rk3566-uboot-rg353v-powered-start.patch
+patch -p1 < /patches/rk3566-uboot-rgb20pro.patch
 mkdir /tmp/bin
 ln -s "$(command -v python3)" /tmp/bin/python
 export PATH="/tmp/bin:$PATH"
@@ -41,6 +42,7 @@ export SOURCE_DATE_EPOCH=1705747971
 export CROSS_COMPILE=aarch64-linux-gnu-
 make rk3568_defconfig
 grep -qx 'CONFIG_DM_I2C=y' .config
+grep -qx 'CONFIG_ADC=y' .config
 grep -qx 'CONFIG_USING_KERNEL_DTB=y' .config
 make -j4 HOSTCC=gcc HOSTSTRIP=true PYTHON=python3 u-boot.dtb
 make -j4 HOSTCC=gcc HOSTSTRIP=true PYTHON=python3 BL31=/bl31.elf \
@@ -53,6 +55,7 @@ done
 strings u-boot.itb > /tmp/fit-strings
 grep -Fx 'rk3566-rgb30r2-linux.dtb' /tmp/fit-strings
 grep -Fx 'RG353V: booting from power key with USB power' /tmp/fit-strings
+grep -Fx 'mmc dev 1 && sysboot mmc 1:3 any ${scriptaddr} /plumos-rgb20pro/extlinux.conf' /tmp/fit-strings
 install -m 644 u-boot.itb "/output/$1.partial"
 mv -T "/output/$1.partial" "/output/$1"
 BUILD

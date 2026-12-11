@@ -18,6 +18,7 @@ Run commands from the repository root. The host needs Bash, Git, Python 3, `shas
 | `BOOT_SPLASH_DIR` | Directory with `boot-splash.xrgb`, `provision-start.xrgb`, and `provision-error.xrgb`. Use the prepared assets or the macOS ARM64 splash helper. |
 | `GKD_BOOT_PREFIX` | First 16 MiB of the verified GKD Bubble SD image. The builder verifies and copies the vendor FIT at 1 MiB. |
 | `GKD_BOOT_BUNDLE` | Tar archive of the verified GKD Bubble boot files containing `Image`, `dtbs/`, and `initramfs-rk3566-gkd-transport-v2.cpio.gz`. |
+| `RGB20PRO_BOOT_DIRECTORY` | Directory containing the captured RN boot files for RGB20 Pro. It needs `KERNEL`, `rk3566-powkiddy-rgb20-pro.dtb`, and `modules-6.11.4/` with its `SHA256SUMS`. |
 | `RELEASE_VERSION` | Version chosen for the candidate, passed through `PLUMOS_RUNTIME_VERSION` |
 
 Use absolute paths for the inputs. The pinned source and reference-image comparisons are recorded separately. The splash helper takes a work directory with the pinned assets under `refs/mini-PLUS` and `refs/Bubble`, and the host Zig binary under `tools/`; it writes the frames under `compiled/boot-splash/`. [JELOS provenance](../jelos-20240206-source.md) · [ADB input provenance](../../prototype/README.md#ビルド入力) · [Splash helper](../../prototype/build-boot-splash.sh)
@@ -42,11 +43,14 @@ PLUMOS_RUNTIME_VERSION="$RELEASE_VERSION" \
 
 PLUMOS_GKD_BOOT_BUNDLE="$GKD_BOOT_BUNDLE" \
 PLUMOS_GKD_BOOT_PREFIX="$GKD_BOOT_PREFIX" \
+PLUMOS_RGB20PRO_BOOT_DIRECTORY="$RGB20PRO_BOOT_DIRECTORY" \
   ./prototype/build-bubble-sd.sh "$JELOS_IMG" "$work/system/SYSTEM" \
   "$BOOT_SPLASH_DIR" "$work/plumOS-RK3566.img" "$work/u-boot.itb"
 ```
 
-The SYSTEM step produces `SYSTEM`, `rk3566-userland.squashfs`, `SHA256SUMS`, and `build-runtime-update.py`. The fifth argument to the image builder is the generated JELOS U-Boot FIT, which goes in the `uboot` partition at 8 MiB. The GKD Bubble firmware can load its own FIT at 1 MiB. Its board-gated `boot.scr` loads the vendor kernel, GKD DTB with DMC enabled, and the initramfs for the shared GPT layout. JELOS U-Boot finds its existing extlinux configuration under `/boot/extlinux/` when GKD support is included. Both paths use the same SYSTEM and initial storage setup. The image step produces the raw `.img`, `.img.gz`, and `.img.sha256` files.
+The SYSTEM step produces `SYSTEM`, `rk3566-userland.squashfs`, `SHA256SUMS`, and `build-runtime-update.py`. The fifth argument to the image builder is the generated JELOS U-Boot FIT, which goes in the `uboot` partition at 8 MiB. The GKD Bubble firmware can load its own FIT at 1 MiB. Its board-gated `boot.scr` loads the vendor kernel, GKD DTB with DMC enabled, and the initramfs for the shared GPT layout. JELOS U-Boot finds its existing extlinux configuration under `/boot/extlinux/` when GKD support is included.
+
+On RGB20 Pro, the common U-Boot reads the board ID and uses `/plumos-rgb20pro/extlinux.conf` to select the RN kernel and DTB. Image generation adds the matching 6.11.4 modules to SYSTEM. The built-in RN initramfs hands off to plumOS init, and each boot path uses the same SYSTEM and first-boot setup for p5. The image step produces the raw `.img`, `.img.gz`, and `.img.sha256` files.
 
 ## Verify and package
 

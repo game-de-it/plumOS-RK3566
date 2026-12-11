@@ -202,6 +202,7 @@ if [ -d /build/mupen64plus-gliden64 ]; then
 fi
 install -m755 /prototype/system/usr/lib/plumos-353m/{mount-frontend,start-frontend} "$payload/"
 install -m755 /prototype/boot-system/init "$payload/init"
+cc -static -O2 -Wall -Wextra -o "$payload/standalone-menu-chord" /prototype/emulators/standalone-menu-chord.c
 bash /prototype/emulators/stage-malisx2-kms.sh "$frontend"
 python3 /prototype/normalize-rk3566-runtime.py "$payload"
 for file in "$frontend/VERSION" "$root/etc/plumos-system-version"; do
