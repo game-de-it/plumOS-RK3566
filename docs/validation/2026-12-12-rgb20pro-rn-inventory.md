@@ -66,3 +66,5 @@ Dockerで、RNのImage・DTB・モジュール、共通GPT、p5の初回作成�
 |---|---|
 | `plumOS-RK3566-RGB20PRO-common-test.img` | `553768ce3ed5455a3c1cf7be85c0b1a4a4fbdf009d673748721e231a52d8f305` |
 | `plumOS-RK3566-RGB20PRO-common-test.img.gz` | `fee4c804afd73e4b6b880edff5c5e8b07f612471dc7e2e119541b157355a8650` |
+
+この共通IMGを予備SDに書き込んでRGB20 Proの電源を入れると、内蔵液晶が黒いままだと利用者から報告があった。ホストのUSB一覧に本体が現れず、ホスト側のADBを再起動しても端末は列挙されなかった。専用試験SDで使用したWi-FiアドレスもICMP、SSH、ADB用TCPポートへの応答がなかった。起動ログは取得できておらず、起動が止まった段階は未特定。
