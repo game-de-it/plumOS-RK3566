@@ -103,3 +103,16 @@ Dockerで主・副GPT、p4の全データ、p3に元からある全ファイル�
 利用者が切り分け用IMGを書き込んだRGB20 ProでFEの表示を確認した。USB ADBから、TF1のDDR・SPL領域とU-Boot FIT領域のSHA-256が起動済みのRNの採取データと一致することを確認した。実行中のDTBはU-Boot 2024.10を報告し、カーネルはRNの6.11.4。カーネル引数は共通p3・p4のUUIDを指定していた。RN内蔵initramfsの引き継ぎログがあり、PID 1はBusyBoxから `/usr/lib/plumos-353m/init` を実行していた。
 
 TF1の `/dev/mmcblk1p3` は `/flash`、4 GiBに拡張されたp4は `/storage` にマウント済み。新規のp5はLBA 12615680から作成され、ラベル `PLUMOS` のFAT32として `/storage/user` に読み書き可能でマウントされていた。 `Roms`、`BIOS`、`Images` とセットアップ完了マーカー `ready=v1` を確認した。FEプロセスも稼働していた。
+
+### RNと既存機種の経路を収めた共通試験IMG
+
+SD先頭には、起動確認済みのRNと同じDDR v1.21のプログラムと、Dockerで再ビルドしたU-Boot 2024.10ベースのSPLを配置した。SPLはADCチャンネル1をRNの基板判定テーブルで読み、RGB20 Proと判定した場合は4 MiBのRN FITを使う。それ以外の判定とADC読み取り失敗時は8 MiBのJELOS FITを使う。判定ロジックと元のテーブルをホスト上で実行し、ADCの全1024値、読み取りエラー、SD以外の読み込みについて分岐を確認した。基板判定値245に対する選択範囲は231〜259。 [ROCKNIXの基板判定パッチ](https://raw.githubusercontent.com/ROCKNIX/distribution/20241120/projects/Rockchip/devices/RK3566/packages/u-boot-Generic/patches/004-rgb20pro.patch) · [U-Boot SPLのMMC読み込み](https://raw.githubusercontent.com/u-boot/u-boot/v2024.10/common/spl/spl_mmc.c)
+
+4 MiBのRN FITは実機で起動した切り分け用IMGと一致する。JELOS FITは外部データの先頭にあるセクタ境界までのパディングをヘッダーに含め、既存の8データのハッシュとBL31への制御移譲で使う設定を確認した。GKD純正FITは1 MiBに維持し、GKD用のルートの `boot.scr` はスクリプト本体が従来と一致する。共通p3ではRNの設定を `/boot/extlinux/`、JELOSの設定を `/plumos-jelos/extlinux/` に配置した。既存機種のカーネル・DTB、Rockchip resource、初回セットアップ前のGPT、RGB20 Pro用カーネル・DTBとカーネル引数を参照IMGと照合した。SYSTEMは従来の共通IMGの入力から再梱包し、RN用モジュールを含めた。
+
+生成したIMGをDockerのループデバイスで検査した。初回のp5作成・FAT32マウント、再起動後相当のセットアップ続行、既存ユーザーデータ保持、試験SYSTEMの選択と標準SYSTEMへの復旧を確認した。圧縮版の展開結果もrawと一致した。今回の共通IMGの電源投入からの実機起動は未確認。SDから直接起動する機種はDDR・SPLを共有するため、RGB20 Proと既存機種で同じSDを使った起動確認が必要。
+
+| ファイル | SHA-256 |
+|---|---|
+| `plumOS-RK3566-RGB20PRO-shared-boot-test.img` | `611b9f18dc450b7d90608bb98e2292b7f6645a6e5c24a812456ad3639e07a264` |
+| `plumOS-RK3566-RGB20PRO-shared-boot-test.img.gz` | `93c12314c9cf9f6f790c4642487c97ead24edd9d1cff6544f2c85ab94ec94d75` |

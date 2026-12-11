@@ -70,9 +70,27 @@ with Path('/image').open('rb') as image:
         print('GKD and JELOS FIT locations, boot script and boot files verified.')
     rgb20pro = flash / 'plumos-rgb20pro'
     if rgb20pro.is_dir():
+        image.seek(0x8000)
+        idblock = image.read(0x100000 - 0x8000)
+        assert idblock.startswith(b'RKNS')
+        assert b'plumOS SPL: RGB20 Pro RN FIT at 4 MiB\n\0' in idblock
+        assert b'plumOS SPL: JELOS FIT at 8 MiB\n\0' in idblock
+        assert hashlib.sha256(idblock[2048:2048 + 59392]).hexdigest() == (
+            '8c9bf50c0d9220fecd13de06e0b69119c4e10efff83b061e3f09995995ffc8b6'
+        )
+        image.seek(0x400000)
+        rn_fit = image.read(4 * 1024 * 1024)
+        assert hashlib.sha256(rn_fit).hexdigest() == (
+            'c25d325305b91c87c507321bbce5c53b6585fa5d7ae2f6bd18a32fc8eb6d35ed'
+        )
         image.seek(0x800000)
         fit = image.read(4 * 1024 * 1024)
-        assert b'sysboot mmc 1:3 any ${scriptaddr} /plumos-rgb20pro/extlinux.conf\0' in fit
+        assert struct.unpack_from('>I', fit, 4)[0] % 512 == 0
+        assert b'plumOS: skipping RN extlinux in JELOS U-Boot' in fit
+        assert b'boot_prefixes=/ /plumos-jelos/ /boot/\0' in fit
+        assert not (flash / 'extlinux/extlinux.conf').exists()
+        assert (flash / 'boot/extlinux/extlinux.conf').read_bytes() == (rgb20pro / 'extlinux.conf').read_bytes()
+        assert '  LINUX /KERNEL' in (flash / 'plumos-jelos/extlinux/extlinux.conf').read_text().splitlines()
         config = (rgb20pro / 'extlinux.conf').read_text().splitlines()
         assert '  LINUX /plumos-rgb20pro/Image' in config
         assert '  FDT /plumos-rgb20pro/rk3566-powkiddy-rgb20-pro.dtb' in config
@@ -85,7 +103,7 @@ with Path('/image').open('rb') as image:
         assert hashlib.sha256((rgb20pro / 'rk3566-powkiddy-rgb20-pro.dtb').read_bytes()).hexdigest() == (
             '76be97feadbf9a8b6d6fb27aee1db78c393842af00cefac6ed38eead320d93a9'
         )
-        print('RGB20 Pro extlinux, RN kernel and DTB verified.')
+        print('RN DDR, selected FITs, separate extlinux paths, kernels and DTBs verified.')
 assert resource[:4] == b'RSCE'
 count = struct.unpack_from('<I', resource, 12)[0]
 selected = []

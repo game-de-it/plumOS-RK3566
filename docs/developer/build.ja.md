@@ -19,6 +19,9 @@
 | `GKD_BOOT_PREFIX` | 検証済みのGKD Bubble用SDイメージの先頭16 MiB。1 MiBの位置にある純正FITを照合して使用します。 |
 | `GKD_BOOT_BUNDLE` | 検証済みのGKD Bubbleのブートファイルを収めたtar。`Image`、`dtbs/`、`initramfs-rk3566-gkd-transport-v2.cpio.gz` が必要です。 |
 | `RGB20PRO_BOOT_DIRECTORY` | RGB20 ProのRN起動ファイルを採取したディレクトリ。`KERNEL`、`rk3566-powkiddy-rgb20-pro.dtb`、`modules-6.11.4/` とその中の `SHA256SUMS` が必要です。 |
+| `RGB20PRO_RN_BOOT_PREFIX` | RGB20 Proで起動確認済みのRN SDイメージの先頭16 MiB。照合後、DDR初期化プログラムとRN U-Boot FITを取り出します。 |
+| `UBOOT_2024_10_TARBALL` | U-Boot v2024.10の[Gitタグのソースアーカイブ](https://github.com/u-boot/u-boot/archive/refs/tags/v2024.10.tar.gz)。 |
+| `ROCKNIX_UBOOT_PATCHES` | SPL生成スクリプトが照合する6本のパッチを収めたディレクトリ。[ROCKNIX 20241120のRK3566向けU-Bootパッチ](https://github.com/ROCKNIX/distribution/tree/20241120/projects/Rockchip/devices/RK3566/packages/u-boot-Generic/patches)を使用します。 |
 | `RELEASE_VERSION` | リリース候補に付けるバージョン。 `PLUMOS_RUNTIME_VERSION` として渡します。 |
 
 各入力は絶対パスで指定します。ソースの固定値と参照イメージの照合結果は別途記録しています。ロゴ生成スクリプトには、固定した素材を `refs/mini-PLUS` と `refs/Bubble` に、ホスト用Zigを `tools/` に置いた作業ディレクトリを渡します。出力は `compiled/boot-splash/` に生成されます。[JELOSの由来](../jelos-20240206-source.md) · [ADBの入力情報](../../prototype/README.md#ビルド入力) · [ロゴ生成スクリプト](../../prototype/build-boot-splash.sh)
@@ -41,16 +44,21 @@ PLUMOS_RUNTIME_VERSION="$RELEASE_VERSION" \
 
 ./prototype/build-rk3566-uboot.sh "$JELOS_UBOOT" "$BL31" "$work/u-boot.itb"
 
+./prototype/build-rk3566-rn-spl.sh "$UBOOT_2024_10_TARBALL" \
+  "$ROCKNIX_UBOOT_PATCHES" "$RGB20PRO_RN_BOOT_PREFIX" "$work/idbloader.bin"
+
 PLUMOS_GKD_BOOT_BUNDLE="$GKD_BOOT_BUNDLE" \
 PLUMOS_GKD_BOOT_PREFIX="$GKD_BOOT_PREFIX" \
 PLUMOS_RGB20PRO_BOOT_DIRECTORY="$RGB20PRO_BOOT_DIRECTORY" \
+PLUMOS_RGB20PRO_RN_BOOT_PREFIX="$RGB20PRO_RN_BOOT_PREFIX" \
+PLUMOS_RK3566_SD_SPL="$work/idbloader.bin" \
   ./prototype/build-bubble-sd.sh "$JELOS_IMG" "$work/system/SYSTEM" \
   "$BOOT_SPLASH_DIR" "$work/plumOS-RK3566.img" "$work/u-boot.itb"
 ```
 
-SYSTEMの生成では `SYSTEM`、`rk3566-userland.squashfs`、`SHA256SUMS`、`build-runtime-update.py` が出力されます。イメージ生成の第5引数で渡すJELOS U-BootのFITは、8 MiBの位置にある `uboot` パーティションへ書き込みます。GKD Bubbleのファームウェアは1 MiBの位置にある純正FITを読み込み、機種を確認する `boot.scr` から純正カーネル、DMCを有効にしたGKD用DTB、共通GPT構成用のinitramfsを読み込みます。GKD対応を含めた場合、JELOS側のextlinux設定は `/boot/extlinux/` に配置します。
+SYSTEMの生成では `SYSTEM`、`rk3566-userland.squashfs`、`SHA256SUMS`、`build-runtime-update.py` が出力されます。共通IMGから直接起動する機種は、RN由来のDDR初期化プログラムとU-Boot 2024.10を基にしたSPLを共有します。SPLはRNのADC基板判定でRGB20 Proを識別し、4 MiBの位置に置いた起動確認済みRN FITを読み込みます。他の機種や判定失敗時は、8 MiBの位置のJELOS FITを選びます。このFITはイメージ生成の第5引数で渡します。JELOS FITのビルドでは、新しいSPLが従来と同じセクタからデータを読めるよう、ヘッダーの長さを調整します。
 
-RGB20 Proでは共通U-Bootが基板IDを読み、`/plumos-rgb20pro/extlinux.conf` からRNのカーネルとDTBを選びます。イメージ生成時に対応する6.11.4モジュールをSYSTEMへ加えます。RN内蔵のinitramfsから共通のplumOS initへ引き継ぎ、各経路が同じSYSTEMとp5の初回セットアップを使います。イメージ生成の出力はrawの `.img`、`.img.gz`、`.img.sha256` です。
+p3ではRNのbootflowが `/boot/extlinux/extlinux.conf` を使い、JELOS U-Bootは `/plumos-jelos/extlinux/extlinux.conf` を使います。GKD Bubbleは本体側ファームウェアから1 MiBの位置にある純正FITを読み込み、ルートの `boot.scr` で純正カーネル、DMCを有効にしたDTB、共通GPT向けinitramfsを選びます。RNカーネル内蔵のinitramfsもplumOS initへ引き継ぎます。各経路は共通SYSTEMとp5の初回セットアップを使います。生成物は `.img`、`.img.gz`、`.img.sha256` です。
 
 ## 検証と配布ファイル
 
@@ -66,7 +74,7 @@ rawイメージとして配布するときは、検証済みの `.img.gz` と対
 
 ## 検証済みSYSTEMからの試験イメージ
 
-RGB10 Max 3のWi-Fi試験版などを基にする場合は、`prototype/build-rk3566-release-system.sh BASE_SYSTEM "$BUBBLE_GIT" "$RELEASE_VERSION" NEW_OUTPUT_DIRECTORY` でFEを再ビルドし、検証済みのドライバーとエミュレータを含むSYSTEMを再梱包します。診断名を変更したRetroArchを組み込む場合は、ビルド済みバイナリを第5引数に渡します。共通SDイメージの生成には、上記と同じJELOS入力、起動素材、共通U-Boot FITを渡します。
+RGB10 Max 3のWi-Fi試験版などを基にする場合は、`prototype/build-rk3566-release-system.sh BASE_SYSTEM "$BUBBLE_GIT" "$RELEASE_VERSION" NEW_OUTPUT_DIRECTORY` でFEを再ビルドし、検証済みのドライバーとエミュレータを含むSYSTEMを再梱包します。診断名を変更したRetroArchを組み込む場合は、ビルド済みバイナリを第5引数に渡します。共通SDイメージの生成には、上記と同じJELOS入力、起動素材、JELOS FIT、共通SPLを渡します。
 
 SYSTEMの再梱包時はPPSSPP 2.0をDockerでビルドし、同梱のPPSSPP 1.20.4も維持します。検証済みの2.0を再利用する場合は、`prototype/emulators/build-ppsspp-2.0.sh` が生成した `runtime/` ディレクトリを `PLUMOS_PPSSPP20_BUILD` に指定します。
 

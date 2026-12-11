@@ -1,0 +1,59 @@
+--- a/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c
++++ b/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c
+@@ -464,7 +464,28 @@
+ 	}
+
+ 	return -ENODEV;
++}
++
++#ifdef CONFIG_SPL_BUILD
++unsigned long board_spl_mmc_get_uboot_raw_sector(struct mmc *mmc,
++						unsigned long raw_sect)
++{
++	/* The normal 8 MiB slot remains the JELOS path. The vendor GKD
++	 * slot at 1 MiB is independent of this SPL. */
++	if (!IS_SD(mmc) || raw_sect != 0x4000)
++		return arch_spl_mmc_get_uboot_raw_sector(mmc, raw_sect);
++
++	/* Use the RN board table and keep read failures on the JELOS path. */
++	if (rgxx3_read_board_id() == RGB20PRO) {
++		gd->board_type = RGB20PRO;
++		puts("plumOS SPL: RGB20 Pro RN FIT at 4 MiB\n");
++		return 0x2000;
++	}
++
++	puts("plumOS SPL: JELOS FIT at 8 MiB\n");
++	return raw_sect;
+ }
++#endif
+
+ /* Detect which Anbernic RGXX3 device we are using so as to load the
+  * correct devicetree for Linux. Set an environment variable once
+@@ -716,6 +737,13 @@
+ {
+ 	int ret;
+
++#ifdef CONFIG_SPL_BUILD
++	/* The JELOS FIT has one board-neutral control DTB. JELOS U-Boot
++	 * will perform its own board detection after this handoff. */
++	if (strcmp(name, "rk3568-evb") == 0)
++		return 0;
++#endif
++
+ 	if (gd->board_type == 0) {
+ 		ret = rgxx3_detect_device();
+ 		if (ret < 0)
+--- a/common/spl/spl_atf.c
++++ b/common/spl/spl_atf.c
+@@ -285,7 +285,10 @@
+ 	 * older ATF versions that have insufficiently robust (or
+ 	 * overzealous) argument validation.
+ 	 */
+-	if (CONFIG_IS_ENABLED(ATF_NO_PLATFORM_PARAM))
++	/* Keep the legacy RK3566 JELOS handoff's NULL platform parameter. */
++	if (CONFIG_IS_ENABLED(ATF_NO_PLATFORM_PARAM) ||
++	    (IS_ENABLED(CONFIG_TARGET_ANBERNIC_RGXX3_RK3566) && blob &&
++	     !fdt_node_check_compatible(blob, 0, "rockchip,rk3568-evb")))
+ 		platform_param = 0;
+
+ 	/*

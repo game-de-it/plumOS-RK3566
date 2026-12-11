@@ -22,6 +22,8 @@ gkd_bundle=${PLUMOS_GKD_BOOT_BUNDLE:-}
 gkd_prefix=${PLUMOS_GKD_BOOT_PREFIX:-}
 rgb20pro_mount=()
 rgb20pro=${PLUMOS_RGB20PRO_BOOT_DIRECTORY:-}
+rn_prefix=${PLUMOS_RGB20PRO_RN_BOOT_PREFIX:-}
+select_spl=${PLUMOS_RK3566_SD_SPL:-}
 case "$rgb30_regulator" in
     auto)
         if [ "$#" -ne 5 ]; then
@@ -53,20 +55,30 @@ if [ -n "$gkd_bundle$gkd_prefix" ]; then
     test -s "$gkd_prefix"
     gkd_mount=(-v "$gkd_bundle:/gkd-boot.tar:ro" -v "$gkd_prefix:/gkd-prefix.bin:ro")
 fi
-if [ -n "$rgb20pro" ]; then
-    if [ "$rgb30_regulator" != auto ] || ! grep -aFq '/plumos-rgb20pro/extlinux.conf' "$fit"; then
+if [ -n "$rgb20pro$rn_prefix$select_spl" ]; then
+    if [ -z "$rgb20pro" ] || [ -z "$rn_prefix" ] || [ -z "$select_spl" ]; then
+        echo 'Set the RGB20 Pro boot directory, RN boot prefix, and shared SD SPL together.' >&2
+        exit 2
+    fi
+    if [ "$rgb30_regulator" != auto ] || ! grep -aFq 'plumOS: skipping RN extlinux in JELOS U-Boot' "$fit"; then
         echo 'RGB20 Pro requires the common FIT from the current build-rk3566-uboot.sh.' >&2
         exit 2
     fi
     rgb20pro=$(cd "$rgb20pro" && pwd)
+    rn_prefix=$(absolute_file "$rn_prefix")
+    select_spl=$(absolute_file "$select_spl")
     rgb20pro_mount=(
         -v "$rgb20pro/KERNEL:/rgb20pro-Image:ro"
         -v "$rgb20pro/rk3566-powkiddy-rgb20-pro.dtb:/rgb20pro.dtb:ro"
         -v "$rgb20pro/modules-6.11.4:/rgb20pro-modules:ro"
+        -v "$rn_prefix:/rgb20pro-prefix.bin:ro"
+        -v "$select_spl:/select-spl.bin:ro"
     )
     test -s "$rgb20pro/KERNEL"
     test -s "$rgb20pro/rk3566-powkiddy-rgb20-pro.dtb"
     test -s "$rgb20pro/modules-6.11.4/SHA256SUMS"
+    test -s "$rn_prefix"
+    test -s "$select_spl"
 fi
 test "$(shasum -a 256 "$source" | cut -d ' ' -f 1)" = 281bf1c1faf7f4c9d044f59677075fbb9af99d2a8d01f873c23c13587668c73f
 test -f "$system"
@@ -117,7 +129,8 @@ system=/system
 if [ -f /rgb20pro-Image ]; then
     printf '%s\n' \
         '9c0110ec74b31a1963e9b8fad30c3e6e580538d4c98aeedce16ca0cc586c082d  /rgb20pro-Image' \
-        '76be97feadbf9a8b6d6fb27aee1db78c393842af00cefac6ed38eead320d93a9  /rgb20pro.dtb' |
+        '76be97feadbf9a8b6d6fb27aee1db78c393842af00cefac6ed38eead320d93a9  /rgb20pro.dtb' \
+        '01e3eb732d477daab077ddb17c193298ef47f0fb59aff0a0c0692afe7662665a  /rgb20pro-prefix.bin' |
         sha256sum -c -
     test "$(fdtget -t s /rgb20pro.dtb / compatible)" = 'powkiddy,rgb20-pro rockchip,rk3566'
     if ! command -v modinfo >/dev/null; then
@@ -177,17 +190,24 @@ mount "$work/p4" "$work/storage"
         cmp /rgb20pro-Image plumos-rgb20pro/Image
         cmp /rgb20pro.dtb plumos-rgb20pro/rk3566-powkiddy-rgb20-pro.dtb
     fi
-    if [ -d "$work/plumos-gkd" ]; then
+    if [ -d "$work/plumos-gkd" ] || [ -d plumos-rgb20pro ]; then
         awk 'toupper($1) ~ /^(LINUX|KERNEL)$/ && $2 == "/KERNEL" { found=1 } END { exit !found }' \
             extlinux/extlinux.conf
+    fi
+    if [ -d plumos-rgb20pro ]; then
+        mkdir plumos-jelos
+        mv extlinux plumos-jelos/
+        install -Dm644 plumos-rgb20pro/extlinux.conf boot/extlinux/extlinux.conf
+    elif [ -d "$work/plumos-gkd" ]; then
+        mkdir -p boot
+        mv extlinux boot/
+    fi
+    if [ -d "$work/plumos-gkd" ]; then
         cp -R "$work/plumos-gkd" .
         for asset in Image initrd.gz lcd.dtb hdmi.dtb; do
             cmp "$work/plumos-gkd/$asset" "plumos-gkd/$asset"
         done
-        # Each prefix tries extlinux before scripts. Give the GKD script the
-        # root prefix and let the ordinary JELOS scan continue under /boot.
-        mkdir -p boot
-        mv extlinux boot/
+        # The vendor GKD firmware looks for this script in the root prefix.
         mkimage -A arm -T script -C none -n 'plumOS GKD Bubble' \
             -d /prototype/boot-system/gkd-vendor-boot.cmd boot.scr
     fi
@@ -301,6 +321,37 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
         candidate.write(vendor_fit)
         candidate.seek(offset)
         assert candidate.read(size) == vendor_fit
+
+    if Path('/select-spl.bin').is_file():
+        # The SD SPL chooses across separate FITs. Keep the 1 MiB vendor
+        # GKD slot and the JELOS GPT partition at 8 MiB at their usual LBAs.
+        rn = Path('/rgb20pro-prefix.bin').read_bytes()
+        assert len(rn) == boot_end
+        rn_fit = rn[0x800000:0xc00000]
+        assert rn_fit.startswith(bytes.fromhex('d00dfeed'))
+        assert b'bootcmd=bootflow scan -lb\0' in rn_fit
+        assert b'rk3566-powkiddy-rgb20-pro.dtb\0' in rn_fit
+        assert struct.unpack_from('<Q', uboot_partition, 32)[0] * sector == 0x800000
+        candidate.seek(0x400000)
+        assert not any(candidate.read(len(rn_fit)))
+        candidate.seek(0x400000)
+        candidate.write(rn_fit)
+        candidate.seek(0x400000)
+        assert candidate.read(len(rn_fit)) == rn_fit
+
+        spl = Path('/select-spl.bin').read_bytes()
+        assert spl.startswith(b'RKNS') and len(spl) <= 0x100000 - 0x8000
+        assert b'plumOS SPL: RGB20 Pro RN FIT at 4 MiB\n\0' in spl
+        assert b'plumOS SPL: JELOS FIT at 8 MiB\n\0' in spl
+        assert spl[2048:2048 + 59392] == rn[34816:34816 + 59392]
+        idblock = spl.ljust(0x100000 - 0x8000, b'\0')
+        candidate.seek(0x8000)
+        candidate.write(idblock)
+        candidate.seek(0x8000)
+        assert candidate.read(len(idblock)) == idblock
+        candidate.seek(0)
+        original.seek(0)
+        assert candidate.read(0x8000) == original.read(0x8000)
 
     backup = struct.unpack_from('<Q', header, 32)[0]
     for file in (original, candidate):

@@ -19,6 +19,9 @@ Run commands from the repository root. The host needs Bash, Git, Python 3, `shas
 | `GKD_BOOT_PREFIX` | First 16 MiB of the verified GKD Bubble SD image. The builder verifies and copies the vendor FIT at 1 MiB. |
 | `GKD_BOOT_BUNDLE` | Tar archive of the verified GKD Bubble boot files containing `Image`, `dtbs/`, and `initramfs-rk3566-gkd-transport-v2.cpio.gz`. |
 | `RGB20PRO_BOOT_DIRECTORY` | Directory containing the captured RN boot files for RGB20 Pro. It needs `KERNEL`, `rk3566-powkiddy-rgb20-pro.dtb`, and `modules-6.11.4/` with its `SHA256SUMS`. |
+| `RGB20PRO_RN_BOOT_PREFIX` | First 16 MiB of the RN SD image that booted on RGB20 Pro. The builders verify it and extract the DDR program and RN U-Boot FIT. |
+| `UBOOT_2024_10_TARBALL` | Upstream U-Boot v2024.10 source tarball. Use the [Git tag archive](https://github.com/u-boot/u-boot/archive/refs/tags/v2024.10.tar.gz). |
+| `ROCKNIX_UBOOT_PATCHES` | Directory containing the six patches pinned by the SPL builder. Use the [ROCKNIX 20241120 RK3566 U-Boot patches](https://github.com/ROCKNIX/distribution/tree/20241120/projects/Rockchip/devices/RK3566/packages/u-boot-Generic/patches). |
 | `RELEASE_VERSION` | Version chosen for the candidate, passed through `PLUMOS_RUNTIME_VERSION` |
 
 Use absolute paths for the inputs. The pinned source and reference-image comparisons are recorded separately. The splash helper takes a work directory with the pinned assets under `refs/mini-PLUS` and `refs/Bubble`, and the host Zig binary under `tools/`; it writes the frames under `compiled/boot-splash/`. [JELOS provenance](../jelos-20240206-source.md) · [ADB input provenance](../../prototype/README.md#ビルド入力) · [Splash helper](../../prototype/build-boot-splash.sh)
@@ -41,16 +44,21 @@ PLUMOS_RUNTIME_VERSION="$RELEASE_VERSION" \
 
 ./prototype/build-rk3566-uboot.sh "$JELOS_UBOOT" "$BL31" "$work/u-boot.itb"
 
+./prototype/build-rk3566-rn-spl.sh "$UBOOT_2024_10_TARBALL" \
+  "$ROCKNIX_UBOOT_PATCHES" "$RGB20PRO_RN_BOOT_PREFIX" "$work/idbloader.bin"
+
 PLUMOS_GKD_BOOT_BUNDLE="$GKD_BOOT_BUNDLE" \
 PLUMOS_GKD_BOOT_PREFIX="$GKD_BOOT_PREFIX" \
 PLUMOS_RGB20PRO_BOOT_DIRECTORY="$RGB20PRO_BOOT_DIRECTORY" \
+PLUMOS_RGB20PRO_RN_BOOT_PREFIX="$RGB20PRO_RN_BOOT_PREFIX" \
+PLUMOS_RK3566_SD_SPL="$work/idbloader.bin" \
   ./prototype/build-bubble-sd.sh "$JELOS_IMG" "$work/system/SYSTEM" \
   "$BOOT_SPLASH_DIR" "$work/plumOS-RK3566.img" "$work/u-boot.itb"
 ```
 
-The SYSTEM step produces `SYSTEM`, `rk3566-userland.squashfs`, `SHA256SUMS`, and `build-runtime-update.py`. The fifth argument to the image builder is the generated JELOS U-Boot FIT, which goes in the `uboot` partition at 8 MiB. The GKD Bubble firmware can load its own FIT at 1 MiB. Its board-gated `boot.scr` loads the vendor kernel, GKD DTB with DMC enabled, and the initramfs for the shared GPT layout. JELOS U-Boot finds its existing extlinux configuration under `/boot/extlinux/` when GKD support is included.
+The SYSTEM step produces `SYSTEM`, `rk3566-userland.squashfs`, `SHA256SUMS`, and `build-runtime-update.py`. Devices that boot directly from the common card share the RN DDR program and an SPL based on U-Boot 2024.10. The SPL uses the RN ADC board table to identify RGB20 Pro and load the hardware-verified RN FIT at 4 MiB. Other boards and failed readings select the JELOS FIT at 8 MiB. Pass that FIT as the fifth argument to the image builder. The JELOS FIT builder aligns its header length so the new SPL reads the existing payloads at their original sector offsets.
 
-On RGB20 Pro, the common U-Boot reads the board ID and uses `/plumos-rgb20pro/extlinux.conf` to select the RN kernel and DTB. Image generation adds the matching 6.11.4 modules to SYSTEM. The built-in RN initramfs hands off to plumOS init, and each boot path uses the same SYSTEM and first-boot setup for p5. The image step produces the raw `.img`, `.img.gz`, and `.img.sha256` files.
+On p3, RN bootflow uses `/boot/extlinux/extlinux.conf` and JELOS U-Boot uses `/plumos-jelos/extlinux/extlinux.conf`. GKD Bubble's firmware loads its vendor FIT at 1 MiB and uses the root `boot.scr` to load its vendor kernel, DMC-enabled DTB, and initramfs for the shared GPT layout. The built-in RN initramfs also hands off to plumOS init. All paths use the same SYSTEM and first-boot setup for p5. The image step produces `.img`, `.img.gz`, and `.img.sha256`.
 
 ## Verify and package
 
@@ -66,7 +74,7 @@ For a raw-image release, package the verified `.img.gz` and its matching checksu
 
 ## Test images from a validated SYSTEM
 
-To build from the RGB10 Max 3 Wi-Fi test SYSTEM or another validated build, run `prototype/build-rk3566-release-system.sh BASE_SYSTEM "$BUBBLE_GIT" "$RELEASE_VERSION" NEW_OUTPUT_DIRECTORY`. This rebuilds the frontend and repacks the validated drivers and emulators. To include a rebuilt RetroArch with the updated diagnostics, pass its executable as the fifth argument. Pass the existing JELOS input, boot assets, and common U-Boot FIT to the image builder above.
+To build from the RGB10 Max 3 Wi-Fi test SYSTEM or another validated build, run `prototype/build-rk3566-release-system.sh BASE_SYSTEM "$BUBBLE_GIT" "$RELEASE_VERSION" NEW_OUTPUT_DIRECTORY`. This rebuilds the frontend and repacks the validated drivers and emulators. To include a rebuilt RetroArch with the updated diagnostics, pass its executable as the fifth argument. Pass the same JELOS input, boot assets, JELOS FIT, and shared SPL to the image builder above.
 
 A SYSTEM repack builds PPSSPP 2.0 in Docker and keeps the included PPSSPP 1.20.4. To reuse a verified PPSSPP 2.0 build, set `PLUMOS_PPSSPP20_BUILD` to the complete `runtime/` directory produced by `prototype/emulators/build-ppsspp-2.0.sh`.
 
