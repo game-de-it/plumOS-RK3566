@@ -6,7 +6,7 @@
 |---|---|
 | ブート | GPTのTF1。0x8000にRockchipの初期ローダー、0x800000にU-Boot FIT。RNのp1は `/flash`、p2は `/storage`。extlinuxは `/KERNEL` と `FDTDIR /` を指定し、ブート領域に `rk3566-powkiddy-rgb20-pro.dtb` がある。 |
 | 液晶 | 内蔵DSIの有効モードは1024×768、60 Hz。パネルは `powkiddy,rgb20-pro-panel` で、現在のドライバーは `panel-powkiddy`。バックライトは0〜255。HDMIは未接続。 |
-| 入力 | `rocknix-singleadc-joypad` が `retrogame_joypad` として動作。 `ABS_X/Y/RX/RY` の4軸は各−1800〜1800、デッドゾーンの報告値は32。DTBに十字キー、FN（`BTN_MODE`）、L3/R3があり、音量ボタンは別のGPIO入力。 |
+| 入力 | `rocknix-singleadc-joypad` が `retrogame_joypad` として動作。 `ABS_X/Y/RX/RY` の4軸は各−1800〜1800、デッドゾーンの報告値は32。DTBは `BTN_MODE` を定義している。実機には物理FNキーがない。音量ボタンは別のGPIO入力。 |
 | 音声 | ALSAのHDMIはカード0、内蔵RK817 Codecはカード1（`rk817ext`）。 `Playback Mux` に `HP` と `SPK` がある。番号は現在の起動順。 |
 | Wi-Fi | RTL8723DSがSDIO ID `024C:D723` で接続され、 `rtl8723ds` ドライバーで動作。現行RK3566のRGB10 Max 3と同じID。 |
 | SD | TF1は `fe2b0000.mmc`（mmc1）。 `fe2c0000.mmc`（mmc2）も有効で、今回の起動ではカードは列挙されていない。SD2のマウントと読み書きは未確認。 |
@@ -38,4 +38,18 @@ DockerでGPT、各ファイルシステム、RNのローダー・カーネル・
 
 RNカーネルから内蔵initramfsを取り出して、元の `/init` が `/flash/SYSTEM` と `/storage` をマウントし、カーネルと同じ版のモジュールディレクトリを確認した後、 `/usr/lib/systemd/systemd` に制御を渡すことを確認した。修正版は元のextlinux設定へ戻し、この引き継ぎ先をRGB20 Pro用の起動スクリプトへのリンクとした。起動スクリプトは6.11.4用ドライバーを読み込み、共通のplumOS initを起動する。Dockerでモジュールディレクトリ、リンクの解決先、左右スティック用モジュールの一致を確認した。
 
-既存の試験SDでは、元のファイルのバックアップを作ってから `SYSTEM`、`SYSTEM.md5`、`extlinux/extlinux.conf` を差し替えた。読み戻したSYSTEMのSHA-256は `72313012ce618ad8ca8ae74e3cb3ddda98f42bfaeafd79df19a164f1b9dff186`。差し替え後もカーネルとDTBはRNと一致した。SDを安全に取り出し、実機での再起動は未確認。
+既存の試験SDでは、元のファイルのバックアップを作ってから `SYSTEM`、`SYSTEM.md5`、`extlinux/extlinux.conf` を差し替えた。読み戻したSYSTEMのSHA-256は `72313012ce618ad8ca8ae74e3cb3ddda98f42bfaeafd79df19a164f1b9dff186`。差し替え後もカーネルとDTBはRNと一致した。
+
+## 引き継ぎ修正版の実機確認
+
+差し替えた試験SDから起動し、plumOSの `init` とFEが動作した。TF1のp2は `/storage`、p3は `/storage/user` にマウントされた。Wi-Fiで接続し、USBガジェットの再バインドとホスト側ADBの再起動後にUSB ADBからシェルを開けた。
+
+内蔵DSIは1024×768で、FEの実際の走査バッファを取得し、横向きで上下が正しいことを確認した。RGB20 Proの内蔵液晶ではFEを640×480のレイアウトで描き、1024×768へ1.6倍に拡大するよう変更した。Dockerで再ビルドしたFEをADBで既存の試験SDに適用し、起動したバイナリのハッシュと適用後の画面を確認した。共通のDockerビルドでも同じパッチを適用する。
+
+| スティック | 入力軸 | 実測値 |
+|---|---|---|
+| 左 | `ABS_X`、`ABS_Y` | 両軸とも−1800〜1800 |
+| 右 | `ABS_RX` | −1800〜1800 |
+| 右 | `ABS_RY` | −1800〜1568 |
+
+利用者が左右のスティックを操作し、ADB経由で `retrogame_joypad` の4軸すべてが中心から正負両方向に反応することを確認した。FNの代替は既存の共通入力と同じく、RetroArchがSELECT＋B、対応するPicoArchと単体エミュレータがSELECT＋STARTとした。後者のビルドをRGB20 Proで実行して内蔵の入力デバイスを開けることまで確認した。ゲーム内でのメニュー表示は未試験。

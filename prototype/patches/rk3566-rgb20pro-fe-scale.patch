@@ -1,0 +1,146 @@
+--- a/src/frontend/plumos_fbdev_renderer.h
++++ b/src/frontend/plumos_fbdev_renderer.h
+@@ -166,6 +166,7 @@
+   uint64_t drm_size[2];
+   unsigned char *drm_map[2];
+   uint32_t *drm_landscape;
++  int drm_scale_rgb20pro;
+   int drm_rotate_right;
+   int drm_front;
+   int drm_draw;
+@@ -435,14 +436,7 @@
+   return 1;
+ }
+
+-static int plumos_fbdev_dsi_rotation(void) {
+-  char model[64] = {0};
+-  FILE *file = fopen("/proc/device-tree/model", "rb");
+-  if (!file) {
+-    return 0;
+-  }
+-  (void)fread(model, 1, sizeof(model) - 1, file);
+-  fclose(file);
++static int plumos_fbdev_dsi_rotation(const char *model) {
+   if (strcmp(model, "Anbernic RG ARC") == 0) {
+     return 90;
+   }
+@@ -477,7 +471,8 @@
+   drmModeEncoder *encoder = NULL;
+   int connector_index;
+   int chosen_mode = 0;
+-  int rotation;
++  char model[64] = {0};
++  int rotation = 0;
+   int ok = 0;
+
+   r->drm_fd = open(path, O_RDWR | O_CLOEXEC);
+@@ -528,9 +523,16 @@
+   }
+   r->drm_connector_id = connector->connector_id;
+   r->drm_mode = connector->modes[chosen_mode];
+-  rotation = connector->connector_type == DRM_MODE_CONNECTOR_DSI &&
+-      r->drm_mode.hdisplay < r->drm_mode.vdisplay
+-      ? plumos_fbdev_dsi_rotation() : 0;
++  if (connector->connector_type == DRM_MODE_CONNECTOR_DSI) {
++    FILE *file = fopen("/proc/device-tree/model", "rb");
++    if (file) {
++      (void)fread(model, 1, sizeof(model) - 1, file);
++      fclose(file);
++    }
++    if (r->drm_mode.hdisplay < r->drm_mode.vdisplay) {
++      rotation = plumos_fbdev_dsi_rotation(model);
++    }
++  }
+   if (rotation) {
+     r->drm_rotate_right = rotation == 90;
+     r->drm_landscape = (uint32_t *)calloc(
+@@ -604,6 +606,18 @@
+     r->map_size = (size_t)r->frame_bytes;
+     r->fix.smem_len = (uint32_t)r->map_size;
+     r->mem = (unsigned char *)r->drm_landscape;
++  }
++  /* Keep the 640x480 frontend layout on the higher-density 4:3 panel. */
++  if (strcmp(model, "Powkiddy RGB20 Pro") == 0 &&
++      r->drm_mode.hdisplay == 1024 && r->drm_mode.vdisplay == 768) {
++    r->shadow = calloc(640U * 480U, sizeof(uint32_t));
++    if (r->shadow) {
++      r->drm_scale_rgb20pro = 1;
++      r->var.xres = 640;
++      r->var.yres = 480;
++      r->fix.line_length = 640U * sizeof(uint32_t);
++      r->frame_bytes = (long)r->fix.line_length * r->var.yres;
++    }
+   }
+   r->var.xres_virtual = r->var.xres;
+   r->var.yres_virtual = r->var.yres;
+@@ -619,7 +633,7 @@
+   r->double_buffer = 1;
+   /* Compose in cached RAM, then copy to the write-combined scanout buffer
+    * once. Drawing over the DRM mapping repeatedly is costly on RK3566. */
+-  if (!r->drm_landscape && r->drm_pitch[0] == r->drm_pitch[1]) {
++  if (!r->shadow && !r->drm_landscape && r->drm_pitch[0] == r->drm_pitch[1]) {
+     r->shadow = (unsigned char *)calloc(1, (size_t)r->frame_bytes);
+   }
+   ok = 1;
+@@ -648,6 +662,22 @@
+     drmModeFreeResources(resources);
+   }
+   return ok;
++}
++
++static void plumos_fbdev_drm_scale_rgb20pro(struct plumos_fbdev_renderer *r) {
++  uint32_t row[1024];
++  int previous_y = -1;
++  for (int y = 0; y < 768; y++) {
++    int source_y = (y * 480 + 240) / 768;
++    if (source_y != previous_y) {
++      const uint32_t *source = (const uint32_t *)r->shadow + source_y * 640;
++      for (int x = 0; x < 1024; x++) {
++        row[x] = source[(x * 640 + 320) / 1024];
++      }
++      previous_y = source_y;
++    }
++    memcpy(r->mem + y * r->drm_pitch[r->drm_draw], row, sizeof(row));
++  }
+ }
+
+ static int plumos_fbdev_drm_present(struct plumos_fbdev_renderer *r) {
+@@ -657,7 +687,9 @@
+   if (!r || !r->drm_active) {
+     return 0;
+   }
+-  if (r->shadow) {
++  if (r->drm_scale_rgb20pro) {
++    plumos_fbdev_drm_scale_rgb20pro(r);
++  } else if (r->shadow) {
+     memcpy(r->mem, r->shadow, (size_t)r->frame_bytes);
+   }
+   if (r->drm_landscape) {
+@@ -694,9 +726,11 @@
+   }
+   r->mem = r->drm_map[r->drm_draw];
+   r->map_size = (size_t)r->drm_size[r->drm_draw];
+-  r->frame_bytes =
+-      (long)r->drm_pitch[r->drm_draw] * (long)r->drm_mode.vdisplay;
+-  r->fix.line_length = r->drm_pitch[r->drm_draw];
++  if (!r->drm_scale_rgb20pro) {
++    r->frame_bytes =
++        (long)r->drm_pitch[r->drm_draw] * (long)r->drm_mode.vdisplay;
++    r->fix.line_length = r->drm_pitch[r->drm_draw];
++  }
+   return 1;
+ }
+ #endif
+@@ -968,6 +1002,12 @@
+
+   width = r->var.xres;
+   height = r->var.yres;
++#ifdef PLUMOS_FBDEV_ENABLE_DRM
++  if (r->drm_scale_rgb20pro) {
++    width = r->drm_mode.hdisplay;
++    height = r->drm_mode.vdisplay;
++  }
++#endif
+   output = fopen(path, "wb");
+   if (!output) {
+     snprintf(error, error_size, "open screenshot: %s", strerror(errno));

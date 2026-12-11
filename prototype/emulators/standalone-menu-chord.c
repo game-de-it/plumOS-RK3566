@@ -31,7 +31,8 @@ static bool needs_menu_chord(void)
     size_t length = fread(model, 1, sizeof(model) - 1, file);
     fclose(file);
     return length > 0 && (strcmp(model, "Powkiddy RGB30") == 0 ||
-                          strcmp(model, "Powkiddy RK2023") == 0);
+                          strcmp(model, "Powkiddy RK2023") == 0 ||
+                          strcmp(model, "Powkiddy RGB20 Pro") == 0);
 }
 
 static int open_joypad(void)
