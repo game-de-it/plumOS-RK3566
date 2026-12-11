@@ -35,6 +35,8 @@ def require(relative, executable=False):
 
 
 for system in catalog["systems"]:
+    if system.get("default_cpu_policy") != "ondemand":
+        raise SystemExit(f"Release CPU policy must default to Ondemand: {system['id']}")
     if not system.get("enabled", True):
         raise SystemExit(f"Release system is hidden from the FE: {system['id']}")
     if system.get("builtin_entry"):
@@ -167,14 +169,15 @@ if armsx2:
 
 dreamcast = next(system for system in catalog["systems"] if system["id"] == "dreamcast")
 dreamcast_coverage = next(system for system in coverage["systems"] if system["system_id"] == "dreamcast")
-dreamcast_default = "retroarch:flycast_malisx2"
-flycast_vulkan = routes.get(("dreamcast", dreamcast_default))
+dreamcast_default = "retroarch:flycast2021_malisx2"
+flycast2021_malisx2 = routes.get(("dreamcast", dreamcast_default))
 if (dreamcast["default_launch_profile"] != dreamcast_default or
         dreamcast_coverage["default_launch_profile"] != dreamcast_default or
-        not flycast_vulkan or flycast_vulkan["renderer"] != "malisx2-vulkan-kmsdrm"):
-    raise SystemExit("Dreamcast requires Flycast MaliSX2 with Vulkan as its default")
+        not flycast2021_malisx2 or
+        flycast2021_malisx2["renderer"] != "malisx2-vulkan-kmsdrm" or
+        flycast2021_malisx2["binary"] != "cores/flycast2021_malisx2_libretro.so"):
+    raise SystemExit("Dreamcast requires Flycast 2021 MaliSX2 with Vulkan as its default")
 require("bin/retroarch-vulkan", executable=True)
-require("info/flycast_malisx2_libretro.info")
 
 flycast2021 = routes.get(("dreamcast", "retroarch:flycast2021"))
 saturn = next(system for system in catalog["systems"] if system["id"] == "saturn")
@@ -189,21 +192,17 @@ require("emulator/standalone/yabasanshiro-pirry/SOURCE_COMMIT")
 require("apps/pyxel/lib/libSDL2-2.0.so.0")
 require("factory-defaults/standalone/yabasanshiro/keymapv2.json")
 require("share/runtime/dmc-floor.sh")
-if flycast2021:
-    if flycast2021["renderer"] != "hardware-gles":
-        raise SystemExit("Flycast 2021 requires the KMS GLES renderer")
-    require("info/flycast2021_libretro.info")
-    require("licenses/Flycast2021-LICENSE")
-
-flycast2021_malisx2 = routes.get(("dreamcast", "retroarch:flycast2021_malisx2"))
-if bool(flycast2021_malisx2) != bool(flycast2021):
-    raise SystemExit("Flycast 2021 MaliSX2 requires the Flycast 2021 core and Vulkan runtime")
-if flycast2021_malisx2:
-    if flycast2021_malisx2["renderer"] != "malisx2-vulkan-kmsdrm":
-        raise SystemExit("Flycast 2021 MaliSX2 requires the Vulkan renderer")
-    require("info/flycast2021_malisx2_libretro.info")
-    if require(flycast2021_malisx2["binary"]).read_bytes() != require(flycast2021["binary"]).read_bytes():
-        raise SystemExit("Both Flycast 2021 routes must use the same core build")
+require("bin/plumos-performance-run", executable=True)
+if b"bin/plumos-performance-run\0" not in require("bin/plumos-text-ui", executable=True).read_bytes():
+    raise SystemExit("The frontend must run emulator sessions with the shared performance policy")
+if (not flycast2021 or flycast2021["renderer"] != "hardware-gles" or
+        flycast2021["binary"] != "cores/flycast2021_libretro.so"):
+    raise SystemExit("Flycast 2021 requires the KMS GLES renderer")
+require("info/flycast2021_libretro.info")
+require("info/flycast2021_malisx2_libretro.info")
+require("licenses/Flycast2021-LICENSE")
+if require(flycast2021_malisx2["binary"]).read_bytes() != require(flycast2021["binary"]).read_bytes():
+    raise SystemExit("Both Flycast 2021 routes must use the same core build")
 
 apps = json.loads((frontend / "apps.json").read_text())["apps"]
 for app_id, label, launcher_id in (

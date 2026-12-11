@@ -16,6 +16,8 @@
 | `JELOS_UBOOT` | コミット `97c658238f7ccd436fbdede451bfd7488514a5c8` を含むローカルのJELOS U-Boot Gitリポジトリ |
 | `BL31` | 対応するRockchip rkbinから取り出した `rk3568_bl31_v1.42.elf` |
 | `BOOT_SPLASH_DIR` | `boot-splash.xrgb`、`provision-start.xrgb`、`provision-error.xrgb` を収めたディレクトリ。準備済み素材かmacOS ARM64用の生成スクリプトを使用。 |
+| `GKD_BOOT_PREFIX` | 検証済みのGKD Bubble用SDイメージの先頭16 MiB。1 MiBの位置にある純正FITを照合して使用します。 |
+| `GKD_BOOT_BUNDLE` | 検証済みのGKD Bubbleのブートファイルを収めたtar。`Image`、`dtbs/`、`initramfs-rk3566-gkd-transport-v2.cpio.gz` が必要です。 |
 | `RELEASE_VERSION` | リリース候補に付けるバージョン。 `PLUMOS_RUNTIME_VERSION` として渡します。 |
 
 各入力は絶対パスで指定します。ソースの固定値と参照イメージの照合結果は別途記録しています。ロゴ生成スクリプトには、固定した素材を `refs/mini-PLUS` と `refs/Bubble` に、ホスト用Zigを `tools/` に置いた作業ディレクトリを渡します。出力は `compiled/boot-splash/` に生成されます。[JELOSの由来](../jelos-20240206-source.md) · [ADBの入力情報](../../prototype/README.md#ビルド入力) · [ロゴ生成スクリプト](../../prototype/build-boot-splash.sh)
@@ -38,11 +40,13 @@ PLUMOS_RUNTIME_VERSION="$RELEASE_VERSION" \
 
 ./prototype/build-rk3566-uboot.sh "$JELOS_UBOOT" "$BL31" "$work/u-boot.itb"
 
-./prototype/build-bubble-sd.sh "$JELOS_IMG" "$work/system/SYSTEM" \
+PLUMOS_GKD_BOOT_BUNDLE="$GKD_BOOT_BUNDLE" \
+PLUMOS_GKD_BOOT_PREFIX="$GKD_BOOT_PREFIX" \
+  ./prototype/build-bubble-sd.sh "$JELOS_IMG" "$work/system/SYSTEM" \
   "$BOOT_SPLASH_DIR" "$work/plumOS-RK3566.img" "$work/u-boot.itb"
 ```
 
-SYSTEMの生成では `SYSTEM`、`rk3566-userland.squashfs`、`SHA256SUMS`、`build-runtime-update.py` が出力されます。機種を自動判定する共通イメージには、生成したU-Boot FITを第5引数で渡します。イメージ生成の出力はrawの `.img`、`.img.gz`、`.img.sha256` です。
+SYSTEMの生成では `SYSTEM`、`rk3566-userland.squashfs`、`SHA256SUMS`、`build-runtime-update.py` が出力されます。イメージ生成の第5引数で渡すJELOS U-BootのFITは、8 MiBの位置にある `uboot` パーティションへ書き込みます。GKD Bubbleのファームウェアは1 MiBの位置にある純正FITを読み込み、機種を確認する `boot.scr` から純正カーネル、DMCを有効にしたGKD用DTB、共通GPT構成用のinitramfsを読み込みます。GKD対応を含めた場合、JELOS側のextlinux設定は `/boot/extlinux/` に配置します。どちらの経路も同じSYSTEMと初回セットアップを使います。イメージ生成の出力はrawの `.img`、`.img.gz`、`.img.sha256` です。
 
 ## 検証と配布ファイル
 

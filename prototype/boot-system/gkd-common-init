@@ -1,0 +1,59 @@
+#!/bin/busybox sh
+set -eu
+export PATH=/bin
+bb=/bin/busybox
+
+recover() {
+    echo "plumOS GKD Bubble: $*" >&2
+    while :; do "$bb" sleep 60; done
+}
+
+"$bb" mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+"$bb" mount -t proc proc /proc
+"$bb" mount -t sysfs sysfs /sys
+[ "$("$bb" tr -d '\000' </proc/device-tree/model)" = 'GameKiddy GKD Geek' ] || recover 'unexpected board'
+[ "$("$bb" uname -r)" = '4.19.193-g5a07852a55cf-dirty' ] || recover 'unexpected kernel'
+
+disk=
+for attempt in $("$bb" seq 1 12); do
+    for partition in /dev/mmcblk[0-9]*p3; do
+        [ -b "$partition" ] || continue
+        candidate=${partition%p3}
+        [ -b "${candidate}p4" ] || continue
+        [ "$("$bb" cat "/sys/class/block/${candidate##*/}/device/type")" = SD ] || continue
+        [ "$(/usr/sbin/blkid -s UUID -o value "$partition" || :)" = 2211-3302 ] || continue
+        [ "$(/usr/sbin/blkid -s UUID -o value "${candidate}p4" || :)" = 886d8592-40ad-4e4c-b9c4-fad8076d367a ] || continue
+        disk=$candidate
+        break
+    done
+    [ -z "$disk" ] || break
+    "$bb" sleep 1
+done
+[ -n "$disk" ] || recover 'common boot SD not found'
+"$bb" mount -t vfat -o ro "${disk}p3" /flash || recover 'boot volume mount failed'
+"$bb" mount -t squashfs -o ro,loop /flash/SYSTEM /sysroot || recover 'SYSTEM mount failed'
+mount_part() {
+    if [ "$1" = "$disk" ]; then
+        "$bb" mount -t ext4 -o "$3" "${disk}p4" "$2"
+    else
+        "$bb" mount -t squashfs -o "$3" "$1" "$2"
+    fi
+}
+. /flash/mount-storage.sh
+test -x /sysroot/usr/lib/plumos-353m/init || recover 'plumOS init missing'
+
+while IFS= read -r module; do
+    [ -d "/sys/module/${module%.ko}" ] || "$bb" insmod "/gkd-usb/$module" ||
+        echo "plumOS GKD Bubble: unable to load $module" >&2
+done </gkd-usb/load-order.txt
+"$bb" mkdir -p /dev/gkd-wifi
+"$bb" cp /gkd-wifi/*.bin /gkd-wifi/*.txt /dev/gkd-wifi/
+[ -d /sys/class/net/wlan0 ] || "$bb" insmod /gkd-wifi/bcmdhd.ko \
+    firmware_path=/dev/gkd-wifi/fw_bcmdhd.bin nvram_path=/dev/gkd-wifi/nvram.txt ||
+    echo 'plumOS GKD Bubble: unable to load the Wi-Fi driver' >&2
+
+for fs in /dev /proc /sys /flash /storage; do
+    "$bb" mount --move "$fs" "/sysroot$fs" || recover "could not move $fs"
+done
+exec "$bb" switch_root /sysroot /usr/lib/plumos-353m/init

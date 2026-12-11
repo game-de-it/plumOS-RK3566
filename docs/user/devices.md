@@ -7,6 +7,7 @@ The same SD image selects the board at boot. RGB30 r1 and r2 use the same image.
 | Device | What was checked |
 | --- | --- |
 | Anbernic RG353M | Boot, frontend, SD2, Wi-Fi, USB ADB, and representative emulator, audio and sleep tests |
+| GKD Bubble | Shared-image boot, frontend, USB ADB, first-boot user storage, and Performance clock limits and restoration. [Shared-image validation](../validation/2026-12-11-gkd-bubble-common-boot.md) |
 | Anbernic RG353V | Boot, SD2, USB ADB, power-on with USB connected, and representative emulator, app, audio and sleep tests |
 | Anbernic RG353PS | A user reported that plumOS works on this model. |
 | Anbernic RG ARC-S | Boot from the common image, internal display orientation, six face buttons, SD2, 2.4 GHz Wi-Fi, SSH, and representative emulator, app and sleep tests. |

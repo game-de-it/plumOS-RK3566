@@ -17,6 +17,9 @@ name=$(basename "$output")
 image=plumos-rk3566-bubble-tools:ec81d42
 rgb30_regulator=${PLUMOS_RGB30_CPU_REGULATOR:-auto}
 fit_mount=()
+gkd_mount=()
+gkd_bundle=${PLUMOS_GKD_BOOT_BUNDLE:-}
+gkd_prefix=${PLUMOS_GKD_BOOT_PREFIX:-}
 case "$rgb30_regulator" in
     auto)
         if [ "$#" -ne 5 ]; then
@@ -26,12 +29,28 @@ case "$rgb30_regulator" in
         fit=$(absolute_file "$5")
         test -s "$fit"
         fit_mount=(-v "$fit:/uboot.itb:ro")
+        if grep -aFq 'GKD Bubble: booting the vendor kernel and DTB' "$fit"; then
+            echo 'Rebuild the JELOS FIT with the current build-rk3566-uboot.sh.' >&2
+            exit 2
+        fi
         ;;
     tcs452x|fan53555)
         test "$#" -eq 4
         ;;
     *) echo "Unknown RGB30 CPU regulator: $rgb30_regulator" >&2; exit 2 ;;
 esac
+if [ -n "$gkd_bundle$gkd_prefix" ]; then
+    if [ -z "$gkd_bundle" ] || [ -z "$gkd_prefix" ]; then
+        echo 'Set both PLUMOS_GKD_BOOT_BUNDLE and PLUMOS_GKD_BOOT_PREFIX to include GKD Bubble.' >&2
+        exit 2
+    fi
+    test "$rgb30_regulator" = auto
+    gkd_bundle=$(absolute_file "$gkd_bundle")
+    gkd_prefix=$(absolute_file "$gkd_prefix")
+    test -s "$gkd_bundle"
+    test -s "$gkd_prefix"
+    gkd_mount=(-v "$gkd_bundle:/gkd-boot.tar:ro" -v "$gkd_prefix:/gkd-prefix.bin:ro")
+fi
 test "$(shasum -a 256 "$source" | cut -d ' ' -f 1)" = 281bf1c1faf7f4c9d044f59677075fbb9af99d2a8d01f873c23c13587668c73f
 test -f "$system"
 for frame in boot-splash provision-start provision-error; do
@@ -45,6 +64,7 @@ for file in "$output" "$output.partial" "$output.gz" "$output.gz.partial"; do te
 docker run --rm -i --privileged --user 0 --platform linux/arm64 \
     -v "$source:/stock:ro" -v "$system:/system:ro" -v "$splash:/splash:ro" \
     ${fit_mount[@]+"${fit_mount[@]}"} \
+    ${gkd_mount[@]+"${gkd_mount[@]}"} \
     -v "$prototype:/prototype:ro" -v "$out_dir:/output" "$image" bash -s -- "$name" "$rgb30_regulator" <<'BUILD'
 set -euo pipefail
 image=/output/$1
@@ -63,6 +83,17 @@ trap cleanup EXIT
 if ! command -v dtc >/dev/null; then
     apt-get update
     apt-get install -y --no-install-recommends device-tree-compiler
+fi
+if [ -f /gkd-boot.tar ]; then
+    if ! command -v cpio >/dev/null; then
+        apt-get update -qq
+        apt-get install -y --no-install-recommends cpio
+    fi
+    if ! command -v mkimage >/dev/null; then
+        apt-get update -qq
+        apt-get install -y --no-install-recommends u-boot-tools
+    fi
+    bash /prototype/stage-gkd-bubble-boot.sh /gkd-boot.tar "$work/plumos-gkd"
 fi
 
 cc -static -Os -s -Wall -Wextra -Werror /prototype/boot-splash.c -o "$work/boot-splash"
@@ -106,6 +137,20 @@ mount "$work/p4" "$work/storage"
         sed 's|  rk3566-rgb30-linux.dtb$|  plumos-board/rk3566-rgb30-tcs452x.dtb|' "$work/boot.sha256" | sha256sum -c -
     fi
     install -m 644 "$work/rk3566-rg-arc-linux.dtb" .
+    if [ -d "$work/plumos-gkd" ]; then
+        awk 'toupper($1) ~ /^(LINUX|KERNEL)$/ && $2 == "/KERNEL" { found=1 } END { exit !found }' \
+            extlinux/extlinux.conf
+        cp -R "$work/plumos-gkd" .
+        for asset in Image initrd.gz lcd.dtb hdmi.dtb; do
+            cmp "$work/plumos-gkd/$asset" "plumos-gkd/$asset"
+        done
+        # Each prefix tries extlinux before scripts. Give the GKD script the
+        # root prefix and let the ordinary JELOS scan continue under /boot.
+        mkdir -p boot
+        mv extlinux boot/
+        mkimage -A arm -T script -C none -n 'plumOS GKD Bubble' \
+            -d /prototype/boot-system/gkd-vendor-boot.cmd boot.scr
+    fi
     cmp /system SYSTEM
     # Replacing the FAT file can leave original SYSTEM bytes in unused clusters.
     free_kib=$(df -Pk . | awk 'NR==2 {print $4}')
@@ -140,6 +185,7 @@ loop=
 
 python3 - "$partial" "$rgb30_regulator" "$work" <<'PY'
 from pathlib import Path
+import hashlib
 import struct
 import subprocess
 import sys
@@ -192,6 +238,29 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
     candidate.write(resource)
     candidate.seek(resource_offset)
     assert candidate.read(resource_size) == resource
+
+    vendor_prefix = Path('/gkd-prefix.bin')
+    if vendor_prefix.is_file():
+        # The GKD vendor SPL reads MMC LBA 0x800. The JELOS SPL reads the
+        # "uboot" partition (LBA 0x4000), with 0x4000 as its raw fallback.
+        offset = 0x100000
+        size = 0x1c0200
+        with vendor_prefix.open('rb') as source:
+            assert source.seek(0, 2) == boot_end
+            source.seek(offset)
+            vendor_fit = source.read(size)
+        assert vendor_fit.startswith(bytes.fromhex('d00dfeed'))
+        assert hashlib.sha256(vendor_fit).hexdigest() == (
+            '36548e5b89d331c2282afc226f54dd0d48e7eb797badc2f9fdac0b43b9078b92'
+        )
+        first = struct.unpack_from('<Q', uboot_partition, 32)[0]
+        assert offset + size <= first * sector
+        candidate.seek(offset)
+        assert candidate.read(size) == bytes(size)
+        candidate.seek(offset)
+        candidate.write(vendor_fit)
+        candidate.seek(offset)
+        assert candidate.read(size) == vendor_fit
 
     backup = struct.unpack_from('<Q', header, 32)[0]
     for file in (original, candidate):

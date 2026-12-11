@@ -140,7 +140,6 @@ catalog = json.loads(path.read_text())
 systems = {system["id"]: system for system in catalog["systems"]}
 # DRM presentation runs on its own thread (see assemble-runtime.sh), so the
 # low-load routes can keep Bubble's ondemand policy and gpSP default.
-systems["pyxel"]["default_cpu_policy"] = "performance"
 j2me = systems["j2me"]
 assert j2me["launch_profiles"] == ["retroarch:squirreljme"]
 j2me["launch_profiles"] = ["retroarch:freej2me_plus"]

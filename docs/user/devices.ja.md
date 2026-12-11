@@ -7,6 +7,7 @@
 | 機種 | 実機での確認範囲 |
 | --- | --- |
 | Anbernic RG353M | 起動、フロントエンド、SD2、Wi-Fi、USB ADB、代表的なエミュレータ・音声・スリープ |
+| GKD Bubble | 共通IMGからの起動、フロントエンド、USB ADB、初回の利用者領域作成、Performanceでの上限到達と終了後の復元。[共通IMGの実機検証](../validation/2026-12-11-gkd-bubble-common-boot.md) |
 | Anbernic RG353V | 起動、SD2、USB ADB、USB接続中の電源投入、代表的なエミュレータ・Apps・音声・スリープ |
 | Anbernic RG353PS | 利用者から実機での動作報告あり。 |
 | Anbernic RG ARC-S | 共通IMGからの起動、内蔵画面の向き、6ボタン、SD2、2.4 GHz Wi-Fi、SSH、代表的なエミュレータ・Apps・スリープを確認。 |

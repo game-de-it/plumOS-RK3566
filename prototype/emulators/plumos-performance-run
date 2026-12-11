@@ -1,0 +1,97 @@
+#!/bin/sh
+set -eu
+
+policy=$1
+shift
+root=${0%/bin/*}
+RUNTIME_ROOT=${PLUMOS_RUNTIME_ROOT:-/run/plumos}
+state=$RUNTIME_ROOT/performance
+gpu=${PLUMOS_DEVFREQ_ROOT:-/sys/class/devfreq}/fde60000.gpu
+cpu_control=$root/bin/plumos-cpu-control
+child=
+
+# The ordinary path needs no journal until a Performance session has run.
+if [ "$policy" != performance ] && [ ! -d "$state" ]; then
+    exec "$@"
+fi
+
+. "$root/share/runtime/dmc-floor.sh"
+
+restore_gpu() {
+    [ -f "$state/gpu" ] || return 0
+    read -r previous applied <"$state/gpu" || return 1
+    case "$previous:$applied" in
+        :*|*:|*[!0-9:]*) return 1 ;;
+    esac
+    read -r current <"$gpu/min_freq" || return 1
+    if [ "$current" = "$applied" ]; then
+        printf '%s\n' "$previous" >"$gpu/min_freq" || return 1
+    fi
+    rm -f "$state/gpu"
+}
+
+restore() {
+    plumos_dmc_restore || printf '%s\n' 'Performance: could not restore memory clock' >&2
+    restore_gpu || printf '%s\n' 'Performance: could not restore GPU clock' >&2
+    if [ -f "$state/cpu" ]; then
+        "$cpu_control" restore "$state/cpu" ||
+            printf '%s\n' 'Performance: could not restore CPU governor' >&2
+    fi
+}
+
+raise_gpu_floor() {
+    [ -w "$gpu/min_freq" ] && [ -r "$gpu/available_frequencies" ] || return 0
+    read -r minimum <"$gpu/min_freq" && read -r maximum <"$gpu/max_freq" || return 1
+    case "$minimum:$maximum" in
+        :*|*:|*[!0-9:]*) return 1 ;;
+    esac
+    target=$(plumos_devfreq_floor_target "$gpu/available_frequencies" 0 "$maximum") || return 1
+    [ -n "$target" ] && [ "$target" -gt "$minimum" ] || return 0
+    printf '%s %s\n' "$minimum" "$target" >"$state/gpu.next" &&
+        mv "$state/gpu.next" "$state/gpu" || return 1
+    printf '%s\n' "$target" >"$gpu/min_freq"
+}
+
+stop() {
+    trap '' HUP INT TERM
+    if [ -n "$child" ]; then
+        kill -TERM "$child" 2>/dev/null || :
+        wait "$child" || :
+    fi
+    exit "$1"
+}
+
+mkdir -p "$state"
+exec 9>>"$state/lock"
+flock -n 9 || {
+    printf '%s\n' 'Performance: another launch is already managing the clocks' >&2
+    exit 1
+}
+restore
+if [ "$policy" != performance ]; then
+    if [ -f "$RUNTIME_ROOT/retroarch/flycast-dmc-min-freq" ]; then
+        plumos_dmc_recover || printf '%s\n' 'Performance: could not recover memory clock' >&2
+    fi
+    exec "$@" 8>&- 9>&-
+fi
+
+trap restore EXIT
+trap 'stop 129' HUP
+trap 'stop 130' INT
+trap 'stop 143' TERM
+
+if [ ! -f "$state/cpu" ] && "$cpu_control" snapshot "$state/cpu"; then
+    "$cpu_control" apply performance || printf '%s\n' 'Performance: could not set CPU governor' >&2
+fi
+if [ ! -f "$state/gpu" ]; then
+    raise_gpu_floor || printf '%s\n' 'Performance: could not set GPU clock floor' >&2
+fi
+# The shared DMC lock also prevents a nested emulator from replacing this floor.
+plumos_dmc_apply 0 || printf '%s\n' 'Performance: could not set memory clock floor' >&2
+
+"$@" 8>&- 9>&- &
+child=$!
+status=0
+wait "$child" || status=$?
+child=
+exit "$status"

@@ -39,15 +39,35 @@ mount -o ro "$work/p3" "$work/flash"
 test -r "$work/flash/post-sysroot.sh"
 test -x "$work/flash/plumos-splash/boot-splash"
 test "$(stat -c %s "$work/flash/plumos-splash/boot-splash.xrgb")" = 1228800
-python3 - "$work/flash/rk3566-rg-arc-linux.dtb" <<'PY'
+python3 - "$work/flash" <<'PY'
 import hashlib
 from pathlib import Path
 import struct
 import sys
+import zlib
 
+flash = Path(sys.argv[1])
 with Path('/image').open('rb') as image:
     image.seek(24576 * 512)
     resource = image.read(4 * 1024 * 1024)
+    if (flash / 'plumos-gkd').is_dir():
+        image.seek(0x100000)
+        vendor_fit = image.read(0x1c0200)
+        assert hashlib.sha256(vendor_fit).hexdigest() == (
+            '36548e5b89d331c2282afc226f54dd0d48e7eb797badc2f9fdac0b43b9078b92'
+        )
+        image.seek(0x800000)
+        assert image.read(4) == bytes.fromhex('d00dfeed')
+        assert (flash / 'boot/extlinux/extlinux.conf').is_file()
+        assert not (flash / 'extlinux/extlinux.conf').exists()
+        script = (flash / 'boot.scr').read_bytes()
+        magic, _, _, size, _, _, crc = struct.unpack_from('>7I', script)
+        payload = script[64:]
+        assert magic == 0x27051956 and size == len(payload)
+        assert zlib.crc32(payload) == crc
+        for name in ('Image', 'initrd.gz', 'lcd.dtb', 'hdmi.dtb'):
+            assert (flash / 'plumos-gkd' / name).stat().st_size > 0
+        print('GKD and JELOS FIT locations, boot script and boot files verified.')
 assert resource[:4] == b'RSCE'
 count = struct.unpack_from('<I', resource, 12)[0]
 selected = []
@@ -57,7 +77,7 @@ for index in range(1, count + 1):
         data = resource[offset * 512:offset * 512 + size]
         assert tag == b'ENTR' and hash_size == 20 and hashlib.sha1(data).digest() == digest[:hash_size]
         selected.append(data)
-assert selected == [Path(sys.argv[1]).read_bytes()]
+assert selected == [(flash / 'rk3566-rg-arc-linux.dtb').read_bytes()]
 print('RG-ARC resource entry, DTB and SHA-1 verified.')
 PY
 unsquashfs -no-progress -d "$root" "$work/flash/SYSTEM"

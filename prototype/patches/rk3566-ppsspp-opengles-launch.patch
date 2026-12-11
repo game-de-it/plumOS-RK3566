@@ -60,7 +60,7 @@
      set +e
      (
          cd "$runtime"
-@@ -203,12 +227,24 @@
+@@ -203,12 +227,28 @@
          export XDG_CONFIG_HOME="$config_root"
          export XDG_DATA_HOME="$state_root/data"
          export XDG_CACHE_HOME="$cache_root"
@@ -71,6 +71,7 @@
 -        if [ "$("$BB" uname -r)" = 4.19.172 ]; then
 -            export LD_PRELOAD="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"
 +        export PLUMOS_PPSSPP_BACKEND="$ppsspp_backend"
++        unset PLUMOS_GKD_MALISX2_PRIMARY_PLANE
 +        if [ "$ppsspp_backend" = gles2 ]; then
 +            unset VK_DRIVER_FILES VK_ICD_FILENAMES VK_ADD_DRIVER_FILES
 +            export LD_LIBRARY_PATH="${rgb10_sdl_dir:+$rgb10_sdl_dir:}$PLUMOS_ROOT/emulator/lib:$runtime/lib:/usr/lib"
@@ -84,14 +85,17 @@
 +            export VK_DRIVER_FILES="$vulkan/malisx2_icd.json"
 +            export VK_ICD_FILENAMES="$VK_DRIVER_FILES"
 +            unset VK_ADD_DRIVER_FILES LD_PRELOAD SDL_VIDEO_EGL_DRIVER SDL_VIDEO_GL_DRIVER
-+            if [ "$("$BB" uname -r)" = 4.19.172 ]; then
++            if [ "$("$BB" tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = 'GameKiddy GKD Geek' ]; then
++                export PLUMOS_GKD_MALISX2_PRIMARY_PLANE=1
++                export LD_PRELOAD="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"
++            elif [ "$("$BB" uname -r)" = 4.19.172 ]; then
 +                export LD_PRELOAD="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"
 +            fi
 +            graphics=vulkan
          fi
          export SDL_VIDEODRIVER=kmsdrm
          export SDL_AUDIODRIVER=alsa
-@@ -220,7 +256,7 @@
+@@ -220,7 +260,7 @@
          else
              set --
          fi
@@ -100,7 +104,7 @@
      ) >>"$log" 2>&1 &
      ppsspp_pid=$!
  
-@@ -235,17 +271,6 @@
+@@ -235,17 +275,6 @@
      exit "$rc"
  fi
  

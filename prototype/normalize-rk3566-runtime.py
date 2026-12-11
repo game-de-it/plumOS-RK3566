@@ -251,7 +251,7 @@ flycast2021_malisx2_id = "flycast2021_malisx2"
 flycast2021_malisx2_profile = f"retroarch:{flycast2021_malisx2_id}"
 flycast2021_malisx2_core = f"cores/{flycast2021_malisx2_id}_libretro.so"
 flycast2021_malisx2_info = f"info/{flycast2021_malisx2_id}_libretro.info"
-flycast2021_malisx2 = flycast2021 and flycast_vulkan
+flycast2021_malisx2 = flycast2021 and vulkan_retroarch
 if flycast2021_malisx2 or n64_malisx2 or n64_alternatives:
     launcher = root / "bin/plumos-retroarch-launch"
     if 'flycast_malisx2|flycast2021_malisx2' not in launcher.read_text():
@@ -340,25 +340,36 @@ if flycast2021:
         changed.add("bin/plumos-retroarch-launch")
 
 dmc_floor = "share/runtime/dmc-floor.sh"
-if flycast2021 or (root / "emulator/standalone/armsx2/armsx2-sdl").is_file():
-    path = root / dmc_floor
-    path.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(prototype / "emulators/dmc-floor.sh", path)
-    changed.add(dmc_floor)
+performance_runner = "bin/plumos-performance-run"
+(root / dmc_floor).parent.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(prototype / "emulators/dmc-floor.sh", root / dmc_floor)
+shutil.copyfile(prototype / "emulators/plumos-performance-run", root / performance_runner)
+(root / performance_runner).chmod(0o755)
+changed.update((dmc_floor, performance_runner))
 
 if vulkan_retroarch and (root / malisx2_legacy_kms).is_file():
     launcher = root / "bin/plumos-retroarch-launch"
     original = launcher.read_text()
     anchor = "    unset VK_ADD_DRIVER_FILES\n    drm_preload=\n"
-    configured = anchor + (
+    legacy = anchor + (
         '    if [ "$(uname -r)" = 4.19.172 ]; then\n'
         '        drm_preload="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"\n'
         '    fi\n'
     )
+    configured = anchor + (
+        '    unset PLUMOS_GKD_MALISX2_PRIMARY_PLANE\n'
+        '    if [ "$("$BB" tr -d \'\\000\' </proc/device-tree/model 2>/dev/null || :)" = \'GameKiddy GKD Geek\' ]; then\n'
+        '        export PLUMOS_GKD_MALISX2_PRIMARY_PLANE=1\n'
+        '        drm_preload="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"\n'
+        '    elif [ "$(uname -r)" = 4.19.172 ]; then\n'
+        '        drm_preload="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"\n'
+        '    fi\n'
+    )
     if configured not in original:
-        if original.count(anchor) != 1:
+        old = legacy if legacy in original else anchor
+        if original.count(old) != 1:
             raise SystemExit("Cannot locate the MaliSX2 DRM preload setting")
-        write(launcher, original.replace(anchor, configured), original)
+        write(launcher, original.replace(old, configured), original)
     changed.add(malisx2_legacy_kms)
 
 shader_root = root / "share/retroarch/shaders"
@@ -395,6 +406,9 @@ for path in (
                 "menu": "apps",
             })
     elif path == root / "config/frontend/systems.json":
+        for system in updated["systems"]:
+            system["default_cpu_policy"] = "ondemand"
+            system.pop("default_cpu_freq_khz", None)
         if mame2010:
             for system in updated["systems"]:
                 if system["id"] in mame2010_systems and mame2010_profile not in system["launch_profiles"]:
@@ -413,10 +427,10 @@ for path in (
         if ppsspp_gles_profile not in psp["launch_profiles"]:
             psp["launch_profiles"].append(ppsspp_gles_profile)
         dreamcast = next(system for system in updated["systems"] if system["id"] == "dreamcast")
-        if flycast_vulkan:
-            dreamcast["default_launch_profile"] = flycast_profile
-            if flycast_profile not in dreamcast["launch_profiles"]:
-                dreamcast["launch_profiles"].append(flycast_profile)
+        if flycast2021_malisx2:
+            dreamcast["default_launch_profile"] = flycast2021_malisx2_profile
+        if flycast_vulkan and flycast_profile not in dreamcast["launch_profiles"]:
+            dreamcast["launch_profiles"].append(flycast_profile)
         if flycast2021 and flycast2021_profile not in dreamcast["launch_profiles"]:
             dreamcast["launch_profiles"].append(flycast2021_profile)
         if flycast2021_malisx2 and flycast2021_malisx2_profile not in dreamcast["launch_profiles"]:
@@ -503,8 +517,8 @@ for path in (
                 "rendering": "mali-g52-kmsdrm-gles2",
             })
         dreamcast = next(system for system in updated["systems"] if system["system_id"] == "dreamcast")
-        if flycast_vulkan:
-            dreamcast["default_launch_profile"] = flycast_profile
+        if flycast2021_malisx2:
+            dreamcast["default_launch_profile"] = flycast2021_malisx2_profile
         if flycast_vulkan and not any(route["profile"] == flycast_profile for route in dreamcast["routes"]):
             flycast = next(route for route in dreamcast["routes"] if route["profile"] == "retroarch:flycast")
             dreamcast["routes"].append({
@@ -865,8 +879,7 @@ for path in root.glob("components/*/checksums.sha256"):
         new_files = (arc_yaba_keymap.relative_to(root).as_posix(), arc_yaba_setup.relative_to(root).as_posix())
         if (root / malisx2_legacy_kms).is_file():
             new_files += (malisx2_legacy_kms,)
-        if dmc_floor in changed:
-            new_files += (dmc_floor,)
+        new_files += (dmc_floor, performance_runner)
     recorded = {line.split("  ", 1)[1] for line in entries}
     for relative in new_files:
         if relative not in recorded:

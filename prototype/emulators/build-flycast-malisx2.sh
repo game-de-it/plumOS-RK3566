@@ -1,17 +1,21 @@
 #!/bin/bash
 set -euo pipefail
 
-if [ "$#" -lt 2 ] || [ "$#" -gt 3 ] || { [ "$#" -eq 3 ] && [ "$3" != --retroarch-only ]; }; then
-    echo "Usage: $0 PREPARED_BUBBLE_SOURCE NEW_OUTPUT_DIRECTORY [--retroarch-only]" >&2
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ] || {
+    [ "$#" -eq 3 ] && [ "$3" != --retroarch-only ] && [ "$3" != --flycast-only ]
+}; then
+    echo "Usage: $0 PREPARED_BUBBLE_SOURCE NEW_OUTPUT_DIRECTORY [--retroarch-only|--flycast-only]" >&2
     exit 2
 fi
 source=$(cd "$1" && pwd)
 mkdir "$2"
 output=$(cd "$2" && pwd)
+prototype=$(cd "$(dirname "$0")/.." && pwd)
 image=plumos-rk3566-bubble-tools:ec81d42
 
 docker run --rm -i --platform linux/arm64 \
-    -v "$source:/base:ro" -v "$output:/out" "$image" bash -s -- "${3:-}" <<'BUILD'
+    -v "$source:/base:ro" -v "$output:/out" \
+    -v "$prototype/patches:/patches:ro" "$image" bash -s -- "${3:-}" <<'BUILD'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
@@ -51,6 +55,7 @@ build_flycast() (
     checkout https://github.com/libretro/flycast.git \
         2ff10303554f9ab310bd4a71252d4b2519a6b523 "$work/flycast"
     cd "$work/flycast"
+    git apply /patches/rk3566-flycast-vulkan-clip-depth.patch
     make -j4 platform=odroidc4 HAVE_VULKAN=1 CC_AS=cc
     install -m644 flycast_libretro.so /out/flycast_malisx2_libretro.so
     strip --strip-unneeded /out/flycast_malisx2_libretro.so
@@ -63,6 +68,15 @@ if [ "${1:-}" = --retroarch-only ]; then
         exit 1
     }
     (cd /out && sha256sum retroarch-vulkan > SHA256SUMS)
+    exit 0
+fi
+
+if [ "${1:-}" = --flycast-only ]; then
+    build_flycast > /out/flycast-build.log 2>&1 || {
+        tail -n 30 /out/flycast-build.log >&2
+        exit 1
+    }
+    (cd /out && sha256sum flycast_malisx2_libretro.so > SHA256SUMS)
     exit 0
 fi
 
