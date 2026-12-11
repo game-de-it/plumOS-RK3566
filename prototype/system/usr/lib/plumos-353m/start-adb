@@ -2,7 +2,7 @@
 set -eu
 payload=${PLUMOS_PAYLOAD:-/usr/lib/plumos-353m}
 configfs=/sys/kernel/config
-controller=fcc00000.dwc3
+controller=${PLUMOS_USB_UDC:-fcc00000.dwc3}
 gadget="$configfs/usb_gadget/plumos353m"
 functionfs=/dev/usb-ffs/adb
 daemon=

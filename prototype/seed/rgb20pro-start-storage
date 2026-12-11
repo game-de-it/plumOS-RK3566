@@ -1,0 +1,13 @@
+#!/bin/sh
+set -eu
+
+flash=$(awk '$2 == "/flash" { print $1 }' /proc/mounts)
+case "$flash" in /dev/mmcblk[0-9]*p1) ;; *) exit 1 ;; esac
+disk=${flash%p1}
+test "$(awk '$2 == "/storage" && $3 == "ext4" { print $1 }' /proc/mounts)" = "${disk}p2"
+test "$(blkid -s LABEL -o value "${disk}p3")" = PLUMOS
+mkdir -p /storage/user
+grep -qs ' /storage/user ' /proc/mounts ||
+    mount -t vfat -o rw,noatime "${disk}p3" /storage/user
+mkdir -p /storage/user/Roms /storage/user/BIOS /storage/user/Images
+printf '%s\n' rgb20pro > /storage/plumos-rk3566/provision/ready

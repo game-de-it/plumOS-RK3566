@@ -37,11 +37,13 @@ printf 'plumOS init: online CPUs %s\n' "$(cat /sys/devices/system/cpu/online)"
 # JELOS 20240206 configures RG353M's mem suspend to use s2idle. Without
 # this board quirk the vendor kernel selects deep, which did not resume on
 # this device under USB power even with an RTC wakealarm.
-if grep -qw s2idle /sys/power/mem_sleep &&
-    printf 's2idle\n' > /sys/power/mem_sleep; then
-    echo "plumOS init: JELOS RG353M mem sleep mode $(cat /sys/power/mem_sleep)"
-else
-    echo 'plumOS init: could not select RG353M mem sleep mode'
+if [ "${PLUMOS_KEEP_KERNEL_MEM_SLEEP:-0}" != 1 ]; then
+    if grep -qw s2idle /sys/power/mem_sleep &&
+        printf 's2idle\n' > /sys/power/mem_sleep; then
+        echo "plumOS init: JELOS RG353M mem sleep mode $(cat /sys/power/mem_sleep)"
+    else
+        echo 'plumOS init: could not select RG353M mem sleep mode'
+    fi
 fi
 
 frontend=
@@ -287,7 +289,7 @@ mark_ready() {
         kill -0 "$frontend" 2>/dev/null &&
         [ -s /tmp/plumos-fe-ready ] || return 0
     [ -z "$adb_pid" ] ||
-        [ "$(cat /sys/kernel/config/usb_gadget/plumos353m/UDC 2>/dev/null)" = fcc00000.dwc3 ] || return 0
+        [ "$(cat /sys/kernel/config/usb_gadget/plumos353m/UDC 2>/dev/null)" = "${PLUMOS_USB_UDC:-fcc00000.dwc3}" ] || return 0
     if [ -f /dev/plumos-system-active ]; then
         hash=$(cat /dev/plumos-system-active)
         [ "$(cat "$system_state/pending" 2>/dev/null)" = "$hash" ] || return 0

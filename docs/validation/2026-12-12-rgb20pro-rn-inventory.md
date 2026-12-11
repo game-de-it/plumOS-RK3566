@@ -18,3 +18,16 @@ RNのKERNEL、ブート領域の先頭16 MiB、extlinux設定、配布DTB、稼�
 既存共通IMGのJELOS側はLinux 4.19.172を使う。RGB20 Proの液晶とADC切替式のスティックにはRN固有のドライバーとDTBの組が必要であり、採取した6.11.4用DTBを4.19.172へそのまま入れる構成は前提にしない。起動済みのRNの組でRK3566ユーザーランドを検証する場合も、RNのp1/p2と共通IMGのp3/p4/p5の引き継ぎ、ボード判定、カーネルに合うモジュールの組み込みが必要になる。
 
 [plumOS-RN](https://github.com/game-de-it/plumOS-RN) · [ROCKNIXのRGB20 Pro資料](https://rocknix.org/devices/powkiddy/rgb20-pro/)
+
+## RK3566ユーザーランドの試験SD
+
+`build-rgb20pro-trial-sd.sh` でRGB20 Pro専用の試験イメージをDockerから生成した。RNのRockchipローダーとFIT、Linux 6.11.4、RGB20 ProのDTBをバイト単位で維持した。RNと同じTF1のp1からextlinuxで起動し、追加のinitramfsでRK3566のSYSTEMをマウントして共通のplumOS initへ引き継ぐ。p2はRNと同じ位置に作成した固定サイズのSTORAGE、p3はROM等を置く固定サイズのPLUMOS。共通IMGとの起動統合は実機確認後の作業。
+
+RNの同じカーネルから採取した左右スティック用ドライバー、USB FunctionFS、RTL8723DSとその依存モジュールを収録した。RK3566のフロントエンドは稼働中のパネル解像度と `retrogame_joypad` の入力を使う。
+
+DockerでGPT、各ファイルシステム、RNのローダー・カーネル・DTBの一致、initramfs、モジュールの一致、SYSTEMから取り出したフロントエンドの実行を確認した。RGB20 Pro実機での起動・液晶・左右スティックの操作は書き込み後に確認する。
+
+| ファイル | SHA-256 |
+|---|---|
+| `plumOS-RK3566-RGB20PRO-test.img` | `8a346997a2a8cd231676bb19247cdab844ade3e2e9058cf80afab90c37e0a554` |
+| `plumOS-RK3566-RGB20PRO-test.img.gz` | `7f9ce1e594ef8e9f8627b0ace612d87b470e6201ed1d4abdb0af0025689fd854` |

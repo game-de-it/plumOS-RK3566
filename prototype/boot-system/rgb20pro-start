@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+[ "$(tr -d '\000' </proc/device-tree/model)" = 'Powkiddy RGB20 Pro' ]
+[ "$(uname -r)" = '6.11.4' ]
+payload=/usr/lib/plumos-353m
+drivers=$payload/hardware/rgb20pro/6.11.4
+export PLUMOS_USB_UDC=fcc00000.usb
+export PLUMOS_KEEP_KERNEL_MEM_SLEEP=1
+
+# Load the RN modules that match this kernel before starting the shared services.
+for file in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds; do
+    module=$(printf '%s\n' "$file" | tr - _)
+    [ -d "/sys/module/$module" ] || /usr/bin/busybox insmod "$drivers/$file.ko" ||
+        echo "plumOS RGB20 Pro: could not load $file" >&2
+done
+exec "$payload/init"
