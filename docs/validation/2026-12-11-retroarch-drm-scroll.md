@@ -123,6 +123,6 @@ plumOS-RK3566では、KMS上のOpenGL ESの標準GLSLに、表示画素がまた
 
 共通イメージ `plumOS-RK3566-scroll-7df0b53.img` のSHA-256は `cade46aecc35f69843e8ad7ace8a2eb76c5814524c43cbb9d839e558124e79f0`。gzip版のSHA-256は `9039cb796faa95eae824ff4680267822fa8ccdf623e31135e71f4de9fe3d7c01`。Dockerでp5の初回作成、再起動後の続行、既存データの保持、SYSTEM更新と復旧に合格した。今回生成したイメージからの実機起動試験は未実施。
 
-2026年12月12日（JST）。RG-ARCで上記イメージの起動と補間入りRetroArchのハッシュを確認した。当初のイメージは暫定対策のバイリニアONを初期値として残していた。SDを差し替えず、ADBで起動中の『Streets of Rage 2』のバイリニアをOFFに変更し、Core Provided・整数スケールOFFと合わせて設定画面で確認した。次回起動用の共有設定も同じ値にした。
+2026年12月12日（JST）。RG-ARCで上記イメージの起動と補間入りRetroArchのハッシュを確認した。当初のイメージは暫定対策のバイリニアONを初期値として残していた。SDを差し替えず、ADBで起動中の『Streets of Rage 2』のバイリニアをOFFに変更し、Core Provided・整数スケールOFFと合わせて設定画面で確認した。次回起動用の共有設定も同じ値にした。利用者がRG-ARCの内蔵画面で横スクロールが滑らかなことを目視し、音飛びが聞こえないことも確認した。
 
 コミット `4209b3c` で共通の初期値をバイリニアOFFにし、旧初期値をONに移行する処理を廃止した。再生成した `plumOS-RK3566-scroll-4209b3c.img` のSHA-256は `93a42058953ebbe07cc63fd804065a0b569f748c94da181e4169b10f3ad174fc`。gzip版は `6e1eea60725b7ea3856379bdefa347ee48579ed875b17f9fd17c36be89da02a4`。イメージから読み戻した初期設定、ユーザーがONに変更した場合の保持、初回セットアップ、SYSTEM更新と復旧をDockerで確認した。
