@@ -1,0 +1,20 @@
+# Powkiddy RGB20 ProのplumOS-RN実機調査
+
+2026年12月12日（JST）。plumOS-RN 20241121を起動したRGB20 Proから、SSHで読み取り専用の調査を行った。機種名は `Powkiddy RGB20 Pro`、互換名は `powkiddy,rgb20-pro` と `rockchip,rk3566`。実行中のカーネルはAArch64 Linux 6.11.4、PID 1はsystemd、デバイスツリーが報告するU-Bootは2024.10。
+
+| 項目 | 実機で確認した内容 |
+|---|---|
+| ブート | GPTのTF1。0x8000にRockchipの初期ローダー、0x800000にU-Boot FIT。RNのp1は `/flash`、p2は `/storage`。extlinuxは `/KERNEL` と `FDTDIR /` を指定し、ブート領域に `rk3566-powkiddy-rgb20-pro.dtb` がある。 |
+| 液晶 | 内蔵DSIの有効モードは1024×768、60 Hz。パネルは `powkiddy,rgb20-pro-panel` で、現在のドライバーは `panel-powkiddy`。バックライトは0〜255。HDMIは未接続。 |
+| 入力 | `rocknix-singleadc-joypad` が `retrogame_joypad` として動作。 `ABS_X/Y/RX/RY` の4軸は各−1800〜1800、デッドゾーンの報告値は32。DTBに十字キー、FN（`BTN_MODE`）、L3/R3があり、音量ボタンは別のGPIO入力。 |
+| 音声 | ALSAのHDMIはカード0、内蔵RK817 Codecはカード1（`rk817ext`）。 `Playback Mux` に `HP` と `SPK` がある。番号は現在の起動順。 |
+| Wi-Fi | RTL8723DSがSDIO ID `024C:D723` で接続され、 `rtl8723ds` ドライバーで動作。現行RK3566のRGB10 Max 3と同じID。 |
+| SD | TF1は `fe2b0000.mmc`（mmc1）。 `fe2c0000.mmc`（mmc2）も有効で、今回の起動ではカードは列挙されていない。SD2のマウントと読み書きは未確認。 |
+| USB | `fcc00000.usb` のDWC3 UDCが存在し、DTBはPeripheral指定。調査時のUDCは未接続、SSHはWi-Fi経由。USB ADBの実機動作は未確認。 |
+| 電源・性能 | RNではCPU 4コアがオンラインで、最大OPPは1,800 MHz。GPUの最大OPPは800 MHz。 `mem` の選択は `deep`。スリープ復帰は未試験。 |
+
+RNのKERNEL、ブート領域の先頭16 MiB、extlinux設定、配布DTB、稼働中のFDT、カーネル設定をローカルに保存し、ハッシュを記録した。物理ボタンの押下試験、スピーカー・ヘッドホンの聴感、HDMI、SD2、USB ADBは移植後に確認する。
+
+既存共通IMGのJELOS側はLinux 4.19.172を使う。RGB20 Proの液晶とADC切替式のスティックにはRN固有のドライバーとDTBの組が必要であり、採取した6.11.4用DTBを4.19.172へそのまま入れる構成は前提にしない。起動済みのRNの組でRK3566ユーザーランドを検証する場合も、RNのp1/p2と共通IMGのp3/p4/p5の引き継ぎ、ボード判定、カーネルに合うモジュールの組み込みが必要になる。
+
+[plumOS-RN](https://github.com/game-de-it/plumOS-RN) · [ROCKNIXのRGB20 Pro資料](https://rocknix.org/devices/powkiddy/rgb20-pro/)
