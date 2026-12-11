@@ -7,6 +7,8 @@ payload=/usr/lib/plumos-353m
 drivers=$payload/hardware/rgb20pro/6.11.4
 export PLUMOS_USB_UDC=fcc00000.usb
 export PLUMOS_KEEP_KERNEL_MEM_SLEEP=1
+echo 'plumOS RGB20 Pro: RN initramfs reached the native userspace'
+printf '%s\n' rn-initramfs-handoff > /storage/plumos-rk3566/provision/rgb20pro-handoff.log || :
 
 # Load the RN modules that match this kernel before starting the shared services.
 for file in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds; do

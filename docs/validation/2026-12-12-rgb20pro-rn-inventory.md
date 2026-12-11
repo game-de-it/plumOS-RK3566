@@ -31,3 +31,11 @@ DockerでGPT、各ファイルシステム、RNのローダー・カーネル・
 |---|---|
 | `plumOS-RK3566-RGB20PRO-test.img` | `8a346997a2a8cd231676bb19247cdab844ade3e2e9058cf80afab90c37e0a554` |
 | `plumOS-RK3566-RGB20PRO-test.img.gz` | `7f9ce1e594ef8e9f8627b0ace612d87b470e6201ed1d4abdb0af0025689fd854` |
+
+## 起動ループ後の引き継ぎ修正
+
+最初の試験IMGをRGB20 Proで起動したところ、利用者から起動ループの報告があった。Macで試験SDを確認し、起動パーティションのカーネルとDTBは動作済みのRNと一致した。起動中のログを取得できておらず、ループを起こした箇所は未確定。
+
+RNカーネルから内蔵initramfsを取り出して、元の `/init` が `/flash/SYSTEM` と `/storage` をマウントし、カーネルと同じ版のモジュールディレクトリを確認した後、 `/usr/lib/systemd/systemd` に制御を渡すことを確認した。修正版は元のextlinux設定へ戻し、この引き継ぎ先をRGB20 Pro用の起動スクリプトへのリンクとした。起動スクリプトは6.11.4用ドライバーを読み込み、共通のplumOS initを起動する。Dockerでモジュールディレクトリ、リンクの解決先、左右スティック用モジュールの一致を確認した。
+
+既存の試験SDでは、元のファイルのバックアップを作ってから `SYSTEM`、`SYSTEM.md5`、`extlinux/extlinux.conf` を差し替えた。読み戻したSYSTEMのSHA-256は `72313012ce618ad8ca8ae74e3cb3ddda98f42bfaeafd79df19a164f1b9dff186`。差し替え後もカーネルとDTBはRNと一致した。SDを安全に取り出し、実機での再起動は未確認。
