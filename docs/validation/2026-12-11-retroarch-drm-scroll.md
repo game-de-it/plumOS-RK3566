@@ -58,3 +58,19 @@ mini PLUSの通常のランチャーと同じ引数で候補版を起動した�
 共通ビルドのRetroArch初期設定ではバイリニアフィルターをONにした。既存環境では、共有設定の旧初期値OFFを初回に一度だけONに切り替え、変更前の設定を保存する。以後のメニュー操作でOFFに戻せる。実機上の別ディレクトリで新規設定の作成、既存設定の移行、設定をOFFに戻した後の再実行を確認し、通常環境にもADBで適用した。
 
 描画バックエンドの選択処理は従来どおり。配布するGame Gear LCD、GBA Native LCD、MGB Native LCD、CRT-Piのプリセットは各パスのフィルターを明示している。フィルターの指定を省略する利用者追加シェーダーや、シェーダーを使わないMaliSX2 Vulkan経路には共有設定が適用される。この再試験で利用者が目視したのはmini PLUSのOpenGL ES経路。
+
+## Android版との同期設定の比較
+
+フィルターOFFでも横スクロールが滑らかだったRG Cube（Android 13、RetroArch 1.20.0_GIT）をADBで確認した。Androidの設定は実行中のRetroArchメニュー、mini PLUS（RetroArch 1.22.2）の設定は通常ランチャーが読み込む共有設定と起動時設定から取得した。
+
+| 項目 | AndroidのRG Cube | plumOSのmini PLUS |
+|---|---|---|
+| OpenGLドライバーと提示経路 | `gl`、AndroidのウィンドウとSurfaceFlinger | `gl`、KMSへの直接提示 |
+| Threaded Video | OFF | ON |
+| 内蔵画面 | 720×720、60 Hz | 640×480、60 Hz |
+| VSync／Swap Interval | ON／1 | ON／1 |
+| Hard GPU Sync／Frame Delay／Auto Frame Delay | OFF／0 ms／OFF | OFF／0 ms／OFF |
+| ゲームのフレームレートに厳密に同期（VRR） | OFF | OFF |
+| 整数スケール／アスペクト比 | OFF／Core Provided | OFF／Core Provided |
+
+Androidのゲーム画面を表示中にSurfaceFlingerが記録した直近125間隔は約16.7 ms（16.4〜16.9 ms）だった。mini PLUSで先に収録したフィルターOFFのKMSログも、映像スレッドONでは459間隔、OFFでは458間隔がすべて1 VBlankだった。一方、ONの試行全体でRetroArchの映像スレッドは592フレームを描画キューへ渡し、前フレームの処理中に来た別の4フレームを破棄した。実画面を構成するフレームの進み方と、表示装置がバッファを提示した間隔は別々に評価する必要がある。破棄が見え方に与える影響と、パネル解像度および拡大率の差はこの比較で切り分けていない。既定の描画・同期設定は変更していない。
