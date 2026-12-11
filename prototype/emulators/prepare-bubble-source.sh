@@ -45,6 +45,7 @@ cp "$scripts/rk3566-retroarch-vulkan-arc-panel.patch" "$destination/patches/retr
 cp "$scripts/rk3566-retroarch-diagnostics.patch" "$destination/patches/retroarch/025-rk3566-retroarch-diagnostics.patch"
 cp "$scripts/rk3566-retroarch-drm-blit.patch" "$destination/patches/retroarch/026-rk3566-retroarch-drm-blit.patch"
 cp "$scripts/rk3566-retroarch-drm-fractional.patch" "$destination/patches/retroarch/027-rk3566-retroarch-drm-fractional.patch"
+cp "$scripts/rk3566-retroarch-gles-fractional.patch" "$destination/patches/retroarch/028-rk3566-retroarch-gles-fractional.patch"
 patch -s -d "$destination" -p1 < "$scripts/display/pyxel-rgb10max3-drawable.patch"
 python3 - "$destination" <<'PY'
 from pathlib import Path
