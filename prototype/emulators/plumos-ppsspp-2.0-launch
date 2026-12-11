@@ -33,12 +33,17 @@ if [ "$backend" = gles2 ]; then
 else
     export LD_LIBRARY_PATH="$vulkan:$runtime/lib:/usr/lib/aarch64-linux-gnu:$vendor:/usr/lib"
     export VK_DRIVER_FILES="$vulkan/malisx2_icd.json" VK_ICD_FILENAMES="$vulkan/malisx2_icd.json"
-    if [ "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = 'GameKiddy GKD Geek' ]; then
-        export PLUMOS_GKD_MALISX2_PRIMARY_PLANE=1
-        export LD_PRELOAD="$root/frontend/lib/libplumos-malisx2-legacy-kms.so"
-    elif [ "$(uname -r)" = 4.19.172 ]; then
-        export LD_PRELOAD="$root/frontend/lib/libplumos-malisx2-legacy-kms.so"
-    fi
+    case "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" in
+        'GameKiddy GKD Geek'|'GameKiddy GKDmini PRO')
+            export PLUMOS_GKD_MALISX2_PRIMARY_PLANE=1
+            export LD_PRELOAD="$root/frontend/lib/libplumos-malisx2-legacy-kms.so"
+            ;;
+        *)
+            if [ "$(uname -r)" = 4.19.172 ]; then
+                export LD_PRELOAD="$root/frontend/lib/libplumos-malisx2-legacy-kms.so"
+            fi
+            ;;
+    esac
     graphics=vulkan
 fi
 

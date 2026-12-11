@@ -2,7 +2,7 @@
 /plugin/;
 
 / {
-    compatible = "GameKiddy,gkd-geek";
+    compatible = "GameKiddy,gkd-geek", "GameKiddy,gkdmini-pro";
 
     /* The shared launchers use BTN_MODE for the emulator menu. */
     fragment@0 {

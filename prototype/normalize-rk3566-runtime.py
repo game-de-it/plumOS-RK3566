@@ -146,6 +146,33 @@ if 'export PLUMOS_PPSSPP_BACKEND=' not in launcher.read_text():
                        stdin=patch, check=True)
     changed.add("bin/plumos-standalone-launch")
 
+text = launcher.read_text()
+ppsspp_gkd_display = r"""            ppsspp_model=$("$BB" tr -d '\000' </proc/device-tree/model 2>/dev/null || :)
+            if [ "$ppsspp_model" = 'GameKiddy GKD Geek' ] || [ "$ppsspp_model" = 'GameKiddy GKDmini PRO' ]; then
+                export PLUMOS_GKD_MALISX2_PRIMARY_PLANE=1
+                export LD_PRELOAD="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"
+            elif [ "$("$BB" uname -r)" = 4.19.172 ]; then
+                export LD_PRELOAD="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"
+            fi
+"""
+if ppsspp_gkd_display not in text:
+    ppsspp_bubble_display = r"""            if [ "$("$BB" tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = 'GameKiddy GKD Geek' ]; then
+                export PLUMOS_GKD_MALISX2_PRIMARY_PLANE=1
+                export LD_PRELOAD="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"
+            elif [ "$("$BB" uname -r)" = 4.19.172 ]; then
+                export LD_PRELOAD="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"
+            fi
+"""
+    ppsspp_legacy_display = r"""            if [ "$("$BB" uname -r)" = 4.19.172 ]; then
+                export LD_PRELOAD="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"
+            fi
+"""
+    old_display = ppsspp_bubble_display if ppsspp_bubble_display in text else ppsspp_legacy_display
+    if text.count(old_display) != 1:
+        raise SystemExit("Cannot locate the PPSSPP MaliSX2 display selection")
+    write(launcher, text.replace(old_display, ppsspp_gkd_display, 1), text)
+    changed.add("bin/plumos-standalone-launch")
+
 ppsspp_gles_profile = "standalone:ppsspp-gles"
 
 mame2010_profile = "retroarch:mame2010"
@@ -356,7 +383,7 @@ if vulkan_retroarch and (root / malisx2_legacy_kms).is_file():
         '        drm_preload="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"\n'
         '    fi\n'
     )
-    configured = anchor + (
+    bubble_configured = anchor + (
         '    unset PLUMOS_GKD_MALISX2_PRIMARY_PLANE\n'
         '    if [ "$("$BB" tr -d \'\\000\' </proc/device-tree/model 2>/dev/null || :)" = \'GameKiddy GKD Geek\' ]; then\n'
         '        export PLUMOS_GKD_MALISX2_PRIMARY_PLANE=1\n'
@@ -365,9 +392,14 @@ if vulkan_retroarch and (root / malisx2_legacy_kms).is_file():
         '        drm_preload="$PLUMOS_ROOT/frontend/lib/libplumos-malisx2-legacy-kms.so"\n'
         '    fi\n'
     )
+    configured = bubble_configured.replace(
+        '    if [ "$("$BB" tr -d \'\\000\' </proc/device-tree/model 2>/dev/null || :)" = \'GameKiddy GKD Geek\' ]; then\n',
+        '    display_model=$("$BB" tr -d \'\\000\' </proc/device-tree/model 2>/dev/null || :)\n'
+        '    if [ "$display_model" = \'GameKiddy GKD Geek\' ] || [ "$display_model" = \'GameKiddy GKDmini PRO\' ]; then\n',
+    )
     if configured not in original:
-        old = legacy if legacy in original else anchor
-        if original.count(old) != 1:
+        old = next((block for block in (bubble_configured, legacy, anchor) if block in original), None)
+        if old is None or original.count(old) != 1:
             raise SystemExit("Cannot locate the MaliSX2 DRM preload setting")
         write(launcher, original.replace(old, configured), original)
     changed.add(malisx2_legacy_kms)
@@ -778,17 +810,20 @@ shutil.copyfile(prototype / "emulators/rg-arc-mupen64-malisx2.rmp", arc_n64_defa
 text = arc_retroarch.read_text()
 arc_n64_start = "arc_n64_remap=0\n"
 arc_n64_hook = arc_n64_start + """core_name=
-if [ "$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG ARC' ]; then
-    case "$system:$core_id" in
-        n64:mupen64plus_next) core_name='Mupen64Plus-Next' ;;
-        n64:mupen64plus_next_malisx2) core_name='Mupen64Plus-Next (MaliSX2)' ;;
-        n64:parallel_n64) core_name='ParaLLEl N64' ;;
-        n64:parallel_n64_gles|n64:parallel_n64_malisx2) core_name='ParaLLEl N64 (GLideN64)' ;;
-        n64:ares_n64) core_name='ares N64' ;;
-        dreamcast:flycast|dreamcast:flycast_xtreme|dreamcast:flycast_malisx2) core_name='Flycast' ;;
-        dreamcast:flycast2021|dreamcast:flycast2021_malisx2) core_name='Flycast 2021' ;;
-    esac
-fi
+stickless_model="$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)"
+case "$stickless_model" in
+    'Anbernic RG ARC'|'GameKiddy GKDmini PRO')
+        case "$system:$core_id" in
+            n64:mupen64plus_next) core_name='Mupen64Plus-Next' ;;
+            n64:mupen64plus_next_malisx2) core_name='Mupen64Plus-Next (MaliSX2)' ;;
+            n64:parallel_n64) core_name='ParaLLEl N64' ;;
+            n64:parallel_n64_gles|n64:parallel_n64_malisx2) core_name='ParaLLEl N64 (GLideN64)' ;;
+            n64:ares_n64) core_name='ares N64' ;;
+            dreamcast:flycast|dreamcast:flycast_xtreme|dreamcast:flycast_malisx2) core_name='Flycast' ;;
+            dreamcast:flycast2021|dreamcast:flycast2021_malisx2) core_name='Flycast 2021' ;;
+        esac
+        ;;
+esac
 if [ -n "$core_name" ]; then
     common_remaps=$(get_config_string input_remapping_directory)
     common_remaps=${common_remaps:-$PLUMOS_ROOT/config/retroarch/remaps}
@@ -805,7 +840,8 @@ if [ -n "$core_name" ]; then
         legacy_remaps=$PLUMOS_ROOT/config/retroarch/remaps/rg-arc/mupen64-malisx2
         legacy=$legacy_remaps/$core_name
         factory=$PLUMOS_ROOT/factory-defaults/retroarch/rg-arc-mupen64-malisx2.rmp
-        if [ "$core_id" = mupen64plus_next_malisx2 ] && {
+        if [ "$stickless_model" = 'Anbernic RG ARC' ] &&
+           [ "$core_id" = mupen64plus_next_malisx2 ] && {
             [ -e "$legacy/$game_remap" ] || [ -e "$legacy/$folder_remap" ] ||
             { [ -e "$legacy/$core_name.rmp" ] && ! "$BB" cmp -s "$legacy/$core_name.rmp" "$factory"; }
         }; then
@@ -824,6 +860,10 @@ if [ -n "$core_name" ]; then
                         button=$(get_config_string "input_player1_${direction%%:*}_btn")
                         case "$button" in ''|nul) button=${binding##*:} ;; esac
                         printf '%s = "%s"\\n' "$axis_setting" "$button" >>"$append_config"
+                        if [ "$stickless_model" = 'GameKiddy GKDmini PRO' ]; then
+                            # The vendor joypad reports ADC axes without physical sticks.
+                            printf '%s = "nul"\\n' "${axis_setting%_btn}_axis" >>"$append_config"
+                        fi
                         arc_n64_remap=1
                         ;;
                 esac

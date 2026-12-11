@@ -4,6 +4,7 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import sys
 
 
@@ -153,6 +154,11 @@ esac'''
             raise SystemExit("Unexpected PPSSPP standalone launcher layout")
         text = text.replace(before, after, 1)
     launcher.write_text(text)
+
+# Use the current launcher even when the emulator binaries came from a cached build.
+runtime_launcher = root / runtime / "launch"
+shutil.copyfile(Path(__file__).with_name("plumos-ppsspp-2.0-launch"), runtime_launcher)
+runtime_launcher.chmod(0o755)
 
 checksums = root / "components/standalone/checksums.sha256"
 entries = {relative: digest for digest, relative in
