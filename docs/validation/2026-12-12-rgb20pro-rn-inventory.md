@@ -68,3 +68,9 @@ Dockerで、RNのImage・DTB・モジュール、共通GPT、p5の初回作成�
 | `plumOS-RK3566-RGB20PRO-common-test.img.gz` | `fee4c804afd73e4b6b880edff5c5e8b07f612471dc7e2e119541b157355a8650` |
 
 この共通IMGを予備SDに書き込んでRGB20 Proの電源を入れると、内蔵液晶が黒いままだと利用者から報告があった。ホストのUSB一覧に本体が現れず、ホスト側のADBを再起動しても端末は列挙されなかった。専用試験SDで使用したWi-FiアドレスもICMP、SSH、ADB用TCPポートへの応答がなかった。起動ログは取得できておらず、起動が止まった段階は未特定。
+
+### 黒画面後のSD読み戻し
+
+電源を切った後の試験SDをMacで読み取り専用で調べた。p1のU-Boot FITとp2のRockchip resourceは、生成した共通IMGとバイト単位で一致した。p3のFAT32は読み取り専用の検査に合格し、RGB20 Pro用のextlinux設定、RNカーネルとDTB、共通SYSTEMを含む27ファイルのSHA-256がすべて一致した。p3の読み戻しイメージのバイト差分はFAT32の未割り当てクラスタに限られた。パーティション外にあるSD先頭のDDR初期化コードとSPLは、macOSの生デバイス読み取り制限のため照合できていない。
+
+p4は出荷時の32 MiBで、内容は生成した共通IMGとバイト単位で一致した。`partition-id`、`original.sfdisk`、`target.sfdisk`、`ready`、`rgb20pro-handoff.log` はなく、p5も存在しなかった。macOSのGPT検査はパーティション表がカード全域を使っていないと報告した。これは初回セットアップ前の小容量イメージの構成と整合する。試験SDへの修復や書き込みは行っていない。少なくとも起動が初回セットアップのパーティション作成まで進んだ痕跡はなかった。
