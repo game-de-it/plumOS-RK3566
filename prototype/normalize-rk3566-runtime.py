@@ -787,6 +787,20 @@ write(retroarch_menu, text.replace(old_menu_video, new_menu_video, 1), text)
 
 arc_retroarch = root / "bin/plumos-retroarch-launch"
 text = arc_retroarch.read_text()
+# Explicit shader and Vulkan branches are resolved before the software default.
+legacy_gles_profiles = "    ?*:*:*|*:*:xmb|*:*:ozone|"
+legacy_drm_default = "            printf '%s\\n' 'video_driver = \"drm\"'\n"
+if legacy_gles_profiles in text:
+    profiles = text.index(legacy_gles_profiles)
+    gles_body = text.index("        {\n", profiles)
+    drm_branch = text.index("    *)\n", gles_body)
+    case_end = text.index("\nesac\n", drm_branch) + 1
+    if legacy_drm_default not in text[drm_branch:case_end]:
+        raise SystemExit("Missing RetroArch software DRM default")
+    future = text[:profiles] + "    *)\n" + text[gles_body:drm_branch] + text[case_end:]
+    write(arc_retroarch, future, text)
+    text = future
+
 arc_ra_hook = '''arc_six_button=0
 if [ "$system" = megadrive ] && [ "$core_id" = genesis_plus_gx ] &&
     [ "$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG ARC' ]; then

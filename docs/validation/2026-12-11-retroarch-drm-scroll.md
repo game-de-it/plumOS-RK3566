@@ -36,3 +36,17 @@ mini PLUSで『Streets of Rage 2』の同じステートから同じ右入力を
 | OpenGL ES／KMS | 56.7% | 19.7% | 7.4% | 0 |
 
 両経路ともGPUは200 MHzで、PCMは各試行中に同じPIDと開始時刻を維持して進行した。OpenGL ESはこの機種と場面でCPUに余裕ができ、表示間隔も安定した。CPUとGPUの使用率は別々の指標で、消費電力は測定していない。今回の比較範囲で共通の既定経路は変更せず、試験後は補間入りDRMで同じステートに戻した。
+
+## OpenGL ESを既定にする前の回帰試験
+
+mini PLUSの通常のランチャーと同じ引数で候補版を起動した。NES（QuickNES）、メガドライブ（Genesis Plus GX）、SFC（Snes9x 2005）、GB（Gambatte）、GBA（gpSP）でOpenGL ES／KMSを確認した。シェーダーなしの約4秒の計測では238〜241回の画面更新があり、5経路ともPCMの開始時刻とPIDを維持して再生位置が進んだ。QuickNESの右FNでRGUIが表示された。
+
+| シェーダー・経路 | 確認内容 |
+|---|---|
+| MGB Native LCD／Gambatte・GLSL | 2パスとフィードバックバッファを作成し、『Aretha』のLCD効果付き画面を取得。 |
+| GBA Native LCD／gpSP・GLSL | 6パスとフィードバックバッファを作成し、『スーパーマリオボール』のLCD効果付きタイトル画面を取得。タイトル画面のPCMも進行。 |
+| CRT-Pi／Snes9x 2005・Slang | MaliSX2 Vulkanでコンパイルし、『スーパーマリオワールド』の走査線付き画面を取得。 |
+| Flycast 2021／MaliSX2 Vulkan | 『Crazy Taxi』のデモ走行、PCMの進行、右FNのQuick Menuを確認。 |
+| PicoArch／gpSP、PPSSPP 2.0／MaliSX2 Vulkan | GBAとPSPの起動画面、PCMの稼働、右FNの各メニューを確認。 |
+
+以上を確認した後、通常のRetroArchコアの既定描画をOpenGL ES／KMSに切り替えた。明示的なGLSL・SlangシェーダーとMaliSX2対応コアは、それぞれ従来の選択処理を使う。整数スケールとバイリニアフィルターは利用者設定に従う。共通のDockerビルドでランチャーに反映する。実機での今回の回帰試験はmini PLUSで行った。
