@@ -86,3 +86,14 @@ p4は出荷時の32 MiBで、内容は生成した共通IMGとバイト単位で
 | カーネル・DTB | RN 6.11.4とRGB20 Pro用DTB | 同じRNカーネルとDTBをp3に収録し、共通U-Bootの基板判定で選択する設計 |
 
 共通SDに初期ローダーは正しく書き込まれている。DDR初期化、SPL、U-Bootでの基板判定、RNカーネルへの制御移譲のどこで止まったかは、起動ログがないため未特定。次の切り分けでは共通GPT・SYSTEMを使い、実機で起動したRNのDDR初期化・SPL・U-Bootの一式を使う場合にp3のRNカーネルから起動できるかを比較する。
+
+### RNローダーを使う共通構成の切り分け用IMG
+
+`prototype/build-rgb20pro-rn-common-probe.sh` で、黒画面になった共通試験IMGを土台に、SD先頭のDDR初期化・SPLと8 MiB位置のFITを起動済みRNの採取データから置き換えた。RNのU-Boot 2024.10は標準のbootflowでEFI Systemのp3を起動候補にできるため、GPTを維持したまま、既存のRGB20 Pro用設定をp3の `/extlinux/extlinux.conf` にも配置した。設定は既存のRN ImageとDTBを参照し、共通p3・p4のUUIDをカーネルへ渡す。[U-Boot 2024.10のGPT判定](https://raw.githubusercontent.com/u-boot/u-boot/v2024.10/disk/part_efi.c) · [bootflowによるパーティション探索](https://raw.githubusercontent.com/u-boot/u-boot/v2024.10/boot/bootdev-uclass.c)
+
+Dockerで主・副GPT、p4の全データ、p3に元からある全ファイルの一致を確認した。共通SYSTEMとRNカーネル・DTBを含む。FAT32検査に合格し、イメージの複製を使ったp5作成、再起動相当の初回セットアップ続行、SYSTEM更新と復旧の試験にも合格した。RGB20 Pro実機での起動は未確認。
+
+| ファイル | SHA-256 |
+|---|---|
+| `plumOS-RK3566-RGB20PRO-RN-boot-test.img` | `0cc8458f6a25cb225e0ff85ec60f00be7269caec266ebcf62f445aa26399b14b` |
+| `plumOS-RK3566-RGB20PRO-RN-boot-test.img.gz` | `5ba7045bcd39a45fd66c096fb05d9a3ef1194115cd08f4be49cf98bfde9754e1` |
