@@ -1,0 +1,101 @@
+--- a/yabause/src/retro_arena/nanogui-sdl/include/nanogui/button.h
++++ b/yabause/src/retro_arena/nanogui-sdl/include/nanogui/button.h
+@@ -96,4 +96,7 @@
+     Button& withIcon(int icon) { setIcon( icon ); return *this; }
+ protected:
++    bool useFocusFill() const { return mMouseFocus && mEnabled && mBackgroundColor.w() == 0; }
++    Color labelColor() const;
++
+     std::string mCaption;
+     int mIcon;
+--- a/yabause/src/retro_arena/nanogui-sdl/src/button.cpp
++++ b/yabause/src/retro_arena/nanogui-sdl/src/button.cpp
+@@ -106,4 +106,12 @@
+ }
+
++Color Button::labelColor() const {
++    if (!mEnabled)
++        return mTheme->mDisabledTextColor;
++    if (useFocusFill())
++        return Color(28, 255);
++    return mTextColor.w() == 0 ? mTheme->mTextColor : mTextColor;
++}
++
+ void Button::draw(NVGcontext *ctx) {
+     Widget::draw(ctx);
+@@ -112,10 +120,10 @@
+     NVGcolor gradBot = mTheme->mButtonGradientBotUnfocused;
+
+-    if (mPushed) {
++    if (useFocusFill()) {
++        gradTop = mTheme->mButtonGradientTopFocused;
++        gradBot = mTheme->mButtonGradientBotFocused;
++    } else if (mPushed) {
+         gradTop = mTheme->mButtonGradientTopPushed;
+         gradBot = mTheme->mButtonGradientBotPushed;
+-    } else if (mMouseFocus && mEnabled) {
+-        gradTop = mTheme->mButtonGradientTopFocused;
+-        gradBot = mTheme->mButtonGradientBotFocused;
+     }
+
+@@ -155,6 +163,5 @@
+     nvgStroke(ctx);
+
+-    /* A coloured background hides the focus gradient (its alpha goes to 0 above),
+-       so a focused coloured button gets a white frame instead. */
++    // Keep the green enabled state and red warning visible under the cursor.
+     if (mMouseFocus && mEnabled && mBackgroundColor.w() != 0) {
+         nvgBeginPath(ctx);
+@@ -162,5 +169,5 @@
+         nvgRoundedRect(ctx, mPos.x() + 1.5f, mPos.y() + 1.5f, mSize.x() - 3,
+                        mSize.y() - 3, mTheme->mButtonCornerRadius);
+-        nvgStrokeColor(ctx, nvgRGBA(255, 255, 255, 255));
++        nvgStrokeColor(ctx, mTheme->mButtonGradientTopFocused);
+         nvgStroke(ctx);
+         nvgStrokeWidth(ctx, 1.0f);
+@@ -174,8 +181,5 @@
+     Vector2f center = mPos.cast<float>() + mSize.cast<float>() * 0.5f;
+     Vector2f textPos(center.x() - tw * 0.5f, center.y() - 1);
+-    NVGcolor textColor =
+-        mTextColor.w() == 0 ? mTheme->mTextColor : mTextColor;
+-    if (!mEnabled)
+-        textColor = mTheme->mDisabledTextColor;
++    NVGcolor textColor = labelColor();
+
+     if (mIcon) {
+@@ -227,6 +231,8 @@
+     nvgFontFace(ctx, "sans-bold");
+     nvgTextAlign(ctx, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+-    nvgFillColor(ctx, mTheme->mTextColorShadow);
+-    nvgText(ctx, textPos.x(), textPos.y(), mCaption.c_str(), nullptr);
++    if (!useFocusFill()) {
++        nvgFillColor(ctx, mTheme->mTextColorShadow);
++        nvgText(ctx, textPos.x(), textPos.y(), mCaption.c_str(), nullptr);
++    }
+     nvgFillColor(ctx, textColor);
+     nvgText(ctx, textPos.x(), textPos.y() + 1, mCaption.c_str(), nullptr);
+--- a/yabause/src/retro_arena/nanogui-sdl/src/popupbutton.cpp
++++ b/yabause/src/retro_arena/nanogui-sdl/src/popupbutton.cpp
+@@ -43,10 +43,7 @@
+     if (mChevronIcon) {
+         auto icon = utf8(mChevronIcon);
+-        NVGcolor textColor =
+-            mTextColor.w() == 0 ? mTheme->mTextColor : mTextColor;
+-
+         nvgFontSize(ctx, (mFontSize < 0 ? mTheme->mButtonFontSize : mFontSize) * 1.5f);
+         nvgFontFace(ctx, "icons");
+-        nvgFillColor(ctx, mEnabled ? textColor : mTheme->mDisabledTextColor);
++        nvgFillColor(ctx, labelColor());
+         nvgTextAlign(ctx, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
+
+--- a/yabause/src/retro_arena/nanogui-sdl/src/theme.cpp
++++ b/yabause/src/retro_arena/nanogui-sdl/src/theme.cpp
+@@ -44,6 +44,6 @@
+     mIconColor                        = mTextColor;
+
+-    mButtonGradientTopFocused         = Color(48, 255);
+-    mButtonGradientBotFocused         = Color(48, 255);
++    mButtonGradientTopFocused         = Color(255, 152, 0, 255);
++    mButtonGradientBotFocused         = Color(255, 152, 0, 255);
+     mButtonGradientTopUnfocused       = Color(74, 255);
+     mButtonGradientBotUnfocused       = Color(74, 255);

@@ -43,6 +43,7 @@ sed -i 's/\r$//' source/yabause/src/scu.c
 git -C source apply /patches/pirry-rotation-dma.patch
 git -C source apply /patches/yabasanshiro-pirry-sprite-color-window.patch
 git -C source apply /patches/yabasanshiro-pirry-fit-drawable.patch
+git -C source apply /patches/pirry-orange-focus.patch
 git -C source apply /patches/pirry-sh2-input-capture.patch
 git -C source -c core.whitespace=cr-at-eol apply /patches/pirry-cdda-track-type.patch
 sed -i 's/#GIT_SHALLOW 1/GIT_SHALLOW 1/' source/yabause/src/retro_arena/CMakeLists.txt
