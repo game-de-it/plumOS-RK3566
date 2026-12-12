@@ -16,6 +16,7 @@ Run commands from the repository root. The host needs Bash, Git, Python 3, `shas
 | `JELOS_UBOOT` | Local JELOS U-Boot Git repository containing commit `97c658238f7ccd436fbdede451bfd7488514a5c8` |
 | `BL31` | `rk3568_bl31_v1.42.elf` from the matching Rockchip rkbin input |
 | `BOOT_SPLASH_DIR` | Directory with `boot-splash.xrgb`, `provision-start.xrgb`, and `provision-error.xrgb`. Use the prepared assets or the macOS ARM64 splash helper. |
+| `GKD_MINI_PLUS_BOOT` | Directory of mini PLUS boot inputs. `mini-release-prefix.bin`, `mini-boot-live.tar`, `mini-runtime.tar`, `initrd-wifi-adb.gz` |
 | `GKD_BOOT_PREFIX` | First 16 MiB of the verified GKD Bubble SD image. The builder verifies and copies the vendor FIT at 1 MiB. |
 | `GKD_BOOT_BUNDLE` | Tar archive of the verified GKD Bubble boot files containing `Image`, `dtbs/`, and `initramfs-rk3566-gkd-transport-v2.cpio.gz`. |
 | `RGB20PRO_BOOT_DIRECTORY` | Directory containing the captured RN boot files for RGB20 Pro. It needs `KERNEL`, `rk3566-powkiddy-rgb20-pro.dtb`, and `modules-6.11.4/` with its `SHA256SUMS` and the matching `mali_kbase.ko`. |
@@ -49,6 +50,7 @@ PLUMOS_RUNTIME_VERSION="$RELEASE_VERSION" \
 ./prototype/build-rk3566-rn-spl.sh "$UBOOT_2024_10_TARBALL" \
   "$ROCKNIX_UBOOT_PATCHES" "$RGB20PRO_RN_BOOT_PREFIX" "$work/idbloader.bin"
 
+PLUMOS_GKD_MINI_PLUS_BOOT="$GKD_MINI_PLUS_BOOT" \
 PLUMOS_GKD_BOOT_BUNDLE="$GKD_BOOT_BUNDLE" \
 PLUMOS_GKD_BOOT_PREFIX="$GKD_BOOT_PREFIX" \
 PLUMOS_RGB20PRO_BOOT_DIRECTORY="$RGB20PRO_BOOT_DIRECTORY" \
@@ -58,7 +60,9 @@ PLUMOS_RK3566_SD_SPL="$work/idbloader.bin" \
   "$BOOT_SPLASH_DIR" "$work/plumOS-RK3566.img" "$work/u-boot.itb"
 ```
 
-The SYSTEM step produces `SYSTEM`, `rk3566-userland.squashfs`, `SHA256SUMS`, and `build-runtime-update.py`. Devices that boot directly from the common card share the RN DDR program and an SPL based on U-Boot 2024.10. The SPL uses the RN ADC board table to identify RGB20 Pro and load the hardware-verified RN FIT at 4 MiB. Other boards and failed readings select the JELOS FIT at 8 MiB. Pass that FIT as the fifth argument to the image builder. The JELOS FIT builder aligns its header length so the new SPL reads the existing payloads at their original sector offsets.
+The SYSTEM step produces `SYSTEM`, `rk3566-userland.squashfs`, `SHA256SUMS`, and `build-runtime-update.py`. Devices that boot directly from the common card share the RN DDR program and an SPL based on U-Boot 2024.10. The SPL uses the RN ADC board table to identify RGB20 Pro and load the hardware-verified RN FIT at 4 MiB. Other boards and failed readings select the JELOS FIT at 6 MiB. Pass that FIT as the fifth argument to the image builder. The JELOS FIT builder aligns its header length so the new SPL reads the existing payloads at their original sector offsets.
+
+The common SD uses LBAs 12288–24575 for GPT partition p1 (`uboot`). It holds the JELOS FIT at 6 MiB and the GKD mini PLUS vendor FIT at 8 MiB. Writing a single FIT over all of p1 would break this layout. First boot checks the partition geometry. System Update leaves the GPT and boot area of existing cards unchanged.
 
 On p3, RN bootflow uses `/boot/extlinux/extlinux.conf` and JELOS U-Boot uses `/plumos-jelos/extlinux/extlinux.conf`. GKD Bubble's firmware loads its vendor FIT at 1 MiB and uses the root `boot.scr` to load its vendor kernel, DMC-enabled DTB, and initramfs for the shared GPT layout. The built-in RN initramfs also hands off to plumOS init. All paths use the same SYSTEM and first-boot setup for p5. The image step produces `.img`, `.img.gz`, and `.img.sha256`.
 

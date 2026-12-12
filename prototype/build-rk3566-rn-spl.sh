@@ -17,8 +17,10 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
     docker build --platform linux/arm64 -t "$image" - < "$prototype/uboot-tools.Dockerfile"
 fi
 
+shared=1
+if [ "${PLUMOS_MINI_PROBE:-0}" = 1 ]; then shared=0; fi
 docker run --rm -i --platform linux/arm64 -v "$source:/source.tar.gz:ro" \
-    -e PLUMOS_MINI_SHARED="${PLUMOS_MINI_SHARED:-0}" \
+    -e PLUMOS_MINI_SHARED="${PLUMOS_MINI_SHARED:-$shared}" \
     -v "$prototype/patches/rk3566-mini-shared.patch:/mini-shared.patch:ro" \
     -e PLUMOS_MINI_PROBE="${PLUMOS_MINI_PROBE:-0}" \
     -v "$prototype/patches/rk3566-mini-probe.patch:/mini-probe.patch:ro" \

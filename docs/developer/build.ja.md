@@ -16,6 +16,7 @@
 | `JELOS_UBOOT` | コミット `97c658238f7ccd436fbdede451bfd7488514a5c8` を含むローカルのJELOS U-Boot Gitリポジトリ |
 | `BL31` | 対応するRockchip rkbinから取り出した `rk3568_bl31_v1.42.elf` |
 | `BOOT_SPLASH_DIR` | `boot-splash.xrgb`、`provision-start.xrgb`、`provision-error.xrgb` を収めたディレクトリ。準備済み素材かmacOS ARM64用の生成スクリプトを使用。 |
+| `GKD_MINI_PLUS_BOOT` | mini PLUSの起動用ファイルを収めたディレクトリ。`mini-release-prefix.bin`, `mini-boot-live.tar`, `mini-runtime.tar`, `initrd-wifi-adb.gz` |
 | `GKD_BOOT_PREFIX` | 検証済みのGKD Bubble用SDイメージの先頭16 MiB。1 MiBの位置にある純正FITを照合して使用します。 |
 | `GKD_BOOT_BUNDLE` | 検証済みのGKD Bubbleのブートファイルを収めたtar。`Image`、`dtbs/`、`initramfs-rk3566-gkd-transport-v2.cpio.gz` が必要です。 |
 | `RGB20PRO_BOOT_DIRECTORY` | RGB20 ProのRN起動ファイルを採取したディレクトリ。`KERNEL`、`rk3566-powkiddy-rgb20-pro.dtb`、`modules-6.11.4/` とその中の `SHA256SUMS`、対応する `mali_kbase.ko` が必要です。 |
@@ -49,6 +50,7 @@ PLUMOS_RUNTIME_VERSION="$RELEASE_VERSION" \
 ./prototype/build-rk3566-rn-spl.sh "$UBOOT_2024_10_TARBALL" \
   "$ROCKNIX_UBOOT_PATCHES" "$RGB20PRO_RN_BOOT_PREFIX" "$work/idbloader.bin"
 
+PLUMOS_GKD_MINI_PLUS_BOOT="$GKD_MINI_PLUS_BOOT" \
 PLUMOS_GKD_BOOT_BUNDLE="$GKD_BOOT_BUNDLE" \
 PLUMOS_GKD_BOOT_PREFIX="$GKD_BOOT_PREFIX" \
 PLUMOS_RGB20PRO_BOOT_DIRECTORY="$RGB20PRO_BOOT_DIRECTORY" \
@@ -58,7 +60,9 @@ PLUMOS_RK3566_SD_SPL="$work/idbloader.bin" \
   "$BOOT_SPLASH_DIR" "$work/plumOS-RK3566.img" "$work/u-boot.itb"
 ```
 
-SYSTEMの生成では `SYSTEM`、`rk3566-userland.squashfs`、`SHA256SUMS`、`build-runtime-update.py` が出力されます。共通IMGから直接起動する機種は、RN由来のDDR初期化プログラムとU-Boot 2024.10を基にしたSPLを共有します。SPLはRNのADC基板判定でRGB20 Proを識別し、4 MiBの位置に置いた起動確認済みRN FITを読み込みます。他の機種や判定失敗時は、8 MiBの位置のJELOS FITを選びます。このFITはイメージ生成の第5引数で渡します。JELOS FITのビルドでは、新しいSPLが従来と同じセクタからデータを読めるよう、ヘッダーの長さを調整します。
+SYSTEMの生成では `SYSTEM`、`rk3566-userland.squashfs`、`SHA256SUMS`、`build-runtime-update.py` が出力されます。共通IMGから直接起動する機種は、RN由来のDDR初期化プログラムとU-Boot 2024.10を基にしたSPLを共有します。SPLはRNのADC基板判定でRGB20 Proを識別し、4 MiBの位置に置いた起動確認済みRN FITを読み込みます。他の機種や判定失敗時は、6 MiBの位置のJELOS FITを選びます。このFITはイメージ生成の第5引数で渡します。JELOS FITのビルドでは、新しいSPLが従来と同じセクタからデータを読めるよう、ヘッダーの長さを調整します。
+
+共通SDのGPTでは、p1（`uboot`）がLBA 12288〜24575を占めます。先頭の6 MiB位置にJELOS用FIT、8 MiB位置にGKD mini PLUS純正FITを格納します。p1全体を単一のFITで上書きすると両機種の共存ができなくなります。初回処理はこの配置を検査します。既存SDのSystem UpdateではGPTや起動領域を変更しません。
 
 p3ではRNのbootflowが `/boot/extlinux/extlinux.conf` を使い、JELOS U-Bootは `/plumos-jelos/extlinux/extlinux.conf` を使います。GKD Bubbleは本体側ファームウェアから1 MiBの位置にある純正FITを読み込み、ルートの `boot.scr` で純正カーネル、DMCを有効にしたDTB、共通GPT向けinitramfsを選びます。RNカーネル内蔵のinitramfsもplumOS initへ引き継ぎます。各経路は共通SYSTEMとp5の初回セットアップを使います。生成物は `.img`、`.img.gz`、`.img.sha256` です。
 

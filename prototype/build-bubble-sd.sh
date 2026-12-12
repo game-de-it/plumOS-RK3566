@@ -295,6 +295,14 @@ SUMS
 )
 
 bash /prototype/seed/install-storage.sh "$work"
+# Keep the factory mini PLUS slot at 8 MiB, but direct GPT readers to JELOS.
+shared_gpt=0
+if [ -f /select-spl.bin ] && grep -aFq 'plumOS SPL: JELOS FIT at 6 MiB' /select-spl.bin; then
+    shared_gpt=1
+    provision="$work/storage/plumos-rk3566/provision/provision-storage"
+    sed -i "s/'16384:8192'/'12288:12288'/" "$provision"
+    grep -Fq "'12288:12288'" "$provision"
+fi
 # JELOS's first-boot resize would otherwise claim all of the SD for p4.
 test -f "$work/storage/.please_resize_me"
 rm "$work/storage/.please_resize_me"
@@ -371,8 +379,7 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
 
     vendor_prefix = Path('/gkd-prefix.bin')
     if vendor_prefix.is_file():
-        # The GKD vendor SPL reads MMC LBA 0x800. The JELOS SPL reads the
-        # "uboot" partition (LBA 0x4000), with 0x4000 as its raw fallback.
+        # Bubble uses a separate slot at 1 MiB, before either GPT layout.
         offset = 0x100000
         size = 0x1c0200
         with vendor_prefix.open('rb') as source:
@@ -393,7 +400,7 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
         assert candidate.read(size) == vendor_fit
 
     if Path('/select-spl.bin').is_file():
-        # Keep the GPT unchanged. The SPL determines which payload fits at 6 MiB.
+        # Validate the stock GPT first. Shared images move p1 after staging all FITs.
         rn = Path('/rgb20pro-prefix.bin').read_bytes()
         assert len(rn) == boot_end
         rn_fit = rn[0x800000:0xc00000]
@@ -462,6 +469,18 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
         file.seek((backup - 32) * sector)
     assert original.read() == candidate.read()
 PY
+if [ "$shared_gpt" = 1 ]; then
+    # Extend p1 backwards by 2 MiB. Preserve all GUIDs, p2-p4 and raw payloads.
+    sfdisk -d "$partial" > "$work/stock.gpt"
+    sed -E '/name="uboot"$/s/start= *16384, size= *8192,/start=12288, size=12288,/' \
+        "$work/stock.gpt" > "$work/shared.gpt"
+    grep -q 'start=12288, size=12288, .*name="uboot"' "$work/shared.gpt"
+    dd if="$partial" bs=512 skip=34 count=32734 status=none | sha256sum > "$work/boot-region.sha256"
+    sfdisk --wipe never --wipe-partitions never "$partial" < "$work/shared.gpt"
+    sed -E 's/ +/ /g;s/= /=/g' "$work/shared.gpt" > "$work/expected.gpt"
+    sfdisk -d "$partial" | sed -E 's/ +/ /g;s/= /=/g' | diff -u "$work/expected.gpt" -
+    dd if="$partial" bs=512 skip=34 count=32734 status=none | sha256sum -c "$work/boot-region.sha256"
+fi
 sfdisk --verify "$partial"
 mv -T "$partial" "$image"
 gzip -n -1 -c "$image" > "$image.gz.partial"

@@ -122,6 +122,10 @@ with Path('/image').open('rb') as image:
         image.seek(0x800000)
         slot = image.read(4 * 1024 * 1024)
         if shared:
+            image.seek(1024)
+            p1 = image.read(128)
+            assert struct.unpack_from('<QQ', p1, 32) == (12288, 24575)
+            assert p1[56:].decode('utf-16le').rstrip('\0') == 'uboot'
             assert hashlib.sha256(slot[:0x200000]).hexdigest() == (
                 'c9f8b396cc6298cfc263b15407b887aace44515d8a2c214e72c4de8fcbae1983'
             )
