@@ -1,0 +1,57 @@
+--- a/src/frontend/plumos_controller_ui.c
++++ b/src/frontend/plumos_controller_ui.c
+@@ -2682,6 +2682,13 @@
+   return device_id && strcmp(device_id, "rg353m") == 0;
+ }
+
++static int has_dual_audio(void) {
++  const char *root = getenv("PLUMOS_RUNTIME_ROOT");
++  char path[PATH_MAX];
++  return root && join_path(path, sizeof(path), root, "audio/dual-capable") &&
++         access(path, F_OK) == 0;
++}
++
+ static long rg353m_runtime_volume(long fallback) {
+   const char *root = getenv("PLUMOS_RUNTIME_ROOT");
+   char path[PATH_MAX];
+@@ -5288,13 +5295,15 @@
+   ui->device.hue = json_get_long(json, json_end, "hue", ui->device.hue);
+   ui->device.saturation = json_get_long(json, json_end, "saturation", ui->device.saturation);
+   if (json_get_string(json, json_end, "audio_output", config_value,
+-                      sizeof(config_value)) &&
+-      (strcmp(config_value, "speaker") == 0 ||
+-       strcmp(config_value, "headphone") == 0 ||
+-       (runtime_device_is_rg353m() &&
+-        (strcmp(config_value, "auto") == 0 || strcmp(config_value, "usb_dac") == 0)))) {
+-    copy_string(ui->device.audio_output, sizeof(ui->device.audio_output),
+-                config_value);
++                      sizeof(config_value))) {
++    if (runtime_device_is_rg353m() &&
++        (!strcmp(config_value, "usb_dac") ||
++         (!strcmp(config_value, "speaker_headphone") && !has_dual_audio())))
++      copy_string(config_value, sizeof(config_value), "auto");
++    if (!strcmp(config_value, "speaker") || !strcmp(config_value, "headphone") ||
++        (runtime_device_is_rg353m() &&
++         (!strcmp(config_value, "auto") || !strcmp(config_value, "speaker_headphone"))))
++      copy_string(ui->device.audio_output, sizeof(ui->device.audio_output), config_value);
+   }
+   if (json_get_string(json, json_end, "language", config_value,
+                       sizeof(config_value)) &&
+@@ -6035,7 +6044,7 @@
+     {"auto", "Auto"},
+     {"speaker", "Speaker"},
+     {"headphone", "Headphone"},
+-    {"usb_dac", "USB DAC"},
++    {"speaker_headphone", "Speaker + Headphone"}, /* optional, keep last */
+ };
+
+ static const struct setting_choice SYSTEM_AUDIO_OUTPUT_CHOICES[] = {
+@@ -6133,7 +6142,7 @@
+     if (runtime_device_is_rg353m()) {
+       if (count_out) {
+         *count_out = sizeof(RG353M_AUDIO_OUTPUT_CHOICES) /
+-                     sizeof(RG353M_AUDIO_OUTPUT_CHOICES[0]);
++                     sizeof(RG353M_AUDIO_OUTPUT_CHOICES[0]) - !has_dual_audio();
+       }
+       return RG353M_AUDIO_OUTPUT_CHOICES;
+     }

@@ -123,6 +123,12 @@ audio_route = "bin/plumos-rk3566-audio-route"
 shutil.copyfile(prototype / "emulators/plumos-rk3566-audio-route", root / audio_route)
 (root / audio_route).chmod(0o755)
 changed.add(audio_route)
+audio_output = "bin/plumos-audio-output"
+shutil.copyfile(prototype / "emulators/plumos-rk3566-audio-output", root / audio_output)
+(root / audio_output).chmod(0o755)
+changed.add(audio_output)
+for abi in ("alsa-lib", "alsa-lib-armhf"):
+    changed.add(f"lib/{abi}/libasound_module_pcm_plumos_hotplug.so")
 
 portmaster_control = root / "bin/plumos-portmaster-frontend-control"
 text = portmaster_control.read_text()

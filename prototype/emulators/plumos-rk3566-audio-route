@@ -11,7 +11,11 @@ headphone_path=HP
 headphone_no_mic_path=HP_NO_MIC
 mixer_control='Playback Path'
 
+dual_candidate=no
 case "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" in
+    'Anbernic RG353M'|'Anbernic RG353P'|'Anbernic RG353V'|'Anbernic RG503'|'Anbernic RG ARC')
+        dual_candidate=yes
+        ;;
     'Powkiddy RGB30'|'Powkiddy RGB10 Max 3'|'Powkiddy RGB10MAX3')
         # On these boards the RK817's HP path feeds the built-in speaker.
         speaker_path=HP
@@ -42,10 +46,20 @@ route() {
     local headset card previous output
     card=${PLUMOS_MF_INTERNAL_CARD_ID:-rockchiprk817co}
     [ -e /proc/asound/"$card" ] || return 1
+    # /run is cleared at boot. Publish the same capability to FE and both ALSA ABIs.
+    if [ "$dual_candidate" = yes ] && [ ! -e "$runtime/audio/dual-capable" ]; then
+        if (unset ALSA_CONFIG_PATH; /usr/bin/amixer -c "$card" cget name="$mixer_control") |
+            grep -q "'SPK_HP'"; then
+            mkdir -p "$runtime/audio"
+            : > "$runtime/audio/dual-capable"
+        fi
+    fi
+    local jack=0
     headset=$speaker_path
     for connector in /sys/class/extcon/extcon*; do
         [ "$(cat "$connector/name" 2>/dev/null)" = rk-headset ] || continue
         if grep -qx HEADPHONE=1 "$connector/state"; then
+            jack=1
             headset=$headphone_no_mic_path
             if grep -qx MICROPHONE=1 "$connector/state"; then headset=$headphone_path; fi
         fi
@@ -53,17 +67,26 @@ route() {
     done
     output=$(sed -n 's/.*"audio_output"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$settings" 2>/dev/null | head -n 1)
     case "$output" in
+        speaker_headphone) [ ! -e "$runtime/audio/dual-capable" ] || headset=SPK_HP ;;
         speaker) headset=$speaker_path ;;
         headphone) [ "$headset" != "$speaker_path" ] || headset=$headphone_no_mic_path ;;
     esac
     previous=$(cat "$state" 2>/dev/null || :)
-    [ "$headset" != "$previous" ] || return 0
-
-    # Use the system ALSA configuration for the physical mixer.
-    (unset ALSA_CONFIG_PATH; /usr/bin/amixer -q -c "$card" cset name="$mixer_control" "$headset")
-    mkdir -p "${state%/*}"
-    printf '%s\n' "$headset" > "$state.$$"
-    mv -f "$state.$$" "$state"
+    if [ "$headset" != "$previous" ]; then
+        (unset ALSA_CONFIG_PATH; /usr/bin/amixer -q -c "$card" cset name="$mixer_control" "$headset") || return 1
+        mkdir -p "${state%/*}"
+        printf '%s\n' "$headset" > "$state.$$"
+        mv -f "$state.$$" "$state"
+    fi
+    if [ "$dual_candidate" = yes ]; then
+        # Jack insertion mutes the speaker amp in rk817_headset_detect.
+        # Signal the router to unmute it on the next physical PCM start.
+        if [ "$headset" = SPK_HP ] && [ "$jack" = 1 ]; then
+            [ -e "$runtime/audio/dual-jack" ] || : > "$runtime/audio/dual-jack"
+        elif [ -e "$runtime/audio/dual-jack" ]; then
+            rm -f "$runtime/audio/dual-jack"
+        fi
+    fi
 }
 
 case "${1:-apply}" in

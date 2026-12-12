@@ -27,6 +27,7 @@ typedef struct {
     snd_pcm_t *physical;
     int physical_card;
     int physical_is_usb;
+    int dual_jack;
     int physical_uses_plug;
     snd_pcm_uframes_t physical_buffer_size;
     snd_pcm_uframes_t submitted_ptr;
@@ -158,6 +159,8 @@ static int usb_route_allowed(void)
     selection++;
     while (*selection == ' ' || *selection == '\t')
         selection++;
+    if (!strncmp(selection, "\"speaker_headphone\"", sizeof("\"speaker_headphone\"") - 1))
+        return access("/run/plumos-353m/audio/dual-capable", F_OK) != 0;
     return strncmp(selection, "\"speaker\"", 9) &&
            strncmp(selection, "\"headphone\"", 11);
 }
@@ -371,11 +374,22 @@ static int switch_route(plumos_pcm_t *pcm, int force)
     int internal_card = find_internal_card();
     int target_card = usb_card >= 0 ? usb_card : internal_card;
     int target_is_usb = usb_card >= 0;
+    int dual_jack = !target_is_usb && access("/run/plumos-353m/audio/dual-jack", F_OK) == 0;
 
     if (target_card < 0)
         return -ENODEV;
-    if (!force && pcm->physical && pcm->physical_card == target_card)
-        return 0;
+    if (!force && pcm->physical && pcm->physical_card == target_card) {
+        if (!dual_jack || pcm->dual_jack) {
+            pcm->dual_jack = dual_jack;
+            return 0;
+        }
+        /* The RK817 jack IRQ disables the speaker PA. Reopening the PCM
+         * runs digital unmute with SPK_HP, without closing the client. */
+        snd_pcm_drop(pcm->physical);
+        snd_pcm_close(pcm->physical);
+        pcm->physical = NULL;
+        pcm->submitted_ptr = pcm->io.appl_ptr;
+    }
 
     next = open_physical(&pcm->io, target_card, &next_uses_plug,
                          &next_buffer_size);
@@ -396,6 +410,7 @@ static int switch_route(plumos_pcm_t *pcm, int force)
     pcm->physical = next;
     pcm->physical_card = target_card;
     pcm->physical_is_usb = target_is_usb;
+    pcm->dual_jack = dual_jack;
     pcm->physical_uses_plug = next_uses_plug;
     pcm->physical_buffer_size = next_buffer_size;
     pcm->probe_countdown = ROUTE_PROBE_INTERVAL;

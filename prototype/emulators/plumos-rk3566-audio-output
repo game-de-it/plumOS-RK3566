@@ -71,7 +71,10 @@ prepare() {
             candidate=${candidate##*card}
             [ -c "/dev/snd/pcmC${candidate}D0p" ] || continue
             selection=$(sed -n 's/.*"audio_output"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$root/config/system/settings.json" 2>/dev/null | head -1)
-            case $selection in speaker|headphone) break ;; esac
+            case $selection in
+                speaker|headphone) break ;;
+                speaker_headphone) [ ! -e "$run/audio/dual-capable" ] || break ;;
+            esac
             card=$candidate
             mode=usb_dac
             break

@@ -51,7 +51,22 @@ These instructions describe the emulator settings. Analog-only gameplay on RG AR
 
 ## Display and audio
 
-On RG353M, hold `START` and press left or right on the D-pad to adjust brightness. Volume steps are finer near mute. A compatible USB DAC on the data/OTG port can take over from the speaker during gameplay. Disconnecting it can return playback to the speaker. This was checked with representative devices and emulators; support varies with the DAC and game.
+On RG353M, hold `START` and press left or right on the D-pad to adjust brightness. Volume steps are finer near mute.
+
+### Audio output
+
+Open `START` → `System Settings` → `Audio Output`. Headphones here means wired headphones on the 3.5 mm jack.
+
+| Setting | Output |
+|---|---|
+| Auto (default) | Prefers a USB DAC on the OTG port. When the DAC is unplugged or unavailable, audio goes to wired headphones if detected, otherwise to the built-in speaker. |
+| Speaker | Selects the built-in speaker path and ignores USB DACs. |
+| Headphone | Selects the headphone path and ignores USB DACs. Some devices go silent when you unplug the headphones. |
+| Speaker + Headphone | Plays the same sound through the speaker and wired headphones together. USB DACs are ignored. Turn the volume down first, as the speaker stays audible with headphones connected. |
+
+The former `USB DAC` setting is treated as `Auto`. You can connect or disconnect a compatible DAC during play. Switching time varies by game and DAC.
+
+`Speaker + Headphone` appears on RG353M, RG353P series, RG353V series, RG503 and RG ARC series devices only when the driver offers the combined `SPK_HP` route. If you move the SD card to an unsupported device, that setting works as `Auto` there. On RK2023 and RGB20 Pro, the speaker and headphones share one analog path, so `Speaker` and `Headphone` cannot force separate destinations in software.
 
 To switch the frontend language, open `START` → `System Settings` → `Language`.
 
