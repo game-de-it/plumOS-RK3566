@@ -73,7 +73,15 @@ RG353Mでは `START` を押しながら十字キーの左右で輝度を調整�
 
 表示言語は `START` → `System Settings` → `Language` で変更できます。
 
-### RetroArchのCRT・LCDシェーダー
+### RetroArchのシェーダー
+
+1. FEからRetroArchのゲームを起動し、FNまたは `SELECT + B` でQuick Menuを開きます。
+2. `Shaders → Load Preset → Libretro` を開きます。`Video Shaders` がOFFならONにします。
+3. 例えば `crt → crt-pi` を選び、ゲームに戻ります。次回も使う場合は `Manage Presets` で `Save Game Preset`（ゲームごと）または `Save Core Preset`（コアごと）を選びます。
+
+標準の設定ではOpenGL ESでGLSL（`.glslp`）、MaliSX2 VulkanでSlang（`.slangp`）が開きます。プリセットの選択にダウンロードや設定ファイルの作成は不要です。高負荷なものや、GPUの機能により動作しないものもあります。手動で変更したシェーダーディレクトリは維持します。
+
+#### 任意の起動時設定
 
 SD1の利用者領域で、`Roms` と同じ階層に `Shaders` を作ります。下表のファイルを作り、内容を1行で保存してから、FEで対象システムのゲームをRetroArchで起動します。
 

@@ -73,7 +73,15 @@ At boot, the system checks jack detection and mixer support and hides any unavai
 
 To switch the frontend language, open `START` → `System Settings` → `Language`.
 
-### CRT and LCD shaders in RetroArch
+### RetroArch shaders
+
+1. Launch a RetroArch game from the frontend and open the Quick Menu with FN or `SELECT + B`.
+2. Open `Shaders → Load Preset → Libretro`. If `Video Shaders` is off, switch it on first.
+3. Try `crt → crt-pi` and return to the game. To reuse a preset, open `Manage Presets` and choose `Save Game Preset` or `Save Core Preset`.
+
+The default browser opens GLSL (`.glslp`) on OpenGL ES and Slang (`.slangp`) on MaliSX2 Vulkan. No download or text file is required. Some presets demand more processing power or GPU features than the device provides. A custom shader directory takes precedence.
+
+#### Optional startup selection
 
 On the SD1 user partition, create `Shaders` next to `Roms`. Create the applicable file below, save the preset path on a single line, and launch a game for that system from the frontend using RetroArch.
 

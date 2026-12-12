@@ -237,6 +237,18 @@ for app in apps:
     else:
         raise SystemExit(f"Unsupported release Apps entry: {app['id']}")
 
+for kind, count in (("glsl", 623), ("slang", 2663)):
+    library = f"share/retroarch/shaders/shaders_{kind}"
+    require(f"{library}/crt/crt-pi.{kind}p")
+    require(f"{library}/stock.{kind}")
+    if len(list((root / library).rglob(f"*.{kind}p"))) != count:
+        raise SystemExit(f"Incomplete RetroArch shader library: {library}")
+for launcher in ("plumos-retroarch-launch", "plumos-retroarch-menu-launch"):
+    path = require("bin/" + launcher, executable=True)
+    subprocess.run(["sh", "-n", str(path)], check=True)
+    if path.read_text().count("# BEGIN RK3566 shader browser") != 1:
+        raise SystemExit(f"Missing or duplicate shader browser in {launcher}")
+
 for executable in (
     "bin/retroarch",
     "bin/plumos-retroarch-menu-launch",

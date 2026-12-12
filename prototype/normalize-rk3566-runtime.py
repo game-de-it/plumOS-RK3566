@@ -438,6 +438,8 @@ if vulkan_retroarch:
     subprocess.run([sys.executable, str(prototype / "emulators/stage-retroarch-lcd-shaders.py"),
                     str(shader_root)], check=True)
     shutil.copytree(prototype / "emulators/shaders/crt", shader_root / "crt", dirs_exist_ok=True)
+    subprocess.run([sys.executable, str(prototype / "emulators/stage-libretro-shaders.py"),
+                    str(shader_root)], check=True)
     shader_files = tuple(sorted(str(path.relative_to(root)) for path in shader_root.rglob("*") if path.is_file()))
     changed.update(shader_files)
 
@@ -817,7 +819,10 @@ old_filtering = 'video_smooth = "true"\n'
 new_filtering = 'video_smooth = "false"\n'
 if text.count(old_filtering) + text.count(new_filtering) != 1:
     raise SystemExit(f"Unexpected bilinear filtering setting in {retroarch_factory}")
-write(retroarch_factory, text.replace(old_filtering, new_filtering), text)
+defaults = text.replace(old_filtering, new_filtering)
+if vulkan_retroarch:
+    defaults = defaults.replace('video_shader_enable = "false"', 'video_shader_enable = "true"')
+write(retroarch_factory, defaults, text)
 
 retroarch_merge = root / "bin/plumos-retroarch-config-merge"
 text = retroarch_merge.read_text()
@@ -994,6 +999,27 @@ if parallel_audio + parallel_session not in future:
 if "sx_parallel_audio" in future or future.count(parallel_audio + parallel_session) != 1:
     raise SystemExit("Invalid ParaLLEl N64 audio hook")
 write(arc_retroarch, future, text)
+
+if vulkan_retroarch:
+    browser = prototype / "emulators/retroarch-shader-browser.sh"
+    for name in ("plumos-retroarch-launch", "plumos-retroarch-menu-launch"):
+        launcher = root / "bin" / name
+        original = launcher.read_text()
+        start = "# BEGIN RK3566 shader browser\n"
+        end = "# END RK3566 shader browser\n"
+        text = original
+        if start in text:
+            text = text[:text.index(start)] + text[text.index(end) + len(end):]
+        # The legacy text selector only pointed at the user directory.
+        text = "".join(line for line in text.splitlines(keepends=True)
+                       if not ("video_shader_dir =" in line and '"$shader_user"' in line))
+        # Respect the shared shader toggle, including user-saved automatic presets.
+        text = text.replace("""'video_shader_enable = "false"' 'config_save_on_exit = "false"'""",
+                            """'config_save_on_exit = "false"'""")
+        anchor = 'set +e\nset -- '
+        if text.count(anchor) != 1:
+            raise SystemExit(f"Missing RetroArch invocation in {name}")
+        write(launcher, text.replace(anchor, start + browser.read_text() + end + anchor), original)
 
 for path in root.glob("components/*/checksums.sha256"):
     text = path.read_text()
