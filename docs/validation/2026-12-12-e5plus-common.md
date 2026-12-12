@@ -1,6 +1,6 @@
 # GameMT E5 Plus 共通SD起動試験
 
-対象は専用SDで確認した1台。共通IMGの実機起動は未確認。専用SDでのエミュ試験は共通IMGの合格には数えない。
+対象は専用SDで確認した1台。共通IMGでの実機起動を確認。専用SDでのエミュ試験は共通IMGの合格には数えない。
 
 ## 経路と制約
 
@@ -18,3 +18,11 @@
 02e64074ac8503f9159d7aa826c1739aaf1a75030df4cbd636a3c83fd5f54730  plumOS-RK3566-common-E5Plus.img
 1f1196e953d36db7dbff6bb99f200f3668178ec52c73a7689a8b6d430e9f2dc5  plumOS-RK3566-common-E5Plus.img.gz
 ```
+
+## 共通SDでの実機起動
+
+- FE表示後にOTGのUSB ADB（configured、high-speed）で確認。モデルはGameMT E5 Plus、起動引数に `plumos.boot=e5plus-common` と `fbcon=rotate:1`、Linux 4.19.219+。DSIは720×1280。FE起動完了マーカーは6.92秒。電源投入からの実測ではない。
+- 生成IMGとSDでE5 Plus用KERNEL、extlinux.conf、両DTB、SYSTEMのSHA-256が一致。loop0は /flash/SYSTEM、active=factory、試験更新なし。先頭16 MiBの差はGPT関連のLBA 0〜3とRockchip vendor領域の7168、7170、7295のみ。SPL、各FIT、resourceは一致。
+- 初回処理の記録は変更前p5なし、変更後p5あり、ready=v1。p4はext4で3.7 GiB、p5はFATで110.4 GiB、/storage/userへ読み書き可能でマウント。Roms、BIOS、Imagesを確認。
+- 実行中のデバイスツリーはfan53555@40。ドライバーがOption 8 Rev 1を検出。CPU 4コア、Ondemand 408〜1992 MHz、GPU上限800 MHz、DMC上限780 MHz。上限は設定値で、Performance負荷試験は別途必要。
+- 8733bsをロードし、Wi-Fiスキャンで9件検出。ネットワーク設定ディレクトリは空で、wpa_supplicantの登録先は0件。未接続のため再接続試験は未実施。RG503での起動確認は未実施。
