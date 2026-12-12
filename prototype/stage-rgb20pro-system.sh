@@ -37,7 +37,14 @@ done
 # control to this exact path after mounting /flash, /storage and /sysroot.
 module_tree=$root/usr/lib/kernel-overlays/base/lib/modules
 mkdir -p "$module_tree"
-ln -s ../../../../plumos-353m/hardware/rgb20pro/6.11.4 "$module_tree/6.11.4"
+# Older repacks followed an existing directory link and nested a second link.
+link=../../../../plumos-353m/hardware/rgb20pro/6.11.4
+nested=$payload/hardware/rgb20pro/6.11.4/6.11.4
+if [ -L "$nested" ] && [ "$(readlink "$nested")" = "$link" ]; then
+    rm "$nested"
+fi
+ln -sfnT "$link" "$module_tree/6.11.4"
+test ! -L "$nested"
 test -d "$module_tree/6.11.4"
 test "$(readlink "$root/usr/lib/systemd/systemd")" = ../plumos-353m/init
 test -x "$root/usr/lib/systemd/systemd"
