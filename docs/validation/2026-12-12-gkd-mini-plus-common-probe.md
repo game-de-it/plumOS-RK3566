@@ -16,3 +16,13 @@ mini PLUSではLEDが一瞬点灯して振動し、画面は暗いままだっ�
 [切り分け用ビルド](../../prototype/build-mini-plus-native-probe.sh)で、共通試験IMGからmini PLUS限定の試験IMGを生成した。先頭16 MiBは以前起動した専用IMGと完全に一致。共通のSYSTEMとp4以降を維持し、純正用の起動スクリプトに戻してRNのextlinuxを一時無効化した。Docker上の複製でp5作成、継続起動、利用者データ維持、SYSTEM更新と復旧を確認した。実機確認は未実施。今回の試験でDDR、SPL、FIT、起動スクリプトのどれが原因かを単独で断定することはできない。
 
 SHA-256 は `83c7cd3c1e78483b06f9544a6728c75bc0ed28434d47a917957d433f8ab2a3a3`。
+
+## 純正起動での実測と共通スクリプト修正
+
+純正経路の試験SDでFEが起動した。ADBからLBA 34〜32767のSHA-256を照合し、純正の起動領域と一致した。カーネルは `4.19.193-g5a07852a55cf-dirty`、ルートは `/flash/SYSTEM`、画面は640×480。p4は4 GiB、p5は約110.4 GiBで、`/storage/user` にVFATで読み書き可能。USBはconfiguredだった。
+
+SARADCの128回の読み取りでCH1は521〜525（中央値522）。RG353Mの基準517と許容幅が重なる。CH0、2、3の中央値は521、522、522。メモリは1 GiB。充電ICのBQ25890、加速度センサーSC7A20、24C02はBubbleのDTBにもある。単一のADC値やこれらのデバイス名だけでSPLを切り替えない。
+
+純正のDDR、SPL、U-Bootを維持し、boot.scrだけを変更して再起動を繰り返した。旧条件では判定を通過せず、診断用の退避経路で起動した。実行中の制御用DTBから取得したmodelは `GameKiddy GKDmini PRO UBOOT`。FIT内の `GameKiddy GKDmini PRO UBOOT-1` と異なっていた。両表記に対応し、診断処理を除いた共通boot.scrでFE、ADB、p5の復帰を確認した。BubbleのLCD・HDMI分岐は模擬試験のみ。
+
+修正したboot.scr（SHA-256 `4825b10c1f7e36f1996696324ccb9c73625978701e62b70d7c3a431f5f5dcd36`）を最初の共通試験IMGに反映した。r2のSHA-256は `54869e115b008611dd3cfb66da2b764567fb8b9a97ad7bf7fbd5c1ad00e2ad20`。先頭16 MiBとSYSTEM、p4以降は変更していない。共通SPLからの実機起動は未確認。引き続きmini PLUS固定の試験IMGである。

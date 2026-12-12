@@ -98,7 +98,8 @@ with Path('/image').open('rb') as image:
                 fit = fit[:-512]
             assert not any(fit[0x1c0400:])
             rn_fit = rn_fit[:0x200000] + bytes(0x200000)
-            assert b'GameKiddy GKDmini PRO UBOOT-1' in payload
+            assert b'"GameKiddy GKDmini PRO UBOOT"' in payload
+            assert b'"GameKiddy GKDmini PRO UBOOT-1"' in payload
             assert b'/plumos-mini-plus/Image' in payload and b'/plumos-gkd/Image' in payload
             assert hashlib.sha256((mini / 'Image').read_bytes()).hexdigest() == 'c18890e0bc6c439095f5a0f97d0d643ee3019cad94eaed8a459c3dc015f48653'
             assert hashlib.sha256((mini / 'initrd.gz').read_bytes()).hexdigest() == 'a4502186c02622b885e5a4a22605690ceeb87a93a434ee784e296a1bac8c4774'
