@@ -109,6 +109,12 @@ for old, new in renames.items():
             raise SystemExit(f"Both runtime paths exist: {old}, {new}")
         (root / old).rename(root / new)
 
+# Refresh board detection and its consumer even when reusing an older SYSTEM.
+for name in ("bin/plumos-board-model", "bin/plumos-network-control"):
+    shutil.copyfile(prototype / "system/usr/lib/plumos-353m/frontend" / name, root / name)
+    (root / name).chmod(0o755)
+    changed.add(name)
+
 for path in (
     *root.glob("bin/plumos-*"),
     *root.glob("apps/portmaster/adapter/*.py"),

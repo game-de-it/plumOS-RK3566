@@ -21,5 +21,5 @@ readelf -Ws "$source" | awk '
 '
 
 # Keep the module outside kmod's global SDIO aliases. The network wrapper
-# loads it only when the RGB10 Max 3 and its Realtek SDIO device are present.
+# loads it only for matching RGB10 Max 3 or RGB20SX hardware and Realtek SDIO IDs.
 install -D -m644 "$source" "$2/usr/lib/plumos-353m/hardware/rgb10max3/8723ds.ko"

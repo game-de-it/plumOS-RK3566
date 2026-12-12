@@ -66,6 +66,13 @@ if [ -x "$update" ] && [ ! -e "$PLUMOS_RUNTIME_ROOT/runtime-update-attempted" ] 
         echo 'plumOS: runtime update or recovery failed'
 fi
 
+# Preserve the boot DT and compatibility profile for hardware drivers.
+board=$("$payload/frontend/bin/plumos-board-model")
+printf '%s\n' "$board" > "$PLUMOS_RUNTIME_ROOT/board-model"
+if [ "$board" = 'Powkiddy RGB20SX' ]; then
+    export PLUMOS_DEVICE_NAME="$board"
+fi
+
 export PLUMOS_WPA_STATUS="$PLUMOS_RUNTIME_ROOT/network-control/wpa_status.txt"
 if [ -e /dev/plumos-native-init ] && [ ! -e "$PLUMOS_RUNTIME_ROOT/network-boot-started" ]; then
     : > "$PLUMOS_RUNTIME_ROOT/network-boot-started"
@@ -77,8 +84,8 @@ if [ -e /dev/plumos-native-init ] && [ ! -e "$PLUMOS_RUNTIME_ROOT/network-boot-s
     fi
     (
         network="$PLUMOS_ROOT/bin/plumos-network-control"
-        "$network" --boot
-        if [ "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = 'Anbernic RG ARC' ] &&
+        "$network" --boot || [ "$board" = 'Powkiddy RGB20SX' ] || exit 1
+        if { [ "$board" = 'Anbernic RG ARC' ] || [ "$board" = 'Powkiddy RGB20SX' ]; } &&
            grep -qs '^[[:space:]]*network[[:space:]]*=' "$PLUMOS_ROOT/config/wpa_supplicant.conf" &&
            ! grep -qs '^ip_address=.' "$PLUMOS_WPA_STATUS"; then
             # Supplicant backoff can outlast the initial DHCP window. Keep
@@ -87,7 +94,7 @@ if [ -e /dev/plumos-native-init ] && [ ! -e "$PLUMOS_RUNTIME_ROOT/network-boot-s
             while [ -S "/run/wpa_supplicant/$interface" ]; do
                 if "$PLUMOS_ROOT/bin/wpa_cli" -p /run/wpa_supplicant -i "$interface" status 2>/dev/null |
                    grep -qx 'wpa_state=COMPLETED'; then
-                    "$network" --boot-dhcp
+                    "$network" --boot-dhcp || [ "$board" = 'Powkiddy RGB20SX' ] || exit 1
                     grep -qs '^ip_address=.' "$PLUMOS_WPA_STATUS" && break
                     # Give the lease server time before retrying a full request.
                     sleep 15
@@ -98,7 +105,17 @@ if [ -e /dev/plumos-native-init ] && [ ! -e "$PLUMOS_RUNTIME_ROOT/network-boot-s
         fi
         if [ -x "$PLUMOS_ROOT/bin/plumos-time-sync" ] &&
            grep -qs '^wpa_state=COMPLETED' "$PLUMOS_WPA_STATUS"; then
-            "$PLUMOS_ROOT/bin/plumos-time-sync" sync
+            if [ "$board" = 'Powkiddy RGB20SX' ]; then
+                # DNS may not be ready immediately after DHCP. Each sync
+                # rechecks automatic_time, never use force-sync here.
+                for delay in 0 5 15; do
+                    sleep "$delay"
+                    grep -qs '^ip_address=.' "$PLUMOS_WPA_STATUS" || break
+                    "$PLUMOS_ROOT/bin/plumos-time-sync" sync && break
+                done
+            else
+                "$PLUMOS_ROOT/bin/plumos-time-sync" sync
+            fi
         fi
     ) >>"$PLUMOS_RUNTIME_ROOT/wifi-boot.log" 2>&1 &
 fi

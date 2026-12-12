@@ -1,0 +1,15 @@
+#!/bin/sh
+# The RGB20SX can boot with the RGB30 r2 DT. Never infer SX from ADC or
+# the regulator alone. Consult the SDIO bus even when Wi-Fi is disabled.
+model=$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)
+if [ "$model" = 'Powkiddy RGB30' ] &&
+   grep -qx fan53555 /sys/bus/i2c/devices/0-0040/name 2>/dev/null; then
+    for entry in /sys/bus/sdio/devices/*/modalias; do
+        [ -r "$entry" ] || continue
+        if grep -qx 'sdio:c07v024CdD723' "$entry"; then
+            model='Powkiddy RGB20SX'
+            break
+        fi
+    done
+fi
+printf '%s\n' "$model"
