@@ -9,9 +9,19 @@ state=$RUNTIME_ROOT/performance
 gpu=${PLUMOS_DEVFREQ_ROOT:-/sys/class/devfreq}/fde60000.gpu
 cpu_control=$root/bin/plumos-cpu-control
 child=
+monitor=
+rgb20=no
+cpu_max=${PLUMOS_CPUFREQ_ROOT:-/sys/devices/system/cpu/cpufreq}/policy0/scaling_max_freq
+zone=${PLUMOS_THERMAL_ROOT:-/sys/class/thermal}/thermal_zone0
+if [ -r /proc/device-tree/model ] &&
+   [ "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = 'Powkiddy RGB20 Pro' ] &&
+   [ -w "$cpu_max" ] && [ "$(cat "${cpu_max%/*}/cpuinfo_max_freq")" = 1800000 ] && [ -r "$zone/temp" ] &&
+   [ "$(cat "$zone/type")" = cpu-thermal ] && [ "$(cat "$zone/trip_point_0_temp")" = 70000 ]; then
+    rgb20=yes
+fi
 
 # The ordinary path needs no journal until a Performance session has run.
-if [ "$policy" != performance ] && [ ! -d "$state" ]; then
+if [ "$rgb20" = no ] && [ "$policy" != performance ] && [ ! -d "$state" ]; then
     exec "$@"
 fi
 
@@ -30,7 +40,65 @@ restore_gpu() {
     rm -f "$state/gpu"
 }
 
+# RN step_wise can descend from 1.8 GHz to 408 MHz in under a second.
+# Leave the kernel cooling map in charge. Only lower the userspace ceiling.
+rgb20_watch() {
+    trap 'exit 0' HUP INT TERM
+    ceiling=
+    released=no
+    while kill -0 "$$" 2>/dev/null; do
+        read -r temp <"$zone/temp" || break
+        case "$temp" in ''|*[!0-9]*) break ;; esac
+        if [ -f "$state/gpu" ]; then
+            read -r floor peak <"$state/gpu" || break
+            if [ "$temp" -ge 65000 ] && [ "$released" = no ]; then
+                echo "$floor" >"$gpu/min_freq" || break
+                released=yes
+            elif [ "$temp" -lt 63000 ] && [ "$released" = yes ]; then
+                echo "$peak" >"$gpu/min_freq" || break
+                released=no
+            fi
+        fi
+        # scaling_max_freq can already reflect thermal clipping at launch.
+        # Never snapshot a clipped value or raise a pre-existing lower limit.
+        if [ -z "$ceiling" ]; then
+            read -r current <"$cpu_max" || break
+            if [ "$current" = 1800000 ]; then
+                ceiling=$current
+                echo "$current" >"$state/rgb20-max.next" &&
+                    mv "$state/rgb20-max.next" "$state/rgb20-max" || break
+            fi
+        fi
+        if [ -n "$ceiling" ]; then
+            if [ "$temp" -ge 68500 ] ||
+               { [ "$ceiling" = 816000 ] && [ "$temp" -ge 68000 ]; }; then
+                target=816000
+            elif [ "$temp" -ge 67500 ]; then target=1104000
+            elif [ "$temp" -ge 65000 ]; then target=1416000
+            else target=1800000
+            fi
+            if [ "$ceiling" != "$target" ]; then
+                echo "$target" >"$cpu_max" || break
+                ceiling=$target
+            fi
+        fi
+        sleep 0.25
+    done
+}
+
 restore() {
+    if [ -n "$monitor" ]; then
+        kill "$monitor" 2>/dev/null || :
+        wait "$monitor" 2>/dev/null || :
+        monitor=
+    fi
+    if [ "$rgb20" = yes ] && [ -f "$state/rgb20-max" ]; then
+        if grep -qx 1800000 "$state/rgb20-max" && echo 1800000 >"$cpu_max"; then
+            rm -f "$state/rgb20-max"
+        else
+            echo 'RGB20 Pro: CPU limit restore failed' >&2
+        fi
+    fi
     plumos_dmc_restore || printf '%s\n' 'Performance: could not restore memory clock' >&2
     restore_gpu || printf '%s\n' 'Performance: could not restore GPU clock' >&2
     if [ -f "$state/cpu" ]; then
@@ -72,7 +140,7 @@ if [ "$policy" != performance ]; then
     if [ -f "$RUNTIME_ROOT/retroarch/flycast-dmc-min-freq" ]; then
         plumos_dmc_recover || printf '%s\n' 'Performance: could not recover memory clock' >&2
     fi
-    exec "$@" 8>&- 9>&-
+    if [ "$rgb20" = no ]; then exec "$@" 8>&- 9>&-; fi
 fi
 
 trap restore EXIT
@@ -80,14 +148,20 @@ trap 'stop 129' HUP
 trap 'stop 130' INT
 trap 'stop 143' TERM
 
-if [ ! -f "$state/cpu" ] && "$cpu_control" snapshot "$state/cpu"; then
-    "$cpu_control" apply performance || printf '%s\n' 'Performance: could not set CPU governor' >&2
+if [ "$policy" = performance ]; then
+    if [ ! -f "$state/cpu" ] && "$cpu_control" snapshot "$state/cpu"; then
+        "$cpu_control" apply performance || printf '%s\n' 'Performance: could not set CPU governor' >&2
+    fi
+    if [ ! -f "$state/gpu" ]; then
+        raise_gpu_floor || printf '%s\n' 'Performance: could not set GPU clock floor' >&2
+    fi
+    # The shared DMC lock also prevents a nested emulator from replacing this floor.
+    plumos_dmc_apply 0 || printf '%s\n' 'Performance: could not set memory clock floor' >&2
 fi
-if [ ! -f "$state/gpu" ]; then
-    raise_gpu_floor || printf '%s\n' 'Performance: could not set GPU clock floor' >&2
+if [ "$rgb20" = yes ]; then
+    rgb20_watch 8>&- &
+    monitor=$!
 fi
-# The shared DMC lock also prevents a nested emulator from replacing this floor.
-plumos_dmc_apply 0 || printf '%s\n' 'Performance: could not set memory clock floor' >&2
 
 "$@" 8>&- 9>&- &
 child=$!
