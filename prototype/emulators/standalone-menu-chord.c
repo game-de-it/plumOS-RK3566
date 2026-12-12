@@ -95,6 +95,9 @@ int main(int argc, char **argv)
     }
 
     bool select_down = false, partner_down = false, menu_down = false;
+    /* Pirry interprets MODE-up with START still held as SDL_QUIT.
+     * Keep the synthetic button down until both physical keys are up. */
+    const bool wait_for_release = getenv("PLUMOS_PIRRY_MENU_CHORD") != NULL;
     bool dropped = false;
     struct pollfd input = {.fd = fd, .events = POLLIN};
     while (running) {
@@ -127,6 +130,8 @@ int main(int argc, char **argv)
             continue;
         }
         bool chord = select_down && partner_down;
+        if (wait_for_release && menu_down && (select_down || partner_down))
+            continue;
         if (chord != menu_down && set_menu_key(fd, chord))
             menu_down = chord;
     }

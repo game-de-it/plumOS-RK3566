@@ -40,7 +40,40 @@ if [ ! -e "$config/default.config" ]; then
     mv "$config/default.config.next" "$config/default.config"
 fi
 
-set -- -nf -r 3 -a -i "$rom"
+# Pirry reads DSP only from its global JSON. Tag only our implicit default
+# so a shared card can return to the upstream default on another board.
+if [ "$model" = 'Powkiddy RGB20 Pro' ] || grep -q '"plumos_rgb20pro_dsp"' "$config/default.config"; then
+    "$root/bin/plumos-python" - "$config/default.config" "$model" <<'PY' || echo 'Pirry: keeping existing audio settings' >&2
+import json, os, sys, tempfile
+from pathlib import Path
+path = Path(sys.argv[1]).resolve()
+cfg = json.loads(path.read_text())
+if not isinstance(cfg, dict):
+    sys.exit(1)
+original = cfg.copy()
+key, marker = "sound dsp", "plumos_rgb20pro_dsp"
+if cfg.pop(marker, None) is True and cfg.get(key) == 0:
+    del cfg[key]
+if sys.argv[2] == "Powkiddy RGB20 Pro" and key not in cfg:
+    cfg.update({key: 0, marker: True})
+if cfg != original:
+    payload = json.dumps(cfg, indent=2, allow_nan=False)
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as tmp:
+        try:
+            tmp.write(payload)
+            tmp.close()
+            os.chmod(tmp.name, path.stat().st_mode & 0o777)
+            os.replace(tmp.name, path)
+        finally:
+            Path(tmp.name).unlink(missing_ok=True)
+PY
+fi
+
+set -- -r 3 -a -i "$rom"
+# On RGB20 Pro allow Pirry's automatic skip and explicit frame skip setting.
+if [ "$model" != 'Powkiddy RGB20 Pro' ]; then
+    set -- -nf "$@"
+fi
 for bios in "${PLUMOS_BIOS_ROOT:?}"/saturn_bios.bin "$PLUMOS_BIOS_ROOT"/sega_101.bin \
     "$PLUMOS_BIOS_ROOT"/mpr-17933.bin "$PLUMOS_BIOS_ROOT"/saturn/mpr-17933.bin; do
     [ -f "$bios" ] || continue
@@ -74,7 +107,7 @@ trap 'stop 130' INT
 trap 'stop 143' TERM
 plumos_dmc_apply 1056000000 >>"$log" 2>&1 ||
     printf 'YabaSanshiro-Pirry: could not set memory clock floor\n' >>"$log"
-/usr/lib/plumos-353m/standalone-menu-chord "$$" >>"$log" 2>&1 8>&- &
+PLUMOS_PIRRY_MENU_CHORD=1 /usr/lib/plumos-353m/standalone-menu-chord "$$" >>"$log" 2>&1 8>&- &
 "$runtime/yabasanshiro-pirry" "$@" >>"$log" 2>&1 8>&- &
 child=$!
 wait "$child"

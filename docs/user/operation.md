@@ -29,6 +29,8 @@ These are the default controls for opening an emulator's menu during gameplay. F
 ¹ The table shows the configured bindings for RG353PS, RG ARC-D, and RGB10 Max 3. Hardware test coverage varies by device. [Devices and hardware tests](devices.md)
 
 - **PPSSPP** uses the same shortcuts in 2.0 and 1.20.4, with both MaliSX2 and OpenGL ES. To open PPSSPP before loading a game, choose a version under `START → Apps` in the frontend.
+- **YabaSanshiro-Pirry** on RGB30, RK2023 and RGB20 Pro opens the menu when you press `SELECT + START` and release both buttons, in either order. If the game itself pauses, press `START` after closing the menu to resume.
+  - On RGB20 Pro, automatic frame skipping is enabled and sound DSP defaults to off to prioritize game speed and audio continuity. Choose `Sound Settings → DSP On` to restore reverb. Manual DSP settings carry over to other devices using the same card.
 - **ARMSX2 (PS2)** opens the pause menu with `SELECT + START`. Handhelds with an FN button can also use `FN`.
 - **Standalone Mupen64Plus (`SA: MUPEN64PLUS-GLIDEN64`)** exits to the frontend with `SELECT + START`. It has no in-game emulator menu.
 
