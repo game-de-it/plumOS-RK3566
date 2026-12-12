@@ -1,0 +1,53 @@
+--- a/yabause/src/ygles.c
++++ b/yabause/src/ygles.c
+@@ -1200,4 +1200,6 @@
+ static int vdp1_readback_width, vdp1_readback_height;
+ static int vdp1_readback_native_width, vdp1_readback_native_height;
++static int vdp1_clip_w, vdp1_clip_h;
++static int vdp1_col[512], vdp1_row[512];
+
+ extern int Vdp1RequestReadback(void);
+@@ -1240,9 +1242,34 @@
+   vdp1_readback_native_width = _Ygl->rwidth;
+   vdp1_readback_native_height = _Ygl->rheight;
++  /* Mode 3 uses the VDP1 system clip projection, before VDP2 rotation.
++   * Cache pixel centres once per capture, not per SH2 word. */
++  vdp1_clip_w = vdp1_clip_h = 0;
++  if ((Vdp1Regs->TVMR & 7) == 3) {
++    const int w = Vdp1Regs->systemclipX2, h = Vdp1Regs->systemclipY2;
++    vdp1_clip_w = w;
++    vdp1_clip_h = h;
++    for (int x = 0; x < w && x < 512; ++x)
++      vdp1_col[x] = (2 * x + 1) * width / (2 * w);
++    for (int y = 0; y < h && y < 512; ++y)
++      vdp1_row[y] = (height - 1 - (2 * y + 1) * height / (2 * h)) * width;
++  }
+   vdp1_readback_version = __atomic_load_n(&vdp1_frame_version, __ATOMIC_ACQUIRE);
++}
++
++/* The 512x512 rotation buffer packs two palette indices per SH2 word. */
++static inline u8 vdp1_readback_index(u32 addr)
++{
++  addr &= 0x3ffff;
++  const int x = addr & 511, y = addr >> 9;
++  if (x >= vdp1_clip_w || y >= vdp1_clip_h)
++    return T1ReadByte(Vdp1FrameBuffer[_Ygl->drawframe], addr);
++  const u8 *pixel = vdp1_readback_pixels + (vdp1_row[y] + vdp1_col[x]) * 4;
++  return (pixel[3] & 0x80) ? pixel[0] : 0;
+ }
+
+ static u16 vdp1_readback_word(u32 addr)
+ {
++  if ((Vdp1Regs->TVMR & 7) == 3)
++    return ((u16)vdp1_readback_index(addr & ~1u) << 8) | vdp1_readback_index(addr | 1u);
+   int x = (addr & 0x3ff) >> 1;
+   const int y = (addr & 0x3ffff) >> 10;
+@@ -1263,6 +1290,7 @@
+ static int read_vdp1_rendered_frame(u32 type, u32 addr, void *out)
+ {
+-  if ((Vdp1Regs->TVMR & 1) || _Ygl->cpu_framebuffer_write[_Ygl->drawframe])
++  const int mode = Vdp1Regs->TVMR & 7;
++  if (((mode & 1) && mode != 3) || _Ygl->cpu_framebuffer_write[_Ygl->drawframe])
+     return 0;
+
+   pthread_mutex_lock(&vdp1_readback_mutex);

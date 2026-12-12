@@ -37,6 +37,7 @@ git -C source apply "$work/02-yabasanshiroSA-use-system-libpng.patch"
 # The pinned revision already changed the SDL audio source around this hunk.
 git -C source apply --exclude=yabause/src/sndsdl.c "$work/05-cmake-fixes.patch"
 git -C source apply /patches/yabasanshiro-pirry-vdp1-readback.patch
+git -C source apply /patches/yabasanshiro-pirry-rotation-readback.patch
 git -C source apply /patches/yabasanshiro-pirry-sprite-color-window.patch
 git -C source apply /patches/yabasanshiro-pirry-fit-drawable.patch
 git -C source apply /patches/pirry-sh2-input-capture.patch
