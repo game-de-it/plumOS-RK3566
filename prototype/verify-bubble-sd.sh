@@ -13,6 +13,10 @@ docker run --rm -i --privileged --user 0 --platform linux/arm64 \
     --mount "type=bind,source=$image,target=/image,readonly" \
     plumos-rk3566-bubble-tools:ec81d42 bash -s <<'TEST'
 set -euo pipefail
+# Docker may expose loop-control without the nodes BusyBox needs in chroot.
+for index in $(seq 0 31); do
+    [ -b "/dev/loop$index" ] || mknod "/dev/loop$index" b 7 "$index"
+done
 work=$(mktemp -d)
 root="$work/root"
 loop=
@@ -82,6 +86,23 @@ with Path('/image').open('rb') as image:
         )
         image.seek(0x400000)
         rn_fit = image.read(4 * 1024 * 1024)
+        mini = flash / 'plumos-mini-plus'
+        assert mini.is_dir() == (b'plumOS SPL: mini PLUS FIT at 6 MiB' in idblock)
+        if mini.is_dir():
+            fit = rn_fit[0x200000:]
+            assert hashlib.sha256(fit[:0x1c0400]).hexdigest() == '696f5dd6e3b2f2f2246702c2d76414467c71a0bfebed060d5910a446e4fa13b7'
+            assert not any(fit[0x1c0400:])
+            rn_fit = rn_fit[:0x200000] + bytes(0x200000)
+            assert b'GameKiddy GKDmini PRO UBOOT-1' in payload
+            assert b'/plumos-mini-plus/Image' in payload and b'/plumos-gkd/Image' in payload
+            assert hashlib.sha256((mini / 'Image').read_bytes()).hexdigest() == 'c18890e0bc6c439095f5a0f97d0d643ee3019cad94eaed8a459c3dc015f48653'
+            assert hashlib.sha256((mini / 'initrd.gz').read_bytes()).hexdigest() == 'a4502186c02622b885e5a4a22605690ceeb87a93a434ee784e296a1bac8c4774'
+            vendor = flash / 'dtbs/4.19.193-51-rockchip-gb2c01b3d79f2/rockchip'
+            assert hashlib.sha256((vendor / 'rk3566-gkdmini-pro.dtb').read_bytes()).hexdigest() == '8e864607d2188d98fdcbc4f3ee961628585c7f7d5c2b10d77a45fee795407781'
+            for overlay in ('rk3568-fiq-debugger-uart2m0', 'rk3568-disable-npu'):
+                assert (vendor / 'overlay' / (overlay + '.dtbo')).stat().st_size > 0
+            for overlay in ('mini-plus-sd1-sdr104', 'gkd-menu-key'):
+                assert (flash / 'overlay-user' / (overlay + '.dtbo')).stat().st_size > 0
         assert hashlib.sha256(rn_fit).hexdigest() == (
             'c25d325305b91c87c507321bbce5c53b6585fa5d7ae2f6bd18a32fc8eb6d35ed'
         )

@@ -98,6 +98,27 @@ if [ -n "${PLUMOS_E5PLUS_BOOT:-}" ]; then
 fi
 test "$(shasum -a 256 "$source" | cut -d ' ' -f 1)" = 281bf1c1faf7f4c9d044f59677075fbb9af99d2a8d01f873c23c13587668c73f
 test -f "$system"
+mini=${PLUMOS_GKD_MINI_PLUS_BOOT:-}
+if [ -n "$mini" ]; then
+    test -n "$gkd_bundle" && test -n "$select_spl" || {
+        echo 'mini PLUS requires the shared SPL and GKD Bubble inputs.' >&2
+        exit 2
+    }
+    mini=$(cd "$mini" && pwd)
+    for file in mini-release-prefix.bin mini-boot-live.tar mini-runtime.tar initrd-wifi-adb.gz; do
+        test -s "$mini/$file"
+        gkd_mount+=(-v "$mini/$file:/mini/$file:ro")
+    done
+fi
+if [ -n "$select_spl" ]; then
+    if grep -aFq 'plumOS SPL: mini PLUS FIT at 6 MiB' "$select_spl"; then
+        test -n "$mini" || { echo 'Missing mini PLUS boot inputs' >&2; exit 2; }
+    elif [ -n "$mini" ]; then
+        echo 'The supplied SPL cannot select mini PLUS' >&2
+        exit 2
+    fi
+fi
+
 for frame in boot-splash provision-start provision-error; do
     if [ ! -s "$splash/$frame.xrgb" ]; then
         echo "Missing boot or storage setup frame: $splash/$frame.xrgb" >&2
@@ -141,6 +162,9 @@ if [ -f /gkd-boot.tar ]; then
         apt-get install -y --no-install-recommends u-boot-tools
     fi
     bash /prototype/stage-gkd-bubble-boot.sh /gkd-boot.tar "$work/plumos-gkd"
+fi
+if [ -f /mini/mini-release-prefix.bin ]; then
+    bash /prototype/stage-gkd-mini-plus-boot.sh /mini "$work/mini"
 fi
 system=/system
 if [ -f /rgb20pro-Image ]; then
@@ -243,8 +267,18 @@ SUMS
             cmp "$work/plumos-gkd/$asset" "plumos-gkd/$asset"
         done
         # The vendor GKD firmware looks for this script in the root prefix.
-        mkimage -A arm -T script -C none -n 'plumOS GKD Bubble' \
-            -d /prototype/boot-system/gkd-vendor-boot.cmd boot.scr
+        script=/prototype/boot-system/gkd-vendor-boot.cmd
+        script_name="plumOS GKD Bubble"
+        if [ -d "$work/mini/assets" ]; then
+            cp -R "$work/mini/assets/." .
+            sed '/^# INSERT_MINI_BOOT$/r /prototype/boot-system/gkd-mini-plus-boot.cmd' \
+                /prototype/boot-system/gkd-mini-plus-select.cmd > "$work/combined.cmd"
+            cat "$script" >> "$work/combined.cmd"
+            script=$work/combined.cmd
+            script_name="plumOS GKD"
+            grep -Fq '/plumos-mini-plus/Image' "$script"
+        fi
+        mkimage -A arm -T script -C none -n "$script_name" -d "$script" boot.scr
     fi
     cmp "$system" SYSTEM
     # Replacing the FAT file can leave original SYSTEM bytes in unused clusters.
@@ -367,6 +401,17 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
         candidate.write(rn_fit)
         candidate.seek(0x400000)
         assert candidate.read(len(rn_fit)) == rn_fit
+
+        mini = Path(sys.argv[3]) / 'mini/mini.itb'
+        if mini.exists():
+            # RN occupies only the first half of its 4 MiB range.
+            assert not any(rn_fit[0x200000:])
+            payload = mini.read_bytes()
+            assert len(payload) == 0x1c0400
+            candidate.seek(0x600000)
+            candidate.write(payload)
+            candidate.seek(0x600000)
+            assert candidate.read(len(payload)) == payload
 
         spl = Path('/select-spl.bin').read_bytes()
         assert spl.startswith(b'RKNS') and len(spl) <= 0x100000 - 0x8000
