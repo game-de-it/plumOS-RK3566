@@ -88,6 +88,7 @@ fi
 if [ -n "${PLUMOS_MUPEN64PLUS_GLIDEN64_BUILD:-}" ]; then
     cp -a "$PLUMOS_MUPEN64PLUS_GLIDEN64_BUILD" "$work/mupen64plus-gliden64"
 fi
+"$prototype/emulators/build-rgb20sx-uv.sh" "$work/rgb20sx_uv.ko"
 mkdir "$work/source"
 git -C "$upstream" archive "$revision" src/frontend src/services/plumos_bubble_volume_keys.c \
     package/frontend-bubble/plumos \
@@ -109,6 +110,7 @@ root=$(mktemp -d)
 unsquashfs -quiet -no-progress -d "$root" /base
 payload=$root/usr/lib/plumos-353m
 frontend=$payload/frontend
+install -Dm644 /build/rgb20sx_uv.ko "$payload/hardware/rgb20sx/rgb20sx_uv.ko"
 cp -a /build/audio/lib/. "$frontend/lib/"
 grep -qx 'plumOS-RK3566 native userspace' "$payload/native-system"
 cc -O2 -Wall -Wextra -o "$frontend/bin/plumos-volume-keys" /build/source/src/services/plumos_bubble_volume_keys.c

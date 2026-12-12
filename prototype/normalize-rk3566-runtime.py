@@ -392,7 +392,10 @@ shutil.copyfile(prototype / "emulators/plumos-performance-run", root / performan
 (root / performance_runner).chmod(0o755)
 uv_helper = "share/runtime/rgb20pro-undervolt.py"
 shutil.copyfile(prototype / "emulators/rgb20pro-undervolt.py", root / uv_helper)
-changed.update((dmc_floor, performance_runner, uv_helper))
+sx_helper = "bin/rgb20sx-uv"
+shutil.copyfile(prototype / "emulators/rgb20sx-uv", root / sx_helper)
+(root / sx_helper).chmod(0o755)
+changed.update((dmc_floor, performance_runner, uv_helper, sx_helper))
 
 if vulkan_retroarch and (root / malisx2_legacy_kms).is_file():
     launcher = root / "bin/plumos-retroarch-launch"

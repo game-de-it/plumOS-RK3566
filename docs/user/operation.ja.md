@@ -87,10 +87,16 @@ SD1の利用者領域で、`Roms` と同じ階層に `Shaders` を作ります�
 
 ## RGB20 ProのCPU低電圧設定
 
-1. `START → System Settings → CPU Undervolt` を開きます。RGB20 Pro専用です。
+1. `START → System Settings → CPU Undervolt` を開きます。
 2. 左右で `OFF`（標準）、`L1`、`L2`、`L3` を選び、Aで保存します。まずは電圧の下げ幅が小さいL1から試してください。
 3. 本体を再起動します。`Active` は現在、`Next boot` は次回起動時の設定です。標準に戻す場合もOFFを保存して再起動してください。
 
 低電圧設定はOS全体に適用されます。L1〜L3で起動したときだけ、PerformanceではCPUとGPUに最高クロックを要求し、温度制御をカーネルに任せます。CPUの温度制御開始は70℃のままです。OFFとOndemandでは従来の段階制限が働きます。
 
 **個体によってはフリーズや起動失敗が起こります。** 起動できない場合は電源を切り、PCで起動用SDのブートパーティションを開きます。`plumos-rgb20pro/extlinux.conf` をコピーして `boot/extlinux/extlinux.conf` を置き換えると、次回は標準電圧で起動します。元のファイルは残してください。
+
+## RGB20SXのCPU低電圧設定
+
+`START → System Settings → CPU Undervolt` で左右を押し、`OFF`（標準）、`L1`、`L2`、`L3` から選んでAで保存します。次にPerformanceでゲームを起動すると適用され、終了時に標準電圧に戻ります。再起動は不要です。設定は保存されますが、起動時やFE、Ondemandでは標準電圧を使います。
+
+個体差によりフリーズや再起動が起こり得ます。セーブしてからL1から順に試し、不安定ならFEでOFFに戻してください。RGB20 Proの起動ファイルを使った復旧操作は不要です。

@@ -87,10 +87,16 @@ On the SD1 user partition, create `Shaders` next to `Roms`. Create the applicabl
 
 ## CPU undervolting on RGB20 Pro
 
-1. Open `START → System Settings → CPU Undervolt`. Only the RGB20 Pro shows this setting.
+1. Open `START → System Settings → CPU Undervolt`.
 2. Use Left/Right to choose `OFF` (stock, the default), `L1`, `L2` or `L3`. Press A to save. Start with L1, the smallest reduction.
 3. Reboot. `Active` shows the current setting and `Next boot` shows the saved setting. To restore stock voltage, save OFF and reboot.
 
 Undervolting applies system-wide. When booted with L1–L3, Performance requests maximum CPU and GPU clocks and leaves thermal throttling to the kernel. CPU cooling still starts at 70°C. OFF and Ondemand retain the existing staged limits.
 
 **Some units may freeze or fail to boot.** If this happens, power off and open the SD card's boot partition on a computer. Copy `plumos-rgb20pro/extlinux.conf` over `boot/extlinux/extlinux.conf` to boot at stock voltage. Keep the original file in place.
+
+## CPU undervolting on RGB20SX
+
+In `START → System Settings → CPU Undervolt`, press Left or Right to select `OFF` (default), `L1`, `L2` or `L3`, then press A to save. The setting persists and takes effect the next time you launch a game in Performance mode. Exiting restores stock voltage. Boot, the frontend and Ondemand use stock voltage. No reboot is needed.
+
+Stability varies by unit. Save your progress and start with L1. If the device freezes or restarts, select OFF in the frontend. The RGB20 Pro boot file recovery procedure does not apply.

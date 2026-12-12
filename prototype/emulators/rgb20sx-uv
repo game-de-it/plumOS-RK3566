@@ -1,0 +1,38 @@
+#!/bin/sh
+# Only the 4.19 BSP needs a session OPP module. Never edit the shared RGB30 DTB.
+set -eu
+root=${PLUMOS_ROOT:-/storage/plumos-rk3566/frontend}
+run=${PLUMOS_RUNTIME_ROOT:-/run/plumos-353m}
+setting=$root/config/system/rgb20sx-undervolt
+module=/usr/lib/plumos-353m/hardware/rgb20sx/rgb20sx_uv.ko
+active=/sys/module/rgb20sx_uv/parameters/level
+grep -qx 'Powkiddy RGB20SX' "$run/board-model"
+[ "$("$root/bin/plumos-board-model")" = 'Powkiddy RGB20SX' ]
+[ "$(uname -r)" = 4.19.172 ]
+[ -s "$module" ]
+exec 7>"$run/sx-uv.lock"
+flock -x 7
+saved=OFF
+if [ -e "$setting" ]; then
+    read -r saved <"$setting" || saved=OFF
+    case "$saved" in L[123]) ;; *) saved=OFF ;; esac
+fi
+case "$1" in
+    status)
+        current=OFF
+        if [ -e "$active" ]; then current=L$(cat "$active"); fi
+        echo "$current $saved" ;;
+    OFF|L[123])
+        printf '%s\n' "$1" >"$setting.next"
+        mv "$setting.next" "$setting"
+        echo "OFF $1" ;;
+    start)
+        [ "$saved" != OFF ] || exit 0
+        [ ! -e "$active" ]
+        # The BSP OPP structure layout depends on the exact kernel config.
+        gzip -dc /proc/config.gz | sha256sum | grep -q '^b9b8c377dbeded70b404bd5460390660014d0b9bc2b03c0ba72491800f6794fd '
+        insmod "$module" level="${saved#L}" ;;
+    stop)
+        if [ -e "$active" ]; then rmmod rgb20sx_uv; fi ;;
+    *) exit 2 ;;
+esac

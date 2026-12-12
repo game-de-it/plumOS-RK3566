@@ -50,7 +50,8 @@ python3 "$prototype/emulators/set-volume-curve.py" \
 
 layer=$stage/layer
 payload=$layer/usr/lib/plumos-353m
-mkdir -p "$payload/frontend/bin"
+mkdir -p "$payload/frontend/bin" "$payload/hardware/rgb20sx"
+"$prototype/emulators/build-rgb20sx-uv.sh" "$payload/hardware/rgb20sx/rgb20sx_uv.ko"
 frontend=$stage/source/package/frontend-bubble/plumos
 cp -R "$frontend"/{config,factory-defaults,fonts,share,themes} "$payload/frontend/"
 install -m 755 "$stage/compiled/"{plumos-controller-ui,plumos-library-scan,plumos-text-ui,plumos-frontend} "$payload/frontend/bin/"

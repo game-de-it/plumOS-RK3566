@@ -99,6 +99,9 @@ def select(level):
 
 
 if __name__ == "__main__":
+    if (BOARD / "model").read_bytes().rstrip(b"\0") == b"Powkiddy RGB30":
+        helper = Path(__file__).resolve().parents[2] / "bin/rgb20sx-uv"
+        os.execl(str(helper), str(helper), sys.argv[1])
     with open("/run/rgb20pro-undervolt.lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         print(*select(sys.argv[1]))
