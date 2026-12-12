@@ -1,0 +1,67 @@
+--- a/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c
++++ b/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c
+@@ -14,6 +14,8 @@
+ #include <env.h>
+ #include <fdt_support.h>
++#include <hang.h>
++#include <spl.h>
+ #include <i2c.h>
+ #include <linux/delay.h>
+ #include <mipi_dsi.h>
+ #include <mmc.h>
+@@ -475,6 +475,20 @@
+ 	if (!IS_SD(mmc) || raw_sect != 0x4000)
+ 		return arch_spl_mmc_get_uboot_raw_sector(mmc, raw_sect);
+
++	/* Diagnostic SD only. Keep the selector until the operator has
++	 * measured the board and installed the automatic selector. */
++	{
++		static const char marker[] = "plumOS:mini-plus-probe:v1";
++		static u8 buf[512] __aligned(64);
++
++		if (blk_dread(mmc_get_blk_desc(mmc), 0x3fff, 1, buf) != 1)
++			hang();
++		if (!memcmp(buf, marker, sizeof(marker))) {
++			puts("plumOS SPL: mini PLUS FIT at 6 MiB\n");
++			return 0x3000;
++		}
++	}
++
+ 	/* Use the RN board table and keep read failures on the JELOS path. */
+ 	if (rgxx3_read_board_id() == RGB20PRO) {
+ 		gd->board_type = RGB20PRO;
+--- a/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c
++++ b/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c
+@@ -740,7 +740,7 @@
+ #ifdef CONFIG_SPL_BUILD
+ 	/* The JELOS FIT has one board-neutral control DTB. JELOS U-Boot
+ 	 * will perform its own board detection after this handoff. */
+-	if (strcmp(name, "rk3568-evb") == 0)
++	if (!strcmp(name, "rk3568-evb") || !strcmp(name, "rk3568-odroid-m1"))
+ 		return 0;
+ #endif
+
+--- a/common/spl/spl_atf.c
++++ b/common/spl/spl_atf.c
+@@ -232,6 +232,11 @@
+ 		if (!data)
+ 			continue;
+
++		/* The pinned mini PLUS FIT calls BL32 "op-tee", not "tee". */
++		if (os == IH_OS_TEE && !strcmp(data, "op-tee") &&
++		    !fdt_node_check_compatible(blob, 0, "GameKiddy,gkdmini-pro uboot-1"))
++			return node;
++
+ 		if (genimg_get_os_id(data) == os)
+ 			return node;
+ 	};
+@@ -288,7 +293,8 @@
+ 	/* Keep the legacy RK3566 JELOS handoff's NULL platform parameter. */
+ 	if (CONFIG_IS_ENABLED(ATF_NO_PLATFORM_PARAM) ||
+ 	    (IS_ENABLED(CONFIG_TARGET_ANBERNIC_RGXX3_RK3566) && blob &&
+-	     !fdt_node_check_compatible(blob, 0, "rockchip,rk3568-evb")))
++	     (!fdt_node_check_compatible(blob, 0, "rockchip,rk3568-evb") ||
++	      !fdt_node_check_compatible(blob, 0, "GameKiddy,gkdmini-pro uboot-1"))))
+ 		platform_param = 0;
+
+ 	/*

@@ -91,6 +91,11 @@ with Path('/image').open('rb') as image:
         if mini.is_dir():
             fit = rn_fit[0x200000:]
             assert hashlib.sha256(fit[:0x1c0400]).hexdigest() == '696f5dd6e3b2f2f2246702c2d76414467c71a0bfebed060d5910a446e4fa13b7'
+            marker = b'plumOS:mini-plus-probe:v1'
+            if marker in idblock:
+                assert fit[-512:] == marker.ljust(512, b'\0')
+                print('Diagnostic selector active: mini PLUS only until replaced.')
+                fit = fit[:-512]
             assert not any(fit[0x1c0400:])
             rn_fit = rn_fit[:0x200000] + bytes(0x200000)
             assert b'GameKiddy GKDmini PRO UBOOT-1' in payload

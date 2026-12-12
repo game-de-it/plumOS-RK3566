@@ -18,6 +18,8 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
 fi
 
 docker run --rm -i --platform linux/arm64 -v "$source:/source.tar.gz:ro" \
+    -e PLUMOS_MINI_PROBE="${PLUMOS_MINI_PROBE:-0}" \
+    -v "$prototype/patches/rk3566-mini-probe.patch:/mini-probe.patch:ro" \
     -v "$rocknix:/rocknix:ro" -v "$prefix:/rn-prefix.bin:ro" \
     -v "$prototype/patches/rk3566-rn-spl-select-fit.patch:/select-fit.patch:ro" \
     -v "$(dirname "$output"):/output" "$image" bash -s -- "$(basename "$output")" <<'BUILD'
@@ -44,6 +46,9 @@ while read -r file status; do
     patch -p1 < "/rocknix/${file%:}"
 done < /tmp/patch-list
 patch -p1 < /select-fit.patch
+if [ "$PLUMOS_MINI_PROBE" = 1 ]; then
+    patch -p1 < /mini-probe.patch
+fi
 
 # The RN RKNS header identifies the original DDR program and its hash.
 python3 - <<'PY'

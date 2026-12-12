@@ -110,6 +110,13 @@ if [ -n "$mini" ]; then
         gkd_mount+=(-v "$mini/$file:/mini/$file:ro")
     done
 fi
+if [ "${PLUMOS_MINI_PROBE:-0}" = 1 ]; then
+    test -n "$mini" && grep -aFq 'plumOS:mini-plus-probe:v1' "$select_spl" || exit 2
+    case "$name" in *mini-PLUS-probe.img) ;; *) echo 'Use a mini-PLUS-probe.img suffix for this diagnostic SD.' >&2; exit 2;; esac
+elif [ -n "$select_spl" ] && grep -aFq 'plumOS:mini-plus-probe:v1' "$select_spl"; then
+    echo 'Diagnostic SPL refused for a normal SD.' >&2
+    exit 2
+fi
 if [ -n "$select_spl" ]; then
     if grep -aFq 'plumOS SPL: mini PLUS FIT at 6 MiB' "$select_spl"; then
         test -n "$mini" || { echo 'Missing mini PLUS boot inputs' >&2; exit 2; }
@@ -414,6 +421,13 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
             assert candidate.read(len(payload)) == payload
 
         spl = Path('/select-spl.bin').read_bytes()
+        marker = b'plumOS:mini-plus-probe:v1'
+        if marker in spl:
+            assert mini.exists() and len(payload) <= 0x200000 - sector
+            candidate.seek(0x3fff * sector)
+            assert candidate.read(sector) == bytes(sector)
+            candidate.seek(0x3fff * sector)
+            candidate.write(marker.ljust(sector, b'\0'))
         assert spl.startswith(b'RKNS') and len(spl) <= 0x100000 - 0x8000
         assert b'plumOS SPL: RGB20 Pro RN FIT at 4 MiB\n\0' in spl
         assert b'plumOS SPL: JELOS FIT at 8 MiB\n\0' in spl
