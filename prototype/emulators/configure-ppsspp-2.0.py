@@ -155,6 +155,31 @@ esac'''
         text = text.replace(before, after, 1)
     launcher.write_text(text)
 
+# Both profiles use the same factory scale. Track ownership so carrying the
+# card to another handheld never resets a manually chosen scale of zero.
+ui_anchor = '    if [ "$ppsspp_menu" -eq 1 ]; then'
+ui_scale = r'''    # E5 Plus has a 720p panel. Double the factory menu size only.
+    ui_ini="$active_system/ppsspp.ini"
+    ui_marker="$active_system/.plumos-e5plus-ui"
+    ui_scale=$("$BB" sed -n 's/^UIScaleFactor = //p' "$ui_ini")
+    if [ "$("$BB" tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" = "GameMT E5 Plus" ]; then
+        if [ "$ui_scale" = -8 ] && [ ! -f "$ui_marker" ]; then
+            : > "$ui_marker"
+            "$BB" sed -i 's/^UIScaleFactor = -8$/UIScaleFactor = 0/' "$ui_ini"
+        fi
+    elif [ -f "$ui_marker" ]; then
+        if [ "$ui_scale" = 0 ]; then
+            "$BB" sed -i 's/^UIScaleFactor = 0$/UIScaleFactor = -8/' "$ui_ini"
+        fi
+        "$BB" rm -f "$ui_marker"
+    fi
+'''
+if ui_scale not in text:
+    if text.count(ui_anchor) != 1:
+        raise SystemExit("Unexpected PPSSPP menu dispatch")
+    text = text.replace(ui_anchor, ui_scale + ui_anchor)
+    launcher.write_text(text)
+
 # Use the current launcher even when the emulator binaries came from a cached build.
 runtime_launcher = root / runtime / "launch"
 shutil.copyfile(Path(__file__).with_name("plumos-ppsspp-2.0-launch"), runtime_launcher)
