@@ -953,22 +953,28 @@ if arc_n64_hook not in text:
         future = future.replace(arc_session_test, arc_session_test + '\n   [ "$arc_n64_remap" -eq 1 ] ||', 1)
     write(arc_retroarch, future, text)
 
-# Keep the audio override inside the disposable RA configuration. Otherwise
-# config_save_on_exit writes the device-specific driver back to the shared SD.
+# Isolate the core's audio driver so config_save_on_exit cannot change
+# other cores' audio settings on the shared SD.
 text = arc_retroarch.read_text()
-sx_audio = """sx_parallel_audio=0
-if [ "$core_id" = parallel_n64 ] &&
-   [ "$("$BB" cat "$RUNTIME_ROOT/board-model" 2>/dev/null || :)" = 'Powkiddy RGB20SX' ]; then
-    sx_parallel_audio=1
+parallel_audio = """if [ "$core_id" = parallel_n64 ]; then
     echo 'audio_driver = "alsathread"' >>"$append_config"
 fi
 """
-if sx_audio not in text:
-    if text.count(arc_session_test) != 1 or "sx_parallel_audio=" in text:
-        raise SystemExit("Unexpected RGB20SX RetroArch session setup")
-    future = text.replace(arc_session_test, sx_audio + arc_session_test +
-                          '\n   [ "$sx_parallel_audio" -eq 1 ] ||', 1)
-    write(arc_retroarch, future, text)
+parallel_session = arc_session_test + '\n   [ "$core_id" = parallel_n64 ] ||'
+# Cached SYSTEMs may already contain the previous board-specific hook.
+future = text
+if "sx_parallel_audio=0" in future:
+    start = future.index("sx_parallel_audio=0")
+    end = future.index(arc_session_test, start)
+    future = future[:start] + future[end:]
+    future = future.replace('\n   [ "$sx_parallel_audio" -eq 1 ] ||', '', 1)
+if parallel_audio + parallel_session not in future:
+    if future.count(arc_session_test) != 1 or parallel_session in future:
+        raise SystemExit("Unexpected ParaLLEl N64 RetroArch session setup")
+    future = future.replace(arc_session_test, parallel_audio + parallel_session, 1)
+if "sx_parallel_audio" in future or future.count(parallel_audio + parallel_session) != 1:
+    raise SystemExit("Invalid ParaLLEl N64 audio hook")
+write(arc_retroarch, future, text)
 
 for path in root.glob("components/*/checksums.sha256"):
     text = path.read_text()
