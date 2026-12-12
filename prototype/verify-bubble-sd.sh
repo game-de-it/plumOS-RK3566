@@ -123,7 +123,7 @@ if [ -d "$work/flash/plumos-rgb20pro" ]; then
     test -d "$modules/4.19.172"
     test "$(readlink -f "$modules/6.11.4")" = "$payload/hardware/rgb20pro/6.11.4"
     grep -Fq '. "$payload/rgb20pro-start"' "$payload/init"
-    for module in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds; do
+    for module in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds mali_kbase; do
         grep -aFq 'vermagic=6.11.4 SMP preempt mod_unload aarch64' "$modules/6.11.4/$module.ko"
     done
 fi

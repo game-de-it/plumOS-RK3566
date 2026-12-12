@@ -18,13 +18,15 @@ Run commands from the repository root. The host needs Bash, Git, Python 3, `shas
 | `BOOT_SPLASH_DIR` | Directory with `boot-splash.xrgb`, `provision-start.xrgb`, and `provision-error.xrgb`. Use the prepared assets or the macOS ARM64 splash helper. |
 | `GKD_BOOT_PREFIX` | First 16 MiB of the verified GKD Bubble SD image. The builder verifies and copies the vendor FIT at 1 MiB. |
 | `GKD_BOOT_BUNDLE` | Tar archive of the verified GKD Bubble boot files containing `Image`, `dtbs/`, and `initramfs-rk3566-gkd-transport-v2.cpio.gz`. |
-| `RGB20PRO_BOOT_DIRECTORY` | Directory containing the captured RN boot files for RGB20 Pro. It needs `KERNEL`, `rk3566-powkiddy-rgb20-pro.dtb`, and `modules-6.11.4/` with its `SHA256SUMS`. |
+| `RGB20PRO_BOOT_DIRECTORY` | Directory containing the captured RN boot files for RGB20 Pro. It needs `KERNEL`, `rk3566-powkiddy-rgb20-pro.dtb`, and `modules-6.11.4/` with its `SHA256SUMS` and the matching `mali_kbase.ko`. |
 | `RGB20PRO_RN_BOOT_PREFIX` | First 16 MiB of the RN SD image that booted on RGB20 Pro. The builders verify it and extract the DDR program and RN U-Boot FIT. |
 | `UBOOT_2024_10_TARBALL` | Upstream U-Boot v2024.10 source tarball. Use the [Git tag archive](https://github.com/u-boot/u-boot/archive/refs/tags/v2024.10.tar.gz). |
 | `ROCKNIX_UBOOT_PATCHES` | Directory containing the six patches pinned by the SPL builder. Use the [ROCKNIX 20241120 RK3566 U-Boot patches](https://github.com/ROCKNIX/distribution/tree/20241120/projects/Rockchip/devices/RK3566/packages/u-boot-Generic/patches). |
 | `RELEASE_VERSION` | Version chosen for the candidate, passed through `PLUMOS_RUNTIME_VERSION` |
 
 Use absolute paths for the inputs. The pinned source and reference-image comparisons are recorded separately. The splash helper takes a work directory with the pinned assets under `refs/mini-PLUS` and `refs/Bubble`, and the host Zig binary under `tools/`; it writes the frames under `compiled/boot-splash/`. [JELOS provenance](../jelos-20240206-source.md) · [ADB input provenance](../../prototype/README.md#ビルド入力) · [Splash helper](../../prototype/build-boot-splash.sh)
+
+For RGB20 Pro, obtain `mali_kbase.ko` from the [plumOS-RN 20241121 release](https://github.com/game-de-it/plumOS-RN/releases/tag/20241121). Verify the release tarball against its SHA-256, then extract `target/SYSTEM` from the tarball. The module is at `usr/lib/kernel-overlays/base/lib/modules/6.11.4/mali-bifrost/mali_kbase.ko` in that SquashFS. Put it in `modules-6.11.4/` alongside the captured modules. The image builder checks the module hash and kernel version.
 
 ## Build
 

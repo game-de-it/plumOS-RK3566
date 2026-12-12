@@ -51,7 +51,7 @@ EOF
 
 prepare() {
     [ -r "$plugin" ] || { echo "Missing ALSA hotplug router: $plugin" >&2; return 1; }
-    codec=$(readlink /proc/asound/rockchiprk817co 2>/dev/null || :)
+    codec=$(readlink "/proc/asound/${PLUMOS_MF_INTERNAL_CARD_ID:-rockchiprk817co}" 2>/dev/null || :)
     codec=${codec##*card}
     case $codec in ''|*[!0-9]*) echo 'RK817 sound card is missing' >&2; return 1 ;; esac
     [ -c "/dev/snd/pcmC${codec}D0p" ] || return 1

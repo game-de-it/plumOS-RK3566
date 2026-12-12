@@ -2,12 +2,13 @@
 rgb20pro_drivers=$payload/hardware/rgb20pro/6.11.4
 export PLUMOS_USB_UDC=fcc00000.usb
 export PLUMOS_USB_DATA_EXTCON=/sys/devices/platform/fe8a0000.usb2phy/extcon
+export PLUMOS_MF_INTERNAL_CARD_ID=rk817ext
 export PLUMOS_KEEP_KERNEL_MEM_SLEEP=1
 echo 'plumOS RGB20 Pro: RN initramfs reached the native userspace'
 printf '%s\n' rn-initramfs-handoff > /storage/plumos-rk3566/provision/rgb20pro-handoff.log || :
 
 # Load the RN modules that match this kernel before starting the shared services.
-for rgb20pro_driver in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds; do
+for rgb20pro_driver in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds mali_kbase; do
     rgb20pro_module=$(printf '%s\n' "$rgb20pro_driver" | tr - _)
     [ -d "/sys/module/$rgb20pro_module" ] ||
         /usr/bin/busybox insmod "$rgb20pro_drivers/$rgb20pro_driver.ko" ||

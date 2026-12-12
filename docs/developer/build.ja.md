@@ -18,13 +18,15 @@
 | `BOOT_SPLASH_DIR` | `boot-splash.xrgb`、`provision-start.xrgb`、`provision-error.xrgb` を収めたディレクトリ。準備済み素材かmacOS ARM64用の生成スクリプトを使用。 |
 | `GKD_BOOT_PREFIX` | 検証済みのGKD Bubble用SDイメージの先頭16 MiB。1 MiBの位置にある純正FITを照合して使用します。 |
 | `GKD_BOOT_BUNDLE` | 検証済みのGKD Bubbleのブートファイルを収めたtar。`Image`、`dtbs/`、`initramfs-rk3566-gkd-transport-v2.cpio.gz` が必要です。 |
-| `RGB20PRO_BOOT_DIRECTORY` | RGB20 ProのRN起動ファイルを採取したディレクトリ。`KERNEL`、`rk3566-powkiddy-rgb20-pro.dtb`、`modules-6.11.4/` とその中の `SHA256SUMS` が必要です。 |
+| `RGB20PRO_BOOT_DIRECTORY` | RGB20 ProのRN起動ファイルを採取したディレクトリ。`KERNEL`、`rk3566-powkiddy-rgb20-pro.dtb`、`modules-6.11.4/` とその中の `SHA256SUMS`、対応する `mali_kbase.ko` が必要です。 |
 | `RGB20PRO_RN_BOOT_PREFIX` | RGB20 Proで起動確認済みのRN SDイメージの先頭16 MiB。照合後、DDR初期化プログラムとRN U-Boot FITを取り出します。 |
 | `UBOOT_2024_10_TARBALL` | U-Boot v2024.10の[Gitタグのソースアーカイブ](https://github.com/u-boot/u-boot/archive/refs/tags/v2024.10.tar.gz)。 |
 | `ROCKNIX_UBOOT_PATCHES` | SPL生成スクリプトが照合する6本のパッチを収めたディレクトリ。[ROCKNIX 20241120のRK3566向けU-Bootパッチ](https://github.com/ROCKNIX/distribution/tree/20241120/projects/Rockchip/devices/RK3566/packages/u-boot-Generic/patches)を使用します。 |
 | `RELEASE_VERSION` | リリース候補に付けるバージョン。 `PLUMOS_RUNTIME_VERSION` として渡します。 |
 
 各入力は絶対パスで指定します。ソースの固定値と参照イメージの照合結果は別途記録しています。ロゴ生成スクリプトには、固定した素材を `refs/mini-PLUS` と `refs/Bubble` に、ホスト用Zigを `tools/` に置いた作業ディレクトリを渡します。出力は `compiled/boot-splash/` に生成されます。[JELOSの由来](../jelos-20240206-source.md) · [ADBの入力情報](../../prototype/README.md#ビルド入力) · [ロゴ生成スクリプト](../../prototype/build-boot-splash.sh)
+
+RGB20 Pro用の `mali_kbase.ko` は、[plumOS-RN 20241121の配布版](https://github.com/game-de-it/plumOS-RN/releases/tag/20241121)から取得します。配布tarをSHA-256で照合し、`target/SYSTEM` を取り出します。このSquashFS内の `usr/lib/kernel-overlays/base/lib/modules/6.11.4/mali-bifrost/mali_kbase.ko` を採取済みモジュールと同じ `modules-6.11.4/` に置きます。イメージ生成時にモジュールのハッシュと対応カーネルの版を照合します。
 
 ## ビルド
 

@@ -16,7 +16,8 @@ root=$work/root
 payload=$root/usr/lib/plumos-353m
 
 (cd "$modules" && sha256sum -c SHA256SUMS)
-for module in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds; do
+(cd "$modules" && printf '%s\n' 'd962dc6321e7fbe022495dd35a56e20265096f8a3a549c301563312dce76bfea  mali_kbase.ko' | sha256sum -c -)
+for module in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds mali_kbase; do
     test "$(modinfo -F vermagic "$modules/$module.ko")" = '6.11.4 SMP preempt mod_unload aarch64'
 done
 
@@ -24,6 +25,8 @@ unsquashfs -quiet -no-progress -d "$root" "$source_system"
 grep -qx 'plumOS-RK3566 native userspace' "$payload/native-system"
 install -m755 "$prototype/boot-system/"{init,rgb20pro-start} "$payload/"
 install -m755 "$prototype/system/usr/lib/plumos-353m/start-adb" "$payload/"
+install -m755 "$prototype/emulators/plumos-rk3566-audio-route" "$payload/frontend/bin/"
+install -m755 "$prototype/emulators/plumos-rk3566-audio-output" "$payload/frontend/bin/plumos-audio-output"
 install -d "$payload/hardware/rgb20pro/6.11.4"
 install -m644 "$modules/"*.ko "$payload/hardware/rgb20pro/6.11.4/"
 for file in regulatory.db regulatory.db.p7s; do
