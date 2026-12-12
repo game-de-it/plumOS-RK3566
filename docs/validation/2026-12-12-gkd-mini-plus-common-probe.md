@@ -1,5 +1,19 @@
 # GKD mini PLUS 共通SDの起動試験
 
+## 2026-12-13 共通試験IMG r7の起動結果
+
+所持する全11機種（RGB30のr1・r2を別々に数えて12台）で、同じr7のSDからFEが表示された。
+
+| 確認範囲 | 機種 |
+| --- | --- |
+| FE表示とADBによる起動経路・SD先頭16 MiB・SYSTEM・p5の照合 | RG353M、GKD mini PLUS、RG353V、GameMT E5 Plus |
+| 利用者によるFE表示の目視確認 | GKD Bubble、RG-ARC-S、RG503、RK2023、RGB30 r1、RGB30 r2、RGB20 Pro、RGB20SX |
+| 実機未所持のためr7未確認 | RGB10 Max 3、RG353PS、RG-ARC-D |
+
+RGB10 Max 3とRG353PSの過去の動作報告は旧版のもの。RG-ARC-Dの内蔵Androidがある状態での起動可否は未確認。今回の追加確認はFE表示までで、各機種での新規初回セットアップやエミュレータの再試験は含まない。
+
+## 初期のmini PLUS固定試験IMG
+
 この試験IMGは **GKD mini PLUSでのみ起動すること**。初回計測後にSPLを交換するまで、再起動してもmini PLUSの指定が残る。機種の自動判定と共通SDの実機試験は未完了。配布用のIMGには使用しない。
 
 - IMG 名は `plumOS-RK3566-common-mini-PLUS-probe.img`。展開後の SHA-256 は `afc09bf24ae307eca16ffc5769b792dfa7906e15a56cb2d6125231dcf460e109`。
