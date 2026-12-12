@@ -8,7 +8,7 @@ fi
 prototype=$(cd "$(dirname "$0")" && pwd)
 image=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 test -f "$image"
-docker run --rm -i --privileged --user 0 --platform linux/arm64 \
+docker run --rm -i -e PLUMOS_VERIFY_MOUNT_SYSTEM --privileged --user 0 --platform linux/arm64 \
     --mount "type=bind,source=$prototype/verify-e5plus-components.sh,target=/verify-e5plus-components.sh,readonly" \
     --mount "type=bind,source=$image,target=/image,readonly" \
     plumos-rk3566-bubble-tools:ec81d42 bash -s <<'TEST'
@@ -21,7 +21,7 @@ work=$(mktemp -d)
 root="$work/root"
 loop=
 cleanup() {
-    for target in "$root/sysroot/usr/lib/systemd/systemd" "$root/sysroot" "$root/storage/user" "$root/storage" "$root/flash" "$root/proc" "$root/sys" "$root/dev"; do
+    for target in "$root/sysroot/usr/lib/systemd/systemd" "$root/sysroot" "$root/storage/user" "$root/storage" "$root/flash" "$root/proc" "$root/sys" "$root/dev" "$root" "$work/lower" "$work/rw"; do
         if mountpoint -q "$target"; then umount "$target"; fi
     done
     if [ -n "$loop" ]; then losetup -d "$loop"; fi
@@ -179,7 +179,17 @@ if e5.is_dir() or e5_entries:
 assert selected == [(flash / 'rk3566-rg-arc-linux.dtb').read_bytes()]
 print('RG-ARC resource entry, DTB and SHA-1 verified.')
 PY
-unsquashfs -no-progress -d "$root" "$work/flash/SYSTEM"
+if [ "${PLUMOS_VERIFY_MOUNT_SYSTEM:-0}" = 1 ]; then
+    # Keep an independent SquashFS copy across simulated SD detach/reattach.
+    mkdir "$root" "$work/lower" "$work/rw"
+    cp "$work/flash/SYSTEM" "$work/SYSTEM"
+    mount -o ro,loop "$work/SYSTEM" "$work/lower"
+    mount -t tmpfs -o size=64m tmpfs "$work/rw"
+    mkdir "$work/rw/upper" "$work/rw/work"
+    mount -t overlay overlay -o lowerdir="$work/lower",upperdir="$work/rw/upper",workdir="$work/rw/work" "$root"
+else
+    unsquashfs -no-progress -d "$root" "$work/flash/SYSTEM"
+fi
 if [ -d "$work/flash/plumos-rgb20pro" ]; then
     payload=$root/usr/lib/plumos-353m
     modules=$root/usr/lib/kernel-overlays/base/lib/modules

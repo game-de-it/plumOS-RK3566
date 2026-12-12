@@ -102,3 +102,12 @@ r6起動中のRG353Mで内蔵eMMCの初期ブート領域を読み取り専用�
 利用者がr6でRG353M、RG353V、E5 Plusの3機種すべての起動を確認した。RG353VとE5 Plusは起動の報告のみ。r5で失敗した全3機種で、8 MiBにJELOS用FITを戻したr6が起動した。固定位置を参照するのかGPTのubootを参照するのかは、r5とr6で両者が同じ位置なので判別できない。
 
 mini PLUSで起動実績がある専用SD先頭のMBRは第1領域がLBA 32768、GPTヘッダーなし。8 MiBにある純正FITに対応するGPTのubootがなくても起動できる。ただしGPTが存在する場合の検索順は不明。純正FITとJELOS用FITはU-Boot以外にもATF構成とOP-TEEの有無が異なる。次の候補は、r5の両FITをそのままにしてGPTのp1先頭だけを6 MiBに移動し、終端を12 MiBに維持する試験。初回セットアップのp1検査は試験構成の正確な開始位置とサイズに合わせる必要がある。
+
+## r7のGPT参照と固定位置の切り分け
+
+[Docker生成スクリプト](../../prototype/build-mini-plus-gpt-probe.sh)に展開済みr5と出力ディレクトリを指定。r7のSHA-256は `10ae99c3590d97ba1ed58a71ebb6d619414dd3490aa340878bf20f5f4b36d494`。実機結果は未確認。
+
+- GPTのuboot（p1）をLBA 12288〜24575（6〜12 MiB）に変更。主・予備GPTのCRCとエントリの一致を確認。p2以降の配置とGUIDを維持。r7のp4内の初回処理だけが新しいp1形状を要求する。通常版の判定は維持。
+- LBA 34からp3末尾までr5と全バイト一致。JELOS用FITは6 MiB、mini PLUS純正FITは8 MiB。両方がp1に入るためp1を一括上書きしないこと。
+- DockerでSYSTEMを全展開する方式では更新用コピーのハッシュ不一致が2回発生。初回のホスト空きは約124 MiB。原因は未確定。SYSTEMの独立したコピーをSquashFSとしてマウントし、書き込み用の一時層を重ねる方式で再試験。診断時は元とコピー2つのSHA-256が一致。追加のsyncや事前ハッシュ採取を外した状態でも、`PLUMOS_VERIFY_MOUNT_SYSTEM=1 bash prototype/verify-bubble-sd.sh <r7.img>` でp5作成、再起動相当の再接続、既存データ保持、SYSTEM試験更新、復旧に成功。実機上の更新試験ではない。
+- RG353Mで起動確認後、同じSDでmini PLUSを試す。どちらも起動した場合はRG353V、E5 Plusでも確認する。起動結果のみから実行されたSPLを断定しない。
