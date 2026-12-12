@@ -18,6 +18,8 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
 fi
 
 docker run --rm -i --platform linux/arm64 -v "$source:/source.tar.gz:ro" \
+    -e PLUMOS_MINI_SHARED="${PLUMOS_MINI_SHARED:-0}" \
+    -v "$prototype/patches/rk3566-mini-shared.patch:/mini-shared.patch:ro" \
     -e PLUMOS_MINI_PROBE="${PLUMOS_MINI_PROBE:-0}" \
     -v "$prototype/patches/rk3566-mini-probe.patch:/mini-probe.patch:ro" \
     -v "$rocknix:/rocknix:ro" -v "$prefix:/rn-prefix.bin:ro" \
@@ -46,9 +48,13 @@ while read -r file status; do
     patch -p1 < "/rocknix/${file%:}"
 done < /tmp/patch-list
 patch -p1 < /select-fit.patch
-if [ "$PLUMOS_MINI_PROBE" = 1 ]; then
-    patch -p1 < /mini-probe.patch
-fi
+jelos_mib=8
+case "$PLUMOS_MINI_SHARED:$PLUMOS_MINI_PROBE" in
+    0:0) ;;
+    0:1) patch -p1 < /mini-probe.patch ;;
+    1:0) patch -F0 -p1 < /mini-shared.patch; jelos_mib=6 ;;
+    *) echo "Invalid shared/probe combination" >&2; exit 2 ;;
+esac
 
 # The RN RKNS header identifies the original DDR program and its hash.
 python3 - <<'PY'
@@ -76,7 +82,7 @@ grep -qx 'CONFIG_SPL_ADC=y' .config
 grep -qx 'CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR=0x4000' .config
 make -j4 HOSTCC=gcc HOSTSTRIP=true NO_PYTHON=1 NO_SDL=1 ROCKCHIP_TPL=/tmp/rn-ddr.bin tools spl/u-boot-spl.bin
 grep -aFq 'plumOS SPL: RGB20 Pro RN FIT at 4 MiB' spl/u-boot-spl.bin
-grep -aFq 'plumOS SPL: JELOS FIT at 8 MiB' spl/u-boot-spl.bin
+grep -aFq "plumOS SPL: JELOS FIT at $jelos_mib MiB" spl/u-boot-spl.bin
 test "$(fdtget -t s spl/u-boot-spl.dtb /saradc@fe720000 status)" = okay
 tools/mkimage -n rk3568 -T rksd -d /tmp/rn-ddr.bin:spl/u-boot-spl.bin /tmp/idbloader.bin
 test "$(stat -c %s /tmp/idbloader.bin)" -le $((0x100000 - 0x8000))

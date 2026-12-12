@@ -73,30 +73,37 @@ with Path('/image').open('rb') as image:
         assert zlib.crc32(payload) == crc
         for name in ('Image', 'initrd.gz', 'lcd.dtb', 'hdmi.dtb'):
             assert (flash / 'plumos-gkd' / name).stat().st_size > 0
-        print('GKD and JELOS FIT locations, boot script and boot files verified.')
+        print('GKD Bubble FIT, boot script and boot files verified.')
     rgb20pro = flash / 'plumos-rgb20pro'
     if rgb20pro.is_dir():
         image.seek(0x8000)
         idblock = image.read(0x100000 - 0x8000)
         assert idblock.startswith(b'RKNS')
         assert b'plumOS SPL: RGB20 Pro RN FIT at 4 MiB\n\0' in idblock
-        assert b'plumOS SPL: JELOS FIT at 8 MiB\n\0' in idblock
+        shared = b'plumOS SPL: JELOS FIT at 6 MiB\n\0' in idblock
+        assert shared != (b'plumOS SPL: JELOS FIT at 8 MiB\n\0' in idblock)
         assert hashlib.sha256(idblock[2048:2048 + 59392]).hexdigest() == (
             '8c9bf50c0d9220fecd13de06e0b69119c4e10efff83b061e3f09995995ffc8b6'
         )
         image.seek(0x400000)
         rn_fit = image.read(4 * 1024 * 1024)
         mini = flash / 'plumos-mini-plus'
-        assert mini.is_dir() == (b'plumOS SPL: mini PLUS FIT at 6 MiB' in idblock)
+        probe = b'plumOS SPL: mini PLUS FIT at 6 MiB' in idblock
+        assert not (shared and probe)
+        assert mini.is_dir() == (shared or probe)
         if mini.is_dir():
             fit = rn_fit[0x200000:]
-            assert hashlib.sha256(fit[:0x1c0400]).hexdigest() == '696f5dd6e3b2f2f2246702c2d76414467c71a0bfebed060d5910a446e4fa13b7'
-            marker = b'plumOS:mini-plus-probe:v1'
-            if marker in idblock:
-                assert fit[-512:] == marker.ljust(512, b'\0')
-                print('Diagnostic selector active: mini PLUS only until replaced.')
-                fit = fit[:-512]
-            assert not any(fit[0x1c0400:])
+            if shared:
+                assert b'plumOS:mini-plus-probe:v1' not in idblock + fit
+                assert fit.startswith(bytes.fromhex('d00dfeed'))
+            else:
+                assert hashlib.sha256(fit[:0x1c0400]).hexdigest() == '696f5dd6e3b2f2f2246702c2d76414467c71a0bfebed060d5910a446e4fa13b7'
+                marker = b'plumOS:mini-plus-probe:v1'
+                if marker in idblock:
+                    assert fit[-512:] == marker.ljust(512, b'\0')
+                    print('Diagnostic selector active: mini PLUS only until replaced.')
+                    fit = fit[:-512]
+                assert not any(fit[0x1c0400:])
             rn_fit = rn_fit[:0x200000] + bytes(0x200000)
             assert b'"GameKiddy GKDmini PRO UBOOT"' in payload
             assert b'"GameKiddy GKDmini PRO UBOOT-1"' in payload
@@ -113,7 +120,15 @@ with Path('/image').open('rb') as image:
             'c25d325305b91c87c507321bbce5c53b6585fa5d7ae2f6bd18a32fc8eb6d35ed'
         )
         image.seek(0x800000)
-        fit = image.read(4 * 1024 * 1024)
+        slot = image.read(4 * 1024 * 1024)
+        if shared:
+            assert hashlib.sha256(slot[:0x200000]).hexdigest() == (
+                'c9f8b396cc6298cfc263b15407b887aace44515d8a2c214e72c4de8fcbae1983'
+            )
+            assert not any(slot[0x200000:])
+            print('No forced selector. JELOS at 6 MiB and mini PLUS at 8 MiB verified.')
+        else:
+            fit = slot
         assert struct.unpack_from('>I', fit, 4)[0] % 512 == 0
         assert b'plumOS: skipping RN extlinux in JELOS U-Boot' in fit
         assert b'boot_prefixes=/ /plumos-jelos/ /boot/\0' in fit

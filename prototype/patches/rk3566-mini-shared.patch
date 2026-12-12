@@ -1,0 +1,16 @@
+--- a/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c
++++ b/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c
+@@ -17,2 +17,3 @@
+ #include <mmc.h>
++#include <spl.h>
+ #include <panel.h>
+@@ -473,2 +474,2 @@
+-	/* The normal 8 MiB slot remains the JELOS path. The vendor GKD
+-	 * slot at 1 MiB is independent of this SPL. */
++	/* Keep the factory boot slots at 1 and 8 MiB for the two GKD
++	 * loaders. Only redirect the default SD request in this SPL. */
+@@ -485,2 +486,2 @@
+-	puts("plumOS SPL: JELOS FIT at 8 MiB\n");
+-	return raw_sect;
++	puts("plumOS SPL: JELOS FIT at 6 MiB\n");
++	return 0x3000;

@@ -44,3 +44,25 @@ r3の共通SPLはmini PLUS指定を見て6 MiBのFITを選ぶ設計だが、本�
 
 **r4はmini PLUS専用の切り分け用。** 8 MiBにJELOS用FITは残っていない。実機起動は未確認。起動に成功しても、どのSPLが読んだかを断定するには追加の検証が必要。SHA-256 は `42c4a40116782d7112bad5158eaf6195b1fda30c16e3e261b1e13e4e0f255fd0`。
 Dockerの検査用コピーでは純正DDRと8 MiBの純正FITを照合し、p5作成、再起動時の継続、既存データ保持、SYSTEM更新・復旧を確認した。
+
+## 2026-12-13 r4の実機結果と共通試験r5
+
+r4でmini PLUSのFEが表示された。USB ADBから先頭16 MiBを読み取り、初回セットアップで変更されたLBA 0〜3を除いて元のIMGと一致した。p4は4 GiB、p5は約110.4 GiBのVFATで `/storage/user` に読み書き可能。初期化完了ファイル、Roms、Images、BIOSが存在した。カーネルは `4.19.193-g5a07852a55cf-dirty`、640×480、USBはconfigured。boot.scr、純正カーネル、initrd、SYSTEMは純正起動経路での確認時と同じSHA-256だった。
+
+r3からの変更は8〜10 MiBのみで起動に成功した。LinuxにどのSPLが実行されたかを示す記録はなく、本体側が8 MiBを読むという仮説は未確定。
+
+### r5のビルドと検査
+
+[共通SPLビルド](../../prototype/build-rk3566-rn-spl.sh)に `PLUMOS_MINI_SHARED=1` を指定する。従来のBubble・RGB20 Pro・E5 Plusを含む[共通SDビルド](../../prototype/build-bubble-sd.sh)では、このSPLと前述の `PLUMOS_GKD_MINI_PLUS_BOOT` を指定する。両方で `PLUMOS_MINI_PROBE` は指定しない。DDRは従来の共通版V1.21を使用する。
+
+| SD先頭から | 内容 | 検査 |
+| --- | --- | --- |
+| 1 MiB | Bubble純正FIT | r4と一致 |
+| 4 MiB | RGB20 ProのRN FIT | 使用範囲はr4と一致 |
+| 6 MiB | JELOS FIT | 従来の8 MiBから内容を維持して移動 |
+| 8 MiB | mini PLUS純正FIT | r4実機から読み取った内容と一致 |
+| 12 MiB | 共通resource | r4実機と一致 |
+
+SD用SPLの機種固定指定を除去。分岐関数の模擬試験でADC値231〜259は4 MiB、その他および読み取り失敗時は6 MiBを選択。全1,024値、eMMC、他の要求セクターを検査した。mini PLUSはADCで判別していない。r5での実機起動は未確認であり、最初にmini PLUSで確認した後、同じSDを既存機種に移して回帰試験する。
+
+Docker上で初回セットアップ、p5作成、再起動時の継続、既存データ保持、SYSTEM更新・復旧を確認した。r5の展開後SHA-256は `6cb8320ce7383959def78545a3e99a16fece9c475d2c3525326a9082b70e531e`。圧縮版と展開版を照合済み。

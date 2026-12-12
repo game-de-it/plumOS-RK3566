@@ -118,7 +118,7 @@ elif [ -n "$select_spl" ] && grep -aFq 'plumOS:mini-plus-probe:v1' "$select_spl"
     exit 2
 fi
 if [ -n "$select_spl" ]; then
-    if grep -aFq 'plumOS SPL: mini PLUS FIT at 6 MiB' "$select_spl"; then
+    if grep -aEq 'plumOS SPL: (mini PLUS|JELOS) FIT at 6 MiB' "$select_spl"; then
         test -n "$mini" || { echo 'Missing mini PLUS boot inputs' >&2; exit 2; }
     elif [ -n "$mini" ]; then
         echo 'The supplied SPL cannot select mini PLUS' >&2
@@ -393,8 +393,7 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
         assert candidate.read(size) == vendor_fit
 
     if Path('/select-spl.bin').is_file():
-        # The SD SPL chooses across separate FITs. Keep the 1 MiB vendor
-        # GKD slot and the JELOS GPT partition at 8 MiB at their usual LBAs.
+        # Keep the GPT unchanged. The SPL determines which payload fits at 6 MiB.
         rn = Path('/rgb20pro-prefix.bin').read_bytes()
         assert len(rn) == boot_end
         rn_fit = rn[0x800000:0xc00000]
@@ -409,18 +408,35 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
         candidate.seek(0x400000)
         assert candidate.read(len(rn_fit)) == rn_fit
 
+        spl = Path('/select-spl.bin').read_bytes()
+        shared = b'plumOS SPL: JELOS FIT at 6 MiB\n\0' in spl
         mini = Path(sys.argv[3]) / 'mini/mini.itb'
+        if shared:
+            assert mini.exists() and b'plumOS:mini-plus-probe:v1' not in spl
+            assert b'plumOS SPL: JELOS FIT at 8 MiB' not in spl
         if mini.exists():
             # RN occupies only the first half of its 4 MiB range.
             assert not any(rn_fit[0x200000:])
             payload = mini.read_bytes()
             assert len(payload) == 0x1c0400
+            if shared:
+                # Preserve the legacy header and the entire r4 primary slot.
+                native = Path('/mini/mini-release-prefix.bin').read_bytes()[0x800000:0xa00000]
+                assert hashlib.sha256(native).hexdigest() == (
+                    'c9f8b396cc6298cfc263b15407b887aace44515d8a2c214e72c4de8fcbae1983'
+                )
+                assert native[8:len(payload)] == payload[8:]
+                assert len(fit) <= 0x200000 and b'plumOS: skipping RN extlinux in JELOS U-Boot' in fit
+                candidate.seek(0x800000)
+                candidate.write(native)
+                candidate.seek(0x800000)
+                assert candidate.read(0x400000) == native + bytes(0x200000)
+                payload = fit.ljust(0x200000, b'\0')
             candidate.seek(0x600000)
             candidate.write(payload)
             candidate.seek(0x600000)
             assert candidate.read(len(payload)) == payload
 
-        spl = Path('/select-spl.bin').read_bytes()
         marker = b'plumOS:mini-plus-probe:v1'
         if marker in spl:
             assert mini.exists() and len(payload) <= 0x200000 - sector
@@ -430,7 +446,7 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
             candidate.write(marker.ljust(sector, b'\0'))
         assert spl.startswith(b'RKNS') and len(spl) <= 0x100000 - 0x8000
         assert b'plumOS SPL: RGB20 Pro RN FIT at 4 MiB\n\0' in spl
-        assert b'plumOS SPL: JELOS FIT at 8 MiB\n\0' in spl
+        assert shared or b'plumOS SPL: JELOS FIT at 8 MiB\n\0' in spl
         assert spl[2048:2048 + 59392] == rn[34816:34816 + 59392]
         idblock = spl.ljust(0x100000 - 0x8000, b'\0')
         candidate.seek(0x8000)
