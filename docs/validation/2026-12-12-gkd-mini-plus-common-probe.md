@@ -26,3 +26,12 @@ SARADCの128回の読み取りでCH1は521〜525（中央値522）。RG353Mの�
 純正のDDR、SPL、U-Bootを維持し、boot.scrだけを変更して再起動を繰り返した。旧条件では判定を通過せず、診断用の退避経路で起動した。実行中の制御用DTBから取得したmodelは `GameKiddy GKDmini PRO UBOOT`。FIT内の `GameKiddy GKDmini PRO UBOOT-1` と異なっていた。両表記に対応し、診断処理を除いた共通boot.scrでFE、ADB、p5の復帰を確認した。BubbleのLCD・HDMI分岐は模擬試験のみ。
 
 修正したboot.scr（SHA-256 `4825b10c1f7e36f1996696324ccb9c73625978701e62b70d7c3a431f5f5dcd36`）を最初の共通試験IMGに反映した。r2のSHA-256は `54869e115b008611dd3cfb66da2b764567fb8b9a97ad7bf7fbd5c1ad00e2ad20`。先頭16 MiBとSYSTEM、p4以降は変更していない。共通SPLからの実機起動は未確認。引き続きmini PLUS固定の試験IMGである。
+
+## 2026-12-13 共通試験r2とDDRの切り分け
+
+r2は液晶にGKDロゴが現れず、ADBにも接続できなかった。Macで確認した試験SDはp4が初期サイズで、p5は存在しなかった。p3の読み取り専用FAT検査は終了コード0。直接読み取りはmacOSに拒否され、SDとr2の完全一致は未確認。SDに書き込みは行っていない。純正経路で動いたboot.scrの修正だけでは解消を確認できず、停止段階は未確定。
+
+[DDR比較用スクリプト](../../prototype/mini-plus-ddr-probe.py)はr2のIMG、純正mini-boot-prefix.bin、出力ディレクトリの順に指定する。r3はmini PLUS固定のまま、DDR初期化プログラムをRN V1.21から純正V1.10へ変更した。両者は59,392バイトで、変更範囲はLBA 68〜183とRKNSヘッダー内のSHA-256二箇所のみ。SPL、各FIT、boot.scr、SYSTEMを含めた残りの領域はr2と一致。共通配布版のDDRは変更していない。
+
+r3のSHA-256は `a3132cdb1b7a3bf14acb9be07afa63347a4b6d19459044a42b5a6f78d0d638e7`。実機での起動は未確認。
+Dockerでは検査用コピーのDDR期待値のみを純正V1.10に合わせ、p5の作成、再起動時の継続、既存データ保持、SYSTEM更新・復旧を確認した。
