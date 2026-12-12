@@ -131,3 +131,11 @@ SD先頭16 MiBはRG353M起動後の読み出しと全バイト一致。主GPTの
 USB ADBで読み取りのみ実施。Anbernic RG353V、カーネル4.19.172、640×480、USB configured、FE稼働。SD先頭16 MiBはRG353M、mini PLUSの両方の起動後と全バイト一致。主GPTのCRCは正常でp1〜p5を維持し、6 MiBと8 MiBの両FITはr7と一致。loop0の /flash/SYSTEM のSHA-256も両機種と一致した。
 
 初回セットアップ完了は v1。p4は /storage、p5は /storage/user にVFATで読み書き可能（110.4 GiB）。Roms、BIOS、Imagesを確認。r5で起動できなかったRG353Vがr7で起動した。E5 Plusのr7確認は未実施。
+
+### r7のE5 Plus実機確認（RG353Vから同じSDを移動）
+
+ホスト側でADBを再起動して接続し、実機は読み取りのみ。GameMT E5 Plus、Linux 4.19.219+、`plumos.boot=e5plus-common`、`fbcon=rotate:1`、720×1280、USB configured、FE稼働を確認。FAN53555ドライバーが0-0040にバインドされ、CPU 0〜3がオンライン、policy0はondemand。E5 PlusのKERNEL、両DTB、extlinux.confのSHA-256はr7のFATから直接取得した値と一致。loop0の /flash/SYSTEM も前の3機種と一致した。
+
+E5 PlusではSDがmmcblk0。SD先頭16 MiBはRG353M、mini PLUS、RG353Vの各起動後と全バイト一致。主GPTのCRC正常、p1〜p5のエントリを維持、6 MiBと8 MiBのFITはr7と一致。ready は v1、p4は /storage、p5は /storage/user にVFATで読み書き可能（110.4 GiB）。Roms、BIOS、Imagesを確認。
+
+同じr7のSDで4機種の起動とp5の引き継ぎに成功。r5で失敗したAndroid内蔵3機種もすべて起動した。実行されたSPLの特定、mini PLUSからの初回セットアップ、通常の共通IMGビルドへの取り込みは今回の確認範囲外。
