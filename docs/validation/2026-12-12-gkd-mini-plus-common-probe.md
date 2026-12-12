@@ -111,3 +111,11 @@ mini PLUSで起動実績がある専用SD先頭のMBRは第1領域がLBA 32768�
 - LBA 34からp3末尾までr5と全バイト一致。JELOS用FITは6 MiB、mini PLUS純正FITは8 MiB。両方がp1に入るためp1を一括上書きしないこと。
 - DockerでSYSTEMを全展開する方式では更新用コピーのハッシュ不一致が2回発生。初回のホスト空きは約124 MiB。原因は未確定。SYSTEMの独立したコピーをSquashFSとしてマウントし、書き込み用の一時層を重ねる方式で再試験。診断時は元とコピー2つのSHA-256が一致。追加のsyncや事前ハッシュ採取を外した状態でも、`PLUMOS_VERIFY_MOUNT_SYSTEM=1 bash prototype/verify-bubble-sd.sh <r7.img>` でp5作成、再起動相当の再接続、既存データ保持、SYSTEM試験更新、復旧に成功。実機上の更新試験ではない。
 - RG353Mで起動確認後、同じSDでmini PLUSを試す。どちらも起動した場合はRG353V、E5 Plusでも確認する。起動結果のみから実行されたSPLを断定しない。
+
+### r7のRG353M実機確認
+
+USB ADBで読み取りのみ実施。Anbernic RG353M、4.19.172、640×480、USB configured、FE稼働。SDの主GPTヘッダーとエントリ配列のCRCが正常で、p1〜p3はr7と一致。ubootはLBA 12288から12288セクター。SD先頭16 MiBとr7の差分はLBA 0〜3とVendorStorageの7168、7170、7295だけ。6 MiBのJELOS、8 MiBのmini PLUS純正FITはそれぞれr7と一致した。
+
+p3は /flash、p4は4 GiBで /storage、p5はLBA 12615680から /storage/user にVFATで読み書き可能（110.4 GiB）。初回セットアップ完了は v1。Roms、BIOS、Imagesを確認。loop0は /flash/SYSTEM を使用し、SHA-256はDocker試験のr7と一致（a70111bc345895438e7b892413e42e73268180ff2b4971825139a160c3f29754）。
+
+RG353Mでは8 MiBにmini PLUS純正FITを残しても起動できた。GPTのuboot参照と整合するが、実行されたSPLは未特定。次は同じSDでmini PLUSの起動とp5の継続利用を確認する。
