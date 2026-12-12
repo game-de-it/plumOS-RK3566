@@ -81,4 +81,10 @@ FE表示後にUSB ADBで確認した。SDの先頭16 MiBとr5の差分はパー�
 
 [比較用生成スクリプト](../../prototype/rg353m-fit-mirror-probe.py) に展開済みr5と出力ディレクトリを指定。6 MiB位置のJELOS用FITをパディング込みで8〜10 MiBにも複製した。生成後の全バイト照合で、対象外の領域（GPT、DDR、SPL、6 MiBのFIT、resource、boot.scr、SYSTEMを含む）はr5と一致。展開済みr6のSHA-256は `7dad48679d9c68d867b5e3f3aae5268da638c298d7e6f9bf1264be596850cc49`。別途チェックサム照合済み。
 
-r6はmini PLUS用FITを含まないためRG353Mだけで試す。実機結果は未確認。起動できれば8 MiB位置の内容への依存を疑う。同じ症状なら、既存機種で起動実績のあるSPLとの比較を進める。r5ではmini PLUSで初回セットアップ済みのSDを使ったため、必要に応じて初回起動の順序も揃えて再確認する。
+r6はmini PLUS用FITを含まないためRG353Mだけで試す。以下の実機試験で起動できれば8 MiB位置の内容への依存を疑う。同じ症状なら、既存機種で起動実績のあるSPLとの比較を進める。r5ではmini PLUSで初回セットアップ済みのSDを使ったため、必要に応じて初回起動の順序も揃えて再確認する。
+
+### r6のRG353M実機結果
+
+起動成功。USB ADB（configured）から読み取りのみで確認した。機種は Anbernic RG353M、カーネルは 4.19.172、表示モードは640×480。FEの plumos-controller-ui が稼働していた。SDのp3は /flash に読み取り専用、/flash/SYSTEM は loop0 でルートにマウント。初回セットアップの ready は v1。p5はLBA 12615680から始まり、/storage/user にVFATで読み書き可能な状態でマウントされていた（228.2 GiB）。
+
+実機SDの先頭16 MiBとr6の差分はパーティション表（LBA 0〜3）とRockchip VendorStorage（7168、7170、7295）のみ。6 MiB、8 MiBの両FITはJELOS用で一致。実行したSPLやFITの読み出し位置は未特定。mini PLUSで確認したr5のp5は110.4 GiBで、今回は別容量のカード。8 MiB位置への依存を切り分けるには同じカード・同じ初期化状態で比較する必要がある。r6は共通版として採用しない。
