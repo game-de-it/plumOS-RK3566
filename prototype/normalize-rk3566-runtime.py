@@ -968,10 +968,16 @@ if arc_n64_hook not in text:
 # Isolate the core's audio driver so config_save_on_exit cannot change
 # other cores' audio settings on the shared SD.
 text = arc_retroarch.read_text()
-parallel_audio = """if [ "$core_id" = parallel_n64 ]; then
+legacy_parallel_audio = """if [ "$core_id" = parallel_n64 ]; then
     echo 'audio_driver = "alsathread"' >>"$append_config"
 fi
 """
+# MaliSX2 already runs in a disposable config. Use the ALSA worker for
+# Mupen's uneven Vulkan submissions without changing the user's global cfg.
+parallel_audio = legacy_parallel_audio.replace(
+    ' = parallel_n64 ]; then',
+    ' = parallel_n64 ] || [ "$core_id" = mupen64plus_next_malisx2 ]; then',
+)
 parallel_session = arc_session_test + '\n   [ "$core_id" = parallel_n64 ] ||'
 # Cached SYSTEMs may already contain the previous board-specific hook.
 future = text
@@ -980,6 +986,7 @@ if "sx_parallel_audio=0" in future:
     end = future.index(arc_session_test, start)
     future = future[:start] + future[end:]
     future = future.replace('\n   [ "$sx_parallel_audio" -eq 1 ] ||', '', 1)
+future = future.replace(legacy_parallel_audio + parallel_session, parallel_audio + parallel_session, 1)
 if parallel_audio + parallel_session not in future:
     if future.count(arc_session_test) != 1 or parallel_session in future:
         raise SystemExit("Unexpected ParaLLEl N64 RetroArch session setup")
