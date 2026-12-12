@@ -55,3 +55,11 @@ prototype/build-e5plus-trial-sd.sh "$PLUMOS_E5PLUS_BOOT" "$SYSTEM" "$SPLASH_DIR"
 | SYSTEM | `1c2727438208495624c440c77671846175b1c3d58e971f9d6c54f1f58676df8b` |
 | IMG | `a75709500f5656810071642bc260a5846027e6e0f49c3a927cf1094b6aa46c94` |
 | IMG.gz | `aff54087d2c717b408744ef62b2cd369c39948e0ab85e896cc751915a76d32e4` |
+
+## 予備SDでの初回起動とUSB接続
+
+- GameMT E5 Plus、Linux 4.19.219+、plumOS 0.2.3。PID 1の呼び出し名はsystemdだが、実体は ../plumos-353m/init へのリンク。FE起動を確認。
+- mmcblk0p3は /flash、p4は /storage（ext4、3.7 GiB）、p5は /storage/user（FAT、110.4 GiB）。初期化完了マーカーはv1。
+- 8733bsがロードされ、wlan0経由でSSH接続成功。DSI-1は720×1280p61。USB ADBから表示中のFEのフレームバッファを取得できた。
+- 最初の接続ではadbdとFunctionFSが動作していたが、PHYはDCP、UDCはnot attached。Mac側のつなぎ直しでもDCPのまま。本体のOTG端子に変更するとSDP、USB=1、UDC configured / high-speedとなった。MacでUSB ADBのrootシェルを開き、SSHとの起動ID一致を確認。再起動をまたぐ再接続は未確認。
+- CPUは4コアオンライン。今回のarmclkの観測値は1416 MHz。cpufreq-dtは引き続き初期化待ち。以前の816 MHzは固定上限とは判断できない。
