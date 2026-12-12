@@ -21,7 +21,7 @@ index 9b38473..bccd984 100644
 +		return DisplayRotation::ROTATE_0;
 +	std::fread(model, 1, sizeof(model) - 1, file);
 +	std::fclose(file);
-+	if (std::strcmp(model, "Anbernic RG ARC") == 0)
++	if (std::strcmp(model, "Anbernic RG ARC") == 0 || std::strcmp(model, "GameMT E5 Plus") == 0)
 +		return DisplayRotation::ROTATE_90;
 +	return (std::strcmp(model, "Powkiddy RGB10 Max 3") == 0 ||
 +		std::strcmp(model, "Powkiddy RGB10MAX3") == 0) ? DisplayRotation::ROTATE_270 : DisplayRotation::ROTATE_0;

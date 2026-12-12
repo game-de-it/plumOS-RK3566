@@ -711,8 +711,11 @@ write(updater, configured, text)
 arc_sdl_selector = '"Powkiddy RGB10 Max 3"|"Powkiddy RGB10MAX3"'
 for launcher_name in ("plumos-standalone-launch", "plumos-pyxel-launch"):
     arc_launcher = root / "bin" / launcher_name
-    text = arc_launcher.read_text()
-    write(arc_launcher, text.replace(arc_sdl_selector + ")", arc_sdl_selector + '|"Anbernic RG ARC")'), text)
+    original = text = arc_launcher.read_text()
+    panel_selector = arc_sdl_selector + '|"Anbernic RG ARC"|"GameMT E5 Plus")'
+    for previous in (arc_sdl_selector + ")", arc_sdl_selector + '|"Anbernic RG ARC")'):
+        text = text.replace(previous, panel_selector)
+    write(arc_launcher, text, original)
 
 arc_yaba_defaults = root / "factory-defaults/standalone/yabasanshiro"
 arc_yaba_keymap = arc_yaba_defaults / "keymapv2-arc.json"
@@ -780,13 +783,16 @@ old_portmaster_sdl = '''  link_one libSDL2-2.0.so.0 \\
 '''
 new_portmaster_sdl = '''  sdl="${PLUMOS_ROOT}/apps/pyxel/lib/libSDL2-2.0.so.0"
   case "$(tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)" in
-    'Anbernic RG ARC'|'Powkiddy RGB10 Max 3'|'Powkiddy RGB10MAX3')
+    'GameMT E5 Plus'|'Anbernic RG ARC'|'Powkiddy RGB10 Max 3'|'Powkiddy RGB10MAX3')
       panel_sdl="${PLUMOS_ROOT}/lib/rgb10max3/libSDL2-2.0.so.0"
       [ ! -f "$panel_sdl" ] || sdl=$panel_sdl
       ;;
   esac
   link_one libSDL2-2.0.so.0 "$sdl"
 '''
+old_portmaster_sdl_arc = new_portmaster_sdl.replace("'GameMT E5 Plus'|", "")
+if old_portmaster_sdl_arc in text:
+    old_portmaster_sdl = old_portmaster_sdl_arc
 if new_portmaster_sdl not in text and text.count(old_portmaster_sdl) != 1:
     raise SystemExit("Missing PortMaster SDL selection")
 write(portmaster_runtime, text.replace(old_portmaster_sdl, new_portmaster_sdl, 1), text)
@@ -797,7 +803,10 @@ old_menu_video = 'case "$(get_config_string menu_driver)" in\n    xmb|ozone)'
 new_menu_video = '''# The RG-ARC menu uses a GLES surface with the panel scanout transform.
 model=$("$BB" tr -d '\\000' </proc/device-tree/model 2>/dev/null || :)
 case "$model:$(get_config_string menu_driver)" in
-    'Anbernic RG ARC:'*|*:xmb|*:ozone)'''
+    'GameMT E5 Plus:'*|'Anbernic RG ARC:'*|*:xmb|*:ozone)'''
+old_menu_video_arc = new_menu_video.replace("'GameMT E5 Plus:'*|", "")
+if old_menu_video_arc in text:
+    old_menu_video = old_menu_video_arc
 if new_menu_video not in text and text.count(old_menu_video) != 1:
     raise SystemExit("Missing RetroArch menu video selection")
 write(retroarch_menu, text.replace(old_menu_video, new_menu_video, 1), text)

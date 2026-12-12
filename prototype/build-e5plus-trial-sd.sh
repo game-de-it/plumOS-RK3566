@@ -13,10 +13,23 @@ out=$(cd "$(dirname "$4")" && pwd)
 name=$(basename "$4")
 [[ "$name" = *.img && -s "$system" ]]
 for f in "$4" "$4.gz" "$4.sha256"; do test ! -e "$f"; done
-docker run --rm -i --platform linux/arm64 --network none \
+regulator=${PLUMOS_E5PLUS_CPU_REGULATOR:-stock}
+variant=$(mktemp -d "$out/.e5plus.XXXXXXXX")
+trap 'rm -rf "$variant"' EXIT
+case "$regulator" in
+    stock) ;;
+    fan53555)
+        docker run --rm --platform linux/arm64 --network none \
+            -v "$boot:/e5:ro" -v "$prototype:/prototype:ro" -v "$variant:/variant" \
+            -e PLUMOS_CPU_DTB_MODEL='GameMT E5 Plus' plumos-rk3566-uboot-tools:ec81d42 \
+            sh /prototype/prepare-rgb30-cpu-dtb.sh /e5/rk3566-evb2-lp4x-v10-linux.dtb /variant/e5plus-fan53555.dtb
+        ;;
+    *) echo "Unsupported E5 Plus CPU regulator" >&2; exit 2 ;;
+esac
+docker run --rm -i -v "$variant:/variant:ro" --platform linux/arm64 --network none \
     -v "$boot:/e5:ro" -v "$system:/system:ro" -v "$prototype:/prototype:ro" \
     -v "$splash:/splash:ro" -v "$out:/out" plumos-rk3566-bubble-tools:ec81d42 \
-    bash -s -- "$name" <<'BUILD'
+    bash -s -- "$name" "$regulator" <<'BUILD'
 set -euo pipefail
 name=$1
 work=$(mktemp -d)
@@ -29,10 +42,17 @@ d19f445bd3bbd0e46052ae83a02df10330dbd69b805f8fd96d8d3870c361d953  /e5/boot-prefi
 SUMS
 payload=usr/lib/plumos-353m
 unsquashfs -cat /system "$payload/hardware/e5plus/4.19.219+/8733bs.ko" | cmp /e5/8733bs.ko -
-unsquashfs -cat /system "$payload/frontend/bin/plumos-controller-ui" >ui
-grep -aqF 'GameMT E5 Plus' ui
-unsquashfs -cat /system "$payload/frontend/bin/plumos-network-control" >wifi
-grep -qF 'GameMT E5 Plus' wifi
+# Repacking an older SYSTEM can retain unrotated binaries even after the
+# frontend was rebuilt. Check the packaged files before making an E5P SD.
+for item in bin/plumos-controller-ui bin/plumos-network-control bin/plumos-volume-keys \
+    bin/retroarch bin/retroarch-vulkan picoarch/bin/picoarch lib/rgb10max3/libSDL2-2.0.so.0 \
+    bin/plumos-standalone-launch bin/plumos-yabasanshiro-pirry-launch bin/plumos-pyxel-launch \
+    emulator/standalone/drastic/runner emulator/standalone/ppsspp/bin/PPSSPPSDL \
+    emulator/standalone/ppsspp-2.0/bin/PPSSPPSDL emulator/standalone/armsx2/armsx2-sdl \
+    emulator/standalone/mupen64plus-gliden64/plumos-mupen64plus-gliden64-launch; do
+    unsquashfs -cat /system "$payload/frontend/$item" >component
+    grep -aqF 'GameMT E5 Plus' component || { echo "Missing E5 Plus support in $item" >&2; exit 1; }
+done
 cc -static -Os -s -Wall -Wextra -Werror /prototype/boot-splash.c -o boot-splash
 mkdir -p flash/{extlinux,plumos-splash} storage
 bash /prototype/seed/install-storage.sh "$work"
@@ -47,6 +67,15 @@ sed -e 's/boot=UUID=1303-3016/boot=UUID=2211-3302/' \
     -e 's/disk=UUID=758c61fb-64c1-4ea6-9f67-9a7d54ee3d3e/disk=UUID=886d8592-40ad-4e4c-b9c4-fad8076d367a/' \
     /e5/extlinux.conf >flash/extlinux/extlinux.conf
 grep -Fxq "  FDT /$dtb" flash/extlinux/extlinux.conf
+case "$2" in
+    stock) ;;
+    fan53555)
+        cp /variant/e5plus-fan53555.dtb flash/
+        sed -i "s|^  FDT /$dtb$|  FDT /e5plus-fan53555.dtb|" flash/extlinux/extlinux.conf
+        grep -Fxq '  FDT /e5plus-fan53555.dtb' flash/extlinux/extlinux.conf
+        ;;
+    *) exit 2 ;;
+esac
 grep -Fxq '  LINUX /KERNEL' flash/extlinux/extlinux.conf
 grep -q 'boot=UUID=2211-3302 disk=UUID=886d8592-40ad-4e4c-b9c4-fad8076d367a .*fbcon=rotate:1' flash/extlinux/extlinux.conf
 for f in KERNEL SYSTEM; do
@@ -80,6 +109,9 @@ for f in KERNEL "$dtb" extlinux/extlinux.conf SYSTEM; do
     if [ "$f" = SYSTEM ]; then source=/system; fi
     mcopy -i sd@@16777216 "::/$f" - | cmp "$source" -
 done
+if [ "$2" = fan53555 ]; then
+    mcopy -i sd@@16777216 ::/e5plus-fan53555.dtb - | cmp flash/e5plus-fan53555.dtb -
+fi
 gzip -n -1 -c sd >sd.gz
 gzip -dc sd.gz | cmp sd -
 cp sd.gz "/out/$name.gz"

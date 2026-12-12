@@ -41,7 +41,7 @@ static inline int plumos_portrait_transform(bool internal, uint32_t width, uint3
         return 0;
     (void)fread(model, 1, sizeof(model) - 1, file);
     fclose(file);
-    if (strcmp(model, "Anbernic RG ARC") == 0)
+    if (strcmp(model, "Anbernic RG ARC") == 0 || strcmp(model, "GameMT E5 Plus") == 0)
         return HAL_TRANSFORM_ROT_90;
     return (strcmp(model, "Powkiddy RGB10 Max 3") == 0 ||
             strcmp(model, "Powkiddy RGB10MAX3") == 0) ? HAL_TRANSFORM_ROT_270 : 0;

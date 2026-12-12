@@ -35,7 +35,7 @@ git -C ppsspp submodule update --init --recursive --depth 1 --jobs "$jobs" -- \
     assets/debugger ext/OpenXR-SDK ext/SPIRV-Cross ext/aemu_postoffice ext/armips ext/cpu_features \
     ext/discord-rpc ext/freetype ext/glslang ext/libchdr ext/lua ext/miniupnp ext/nanosvg \
     ext/rapidjson ext/rcheevos ext/zstd
-git -C ppsspp apply /recipe/rk3566-ppsspp-2.0.patch
+git -C ppsspp apply --recount /recipe/rk3566-ppsspp-2.0.patch
 
 fetch() {
     local name=$1 url=$2 checksum=$3

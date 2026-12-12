@@ -11,7 +11,16 @@ output=$2
 node=/i2c@fdd40000/tcs4525@1c
 replacement=/i2c@fdd40000/fan53555@40
 
-test "$(fdtget -t s "$source_dtb" / model)" = 'Powkiddy RGB30'
+case "${PLUMOS_CPU_DTB_MODEL:-Powkiddy RGB30}" in
+    'Powkiddy RGB30') model='Powkiddy RGB30' ;;
+    'GameMT E5 Plus')
+        model='GameMT E5 Plus'
+        # Only the measured E5P revision with FAN53555 ID 0x88 at 0x40.
+        test "$(sha256sum "$source_dtb" | cut -d ' ' -f 1)" = 2948f971855417351815df7499b4c7843060bd70a0d6bf1fd2df9d3d1c293e68
+        ;;
+    *) exit 2 ;;
+esac
+test "$(fdtget -t s "$source_dtb" / model)" = "$model"
 test "$(fdtget -t s "$source_dtb" "$node" compatible)" = tcs,tcs452x
 test "$(fdtget -t x "$source_dtb" "$node" reg)" = 1c
 test "$(fdtget -t x "$source_dtb" "$node" phandle)" = "$(fdtget -t x "$source_dtb" /cpus/cpu@0 cpu-supply)"

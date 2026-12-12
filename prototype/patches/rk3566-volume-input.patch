@@ -1,12 +1,19 @@
 --- a/src/services/plumos_bubble_volume_keys.c
 +++ b/src/services/plumos_bubble_volume_keys.c
-@@ -368,5 +368,11 @@
+@@ -368,5 +368,18 @@
      if (!volume_done && event_fd < 0 && now >= next_volume_reopen) {
 -      event_fd = open_input_event(configured_event, "gpio-keys", "volume-keys");
 +      /* RN exposes the rocker separately. Preserve explicit overrides and
 +       * rediscover the device after a disconnect or resume. */
 +      if (!configured_event || !configured_event[0]) {
 +        event_fd = open_named_event("gpio-keys-vol", "volume-keys");
++        if (event_fd < 0) {
++          char model[64] = {0};
++          int fd = open("/proc/device-tree/model", O_RDONLY);
++          if (fd >= 0 && read(fd, model, sizeof(model) - 1) > 0 && !strcmp(model, "GameMT E5 Plus"))
++            event_fd = open_named_event("adc-keys", "volume-keys");
++          if (fd >= 0) close(fd);
++        }
 +      }
 +      if (event_fd < 0)
 +        event_fd = open_input_event(configured_event, "gpio-keys", "volume-keys");

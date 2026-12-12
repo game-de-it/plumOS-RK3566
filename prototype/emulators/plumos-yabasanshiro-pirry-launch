@@ -13,7 +13,7 @@ sdl=$root/apps/pyxel/lib/libSDL2-2.0.so.0
 display_lib=
 model=$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)
 case "$model" in
-    "Powkiddy RGB10 Max 3"|"Powkiddy RGB10MAX3"|"Anbernic RG ARC")
+    "Powkiddy RGB10 Max 3"|"Powkiddy RGB10MAX3"|"Anbernic RG ARC"|"GameMT E5 Plus")
         display_lib=$root/lib/rgb10max3
         sdl=$display_lib/libSDL2-2.0.so.0
         ;;

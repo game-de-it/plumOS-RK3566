@@ -25,7 +25,7 @@ diff --git a/gfx/drivers/vulkan.c b/gfx/drivers/vulkan.c
 +      return 0;
 +   (void)fread(model, 1, sizeof(model) - 1, file);
 +   fclose(file);
-+   if (strcmp(model, "Anbernic RG ARC") == 0)
++   if (strcmp(model, "Anbernic RG ARC") == 0 || strcmp(model, "GameMT E5 Plus") == 0)
 +      return 90;
 +   if (width == 720 && height == 1280 &&
 +       (strcmp(model, "Powkiddy RGB10 Max 3") == 0 ||
