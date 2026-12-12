@@ -28,6 +28,7 @@ typedef struct {
     int physical_card;
     int physical_is_usb;
     int dual_jack;
+    int headphones_only;
     int physical_uses_plug;
     snd_pcm_uframes_t physical_buffer_size;
     snd_pcm_uframes_t submitted_ptr;
@@ -133,7 +134,7 @@ static int16_t apply_software_volume(int16_t sample, int volume)
     return (int16_t)(((int32_t)sample * gain[clamp_volume(volume)]) / 32768);
 }
 
-static int usb_route_allowed(void)
+static int usb_route_allowed(plumos_pcm_t *pcm)
 {
     const char *root = getenv("PLUMOS_ROOT");
     char path[PATH_MAX];
@@ -142,6 +143,7 @@ static int usb_route_allowed(void)
     size_t length;
     const char *selection;
 
+    pcm->headphones_only = 0;
     if (!root || !root[0])
         root = "/storage/plumos-rk3566/frontend";
     if (snprintf(path, sizeof(path), "%s/config/system/settings.json", root) >=
@@ -161,8 +163,31 @@ static int usb_route_allowed(void)
         selection++;
     if (!strncmp(selection, "\"speaker_headphone\"", sizeof("\"speaker_headphone\"") - 1))
         return access("/run/plumos-353m/audio/dual-capable", F_OK) != 0;
-    return strncmp(selection, "\"speaker\"", 9) &&
-           strncmp(selection, "\"headphone\"", 11);
+    struct stat st;
+    pcm->headphones_only = !strncmp(selection, "\"headphone\"", 11) &&
+        lstat("/run/plumos-353m/audio/headphone-state", &st) == 0 && S_ISLNK(st.st_mode);
+    return !pcm->headphones_only;
+}
+
+/* Some RK817 drivers enable the speaker amplifier when the jack is empty
+ * even with HP selected. Keep the playback clock running, but feed silence. */
+static int playback_volume(const plumos_pcm_t *pcm)
+{
+    if (!pcm->headphones_only)
+        return pcm->volume_level;
+    FILE *fp = fopen("/run/plumos-353m/audio/headphone-state", "r");
+    if (!fp)
+        return 0;
+    char line[96];
+    int plugged = 0;
+    while (fgets(line, sizeof(line), fp)) {
+        if (!strcmp(line, "HEADPHONE=1\n") || !strcmp(line, "HEADPHONE=1")) {
+            plugged = 1;
+            break;
+        }
+    }
+    fclose(fp);
+    return plugged ? pcm->volume_level : 0;
 }
 
 static int fast_forward_is_active(const plumos_pcm_t *pcm)
@@ -228,10 +253,10 @@ static int find_internal_card(void)
     return -1;
 }
 
-static int find_usb_card(void)
+static int find_usb_card(plumos_pcm_t *pcm)
 {
     int card;
-    if (!usb_route_allowed())
+    if (!usb_route_allowed(pcm))
         return -1;
     for (card = 0; card <= MAX_CARD_INDEX; card++) {
         if (card_has_playback(card) && card_has_usb_id(card))
@@ -370,7 +395,7 @@ static int switch_route(plumos_pcm_t *pcm, int force)
     snd_pcm_t *old;
     int next_uses_plug = 0;
     snd_pcm_uframes_t next_buffer_size = 0;
-    int usb_card = find_usb_card();
+    int usb_card = find_usb_card(pcm);
     int internal_card = find_internal_card();
     int target_card = usb_card >= 0 ? usb_card : internal_card;
     int target_is_usb = usb_card >= 0;
@@ -805,9 +830,10 @@ static snd_pcm_sframes_t plumos_transfer(snd_pcm_ioplug_t *io,
             return err;
     }
 
+    int volume = playback_volume(pcm);
     output = input;
     if (io->channels == 1 || io->format != SND_PCM_FORMAT_S16_LE ||
-        pcm->volume_level < VOLUME_MAX) {
+        volume < VOLUME_MAX) {
         err = ensure_output_buffer(pcm, size);
         if (err < 0)
             return err;
@@ -815,8 +841,8 @@ static snd_pcm_sframes_t plumos_transfer(snd_pcm_ioplug_t *io,
             int16_t left;
             int16_t right;
             read_input_frame(io, input, frame, &left, &right);
-            left = apply_software_volume(left, pcm->volume_level);
-            right = apply_software_volume(right, pcm->volume_level);
+            left = apply_software_volume(left, volume);
+            right = apply_software_volume(right, volume);
             pcm->output_buffer[frame * 2] = left;
             pcm->output_buffer[frame * 2 + 1] = right;
         }
@@ -826,9 +852,10 @@ static snd_pcm_sframes_t plumos_transfer(snd_pcm_ioplug_t *io,
     result = write_physical(pcm, output, size);
     if (result < 0 && result != -EPIPE && result != -ESTRPIPE) {
         if (switch_route(pcm, 1) == 0) {
+            volume = playback_volume(pcm);
             if (io->channels == 1 ||
                 io->format != SND_PCM_FORMAT_S16_LE ||
-                pcm->volume_level < VOLUME_MAX) {
+                volume < VOLUME_MAX) {
                 err = ensure_output_buffer(pcm, size);
                 if (err < 0)
                     return err;
@@ -836,8 +863,8 @@ static snd_pcm_sframes_t plumos_transfer(snd_pcm_ioplug_t *io,
                     int16_t left;
                     int16_t right;
                     read_input_frame(io, input, frame, &left, &right);
-                    left = apply_software_volume(left, pcm->volume_level);
-                    right = apply_software_volume(right, pcm->volume_level);
+                    left = apply_software_volume(left, volume);
+                    right = apply_software_volume(right, volume);
                     pcm->output_buffer[frame * 2] = left;
                     pcm->output_buffer[frame * 2 + 1] = right;
                 }

@@ -1,0 +1,19 @@
+# RG ARC-S の音声出力と共通SDの選択肢
+
+RG ARC-SのRK817では、イヤホン未接続、Playback PathがHP_NO_MICでも、PCM開始時にspk-ctlがloからhiへ変化した。イヤホンとスピーカーアンプが同じアナログ出力を使うため、Speaker単独を廃止した。旧SpeakerとUSB DAC、移動先で使えない選択はAutoとして読む。
+
+DockerでFE、ARM64・armhfルーターとSYSTEMを生成し、212プロファイルと9コンポーネントを検査。ADBで試験起動、FE起動確認後に既定化。SYSTEM SHA-256 は `383944181ef0547e82db3794ab09dca6348e1bea8ab2931b1333bd17ce3aaf2b`。
+
+## イヤホン未接続での実機測定
+
+音量14、48 kHz・16 bitステレオの同じ1秒の信号をplumos_outputで再生。測定時だけaplayの物理側PCM書き込みを観測した。値は符号付き16 bitサンプルの絶対値の最大で、音圧ではない。
+
+| SYSTEM | FE | Playback Path | ピーク |
+|---|---|---|---:|
+| 変更前 | Headphone | HP_NO_MIC | 11 |
+| 変更後 | Headphone | HP_NO_MIC | 0 |
+| 変更後 | Speaker + Headphone | SPK_HP | 11 |
+| 変更後 | Auto | SPK | 11 |
+| 変更後 | Headphoneに戻す | HP_NO_MIC | 0 |
+
+FEで3項目が循環することと、active・healthy・defaultの一致を確認。物理的な挿抜直後に再生待ちの音が残る長さ、イヤホン接続時の実音、他機種の実機動作は未確認。機種別選択肢、USB優先、イヤホン検出の有無と音量、旧設定は `prototype/emulators/test-audio-menu.sh` で模擬試験した。

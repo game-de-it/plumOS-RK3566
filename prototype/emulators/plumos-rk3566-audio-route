@@ -11,18 +11,23 @@ headphone_path=HP
 headphone_no_mic_path=HP_NO_MIC
 mixer_control='Playback Path'
 
+hp_candidate=no
 dual_candidate=no
 case "$(tr -d '\000' </proc/device-tree/model 2>/dev/null || :)" in
     'Anbernic RG353M'|'Anbernic RG353P'|'Anbernic RG353V'|'Anbernic RG503'|'Anbernic RG ARC')
+        hp_candidate=yes
         dual_candidate=yes
         ;;
     'Powkiddy RGB30'|'Powkiddy RGB10 Max 3'|'Powkiddy RGB10MAX3')
+        hp_candidate=yes
         # On these boards the RK817's HP path feeds the built-in speaker.
         speaker_path=HP
         headphone_path=SPK
         headphone_no_mic_path=SPK
         ;;
+    'GameKiddy GKD Geek') hp_candidate=yes ;;
     'GameKiddy GKDmini PRO')
+        hp_candidate=yes
         # The mini PLUS vendor RK817 driver needs the combined playback path.
         speaker_path=SPK_HP
         headphone_no_mic_path=HP
@@ -46,18 +51,25 @@ route() {
     local headset card previous output
     card=${PLUMOS_MF_INTERNAL_CARD_ID:-rockchiprk817co}
     [ -e /proc/asound/"$card" ] || return 1
-    # /run is cleared at boot. Publish the same capability to FE and both ALSA ABIs.
-    if [ "$dual_candidate" = yes ] && [ ! -e "$runtime/audio/dual-capable" ]; then
-        if (unset ALSA_CONFIG_PATH; /usr/bin/amixer -c "$card" cget name="$mixer_control") |
-            grep -q "'SPK_HP'"; then
-            mkdir -p "$runtime/audio"
-            : > "$runtime/audio/dual-capable"
-        fi
-    fi
     local jack=0
     headset=$speaker_path
     for connector in /sys/class/extcon/extcon*; do
         [ "$(cat "$connector/name" 2>/dev/null)" = rk-headset ] || continue
+        # Publish only routes supported by this board, jack detector and mixer.
+        # The symlink lets the PCM read jack state without the watch loop's delay.
+        if [ "$hp_candidate" = yes ] && [ ! -L "$runtime/audio/headphone-state" ] &&
+           grep -qx 'HEADPHONE=[01]' "$connector/state"; then
+            local paths
+            paths=$(unset ALSA_CONFIG_PATH; /usr/bin/amixer -c "$card" cget name="$mixer_control") || return 1
+            if echo "$paths" | grep -q "'$headphone_path'" &&
+               echo "$paths" | grep -q "'$headphone_no_mic_path'"; then
+                mkdir -p "$runtime/audio"
+                if [ "$dual_candidate" = yes ] && echo "$paths" | grep -q "'SPK_HP'"; then
+                    : > "$runtime/audio/dual-capable"
+                fi
+                ln -s "$connector/state" "$runtime/audio/headphone-state" || test -L "$runtime/audio/headphone-state"
+            fi
+        fi
         if grep -qx HEADPHONE=1 "$connector/state"; then
             jack=1
             headset=$headphone_no_mic_path
@@ -68,8 +80,10 @@ route() {
     output=$(sed -n 's/.*"audio_output"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$settings" 2>/dev/null | head -n 1)
     case "$output" in
         speaker_headphone) [ ! -e "$runtime/audio/dual-capable" ] || headset=SPK_HP ;;
-        speaker) headset=$speaker_path ;;
-        headphone) [ "$headset" != "$speaker_path" ] || headset=$headphone_no_mic_path ;;
+        headphone)
+            if [ -L "$runtime/audio/headphone-state" ] && [ "$jack" = 0 ]; then
+                headset=$headphone_no_mic_path
+            fi ;;
     esac
     previous=$(cat "$state" 2>/dev/null || :)
     if [ "$headset" != "$previous" ]; then
