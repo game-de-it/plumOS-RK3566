@@ -16,4 +16,8 @@ DockerでFE、ARM64・armhfルーターとSYSTEMを生成し、212プロファ�
 | 変更後 | Auto | SPK | 11 |
 | 変更後 | Headphoneに戻す | HP_NO_MIC | 0 |
 
-FEで3項目が循環することと、active・healthy・defaultの一致を確認。物理的な挿抜直後に再生待ちの音が残る長さ、イヤホン接続時の実音、他機種の実機動作は未確認。機種別選択肢、USB優先、イヤホン検出の有無と音量、旧設定は `prototype/emulators/test-audio-menu.sh` で模擬試験した。
+FEで3項目が循環することと、active・healthy・defaultの一致を確認。機種別選択肢、USB優先、イヤホン検出の有無と音量、旧設定は `prototype/emulators/test-audio-menu.sh` で模擬試験した。
+
+## Headphoneでの実機聴取
+
+RG ARC-SのFEからSD2のGB『Aretha (Japan)』をRetroArchのGambatteで起動。Headphone、音量14/20でPCMがRUNNINGの状態から、利用者がゲーム中に有線イヤホンを抜き差しした。接続時はイヤホンから音が出て、抜くとスピーカーに切り替わらず無音になることを確認した。抜去直後の残音の長さは未計測。この聴取結果はHeadphoneのみを対象とする。
