@@ -10,6 +10,19 @@
 | Power | Short-press the power button to bring up the power menu. Choose `Sleep` and short-press power again to wake, or use `Shutdown` before removing a card. |
 | Volume | Use the hardware volume buttons during gameplay or the frontend's `Volume` setting. |
 
+## Change the core for one game or a whole system
+
+Where you press `SELECT` determines what will change.
+
+| Goal | Action |
+| --- | --- |
+| Change a system’s default | Highlight the system on TOP and press `SELECT`. |
+| Change one game | Highlight the game in its list and press `SELECT`. |
+| One game ignores the TOP setting | In that game’s `SELECT → Default` row, choose `Inherit TOP` to clear its override. |
+| Restore the original system choice | On TOP, choose `SELECT → Default → plumOS default`. |
+
+Use left or right on `Cores` to change the selection, then `B` to go back. Press `A` on the `Default` row to reset it. Long names scroll after a short pause. For example, if one PSP game has rendering issues, choose `PPSSPP 2.0 OpenGL ES` for that game to compare without changing other games. Save in-game before changing cores. [In-game saves and save states](storage.md#saves-and-backups)
+
 ## Emulator menus by device
 
 These are the default controls for opening an emulator's menu during gameplay. For a two-button shortcut, hold one button while pressing the other. RetroArch accepts either button order for `SELECT + B`.
@@ -17,14 +30,15 @@ These are the default controls for opening an emulator's menu during gameplay. F
 | Device | RetroArch Quick Menu | PicoArch and supported standalone emulators such as PPSSPP | DraStic |
 | --- | --- | --- | --- |
 | Anbernic RG353M / RG353V / RG503 | `SELECT + B` or `FN` | `FN` | `FN` |
+| Powkiddy RGB20SX / GameMT E5 Plus | `SELECT + B` or `FN` | `FN` | `FN` |
 | Anbernic RG353PS¹ | `SELECT + B` or `FN` | `FN` | `FN` |
 | Anbernic RG ARC-S / RG ARC-D¹ | `SELECT + B` or `FN` | `FN` | `FN` |
 | Powkiddy RGB30 r1 / r2 | `SELECT + B` | `SELECT + START` | `SELECT + START` |
 | Powkiddy RK2023 | `SELECT + B` | `SELECT + START` | `SELECT + START` |
 | Powkiddy RGB10 Max 3¹ | `SELECT + B` or `FN` | `FN` | `FN` |
 | GKD Bubble | `SELECT + B` or `FN` to the right of the screen | `FN` to the right of the screen | `FN` to the right of the screen |
-| GKD mini PLUS (development image) | `SELECT + B` or right-hand `FN` | Right-hand `FN` | Right-hand `FN` |
-| Powkiddy RGB20 Pro (development image) | `SELECT + B` | `SELECT + START` | `SELECT + START` |
+| GKD mini PLUS | `SELECT + B` or right-hand `FN` | Right-hand `FN` | Right-hand `FN` |
+| Powkiddy RGB20 Pro | `SELECT + B` | `SELECT + START` | `SELECT + START` |
 
 ¹ The table shows the configured bindings for RG353PS, RG ARC-D, and RGB10 Max 3. Hardware test coverage varies by device. [Devices and hardware tests](devices.md)
 
@@ -92,6 +106,17 @@ On the SD1 user partition, create `Shaders` next to `Roms`. Create the applicabl
 | `Shaders/sfc.txt` | `crt/crt-pi.slangp` |
 
 `.slangp` selects MaliSX2 Vulkan and `.glslp` selects OpenGL ES. Change the extension to switch between the two versions of the bundled GBA and GB presets. The GBA preset uses fixed lighting. When you copy a CRT preset, preserve the directory layout of its shaders and textures. Remove the text file to restore the system's default display settings on the next launch.
+
+## Game speed and heat
+
+Highlight a system on TOP or a game in its list and press `SELECT`. Use left or right on the `CPU governor` row.
+
+| Setting | When to use it |
+| --- | --- |
+| Ondemand (default) | Start here. Clock speeds adjust to the workload. |
+| Performance | Try it for a demanding scene. During play it requests the device’s upper limits for the CPU, GPU and memory where control is available. Exiting restores the previous settings. Heat and battery use can increase. |
+
+Temperature protection can reduce clock speeds even in Performance. At stock voltage on RGB20 Pro, the OS starts reducing limits in steps at 65°C. The voltage settings below apply to the whole device. Leave them off if your handheld already runs well.
 
 ## CPU undervolting on RGB20 Pro
 

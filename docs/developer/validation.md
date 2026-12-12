@@ -11,3 +11,10 @@ These records cover multiple development builds. A hardware result applies to th
 | RG503 | [Runtime and USB ADB retest](../validation/2026-11-25-rg503-runtime.md) · [SD2](../validation/2026-11-25-rg503-sd2.md) |
 | RGB30 r1 / r2 | [Common image on both revisions](../validation/2026-11-25-rgb30-unified-image.md) · [Runtime on r2](../validation/2026-11-24-rgb30-emulators.md) |
 | RK2023 | [First boot and USB enumeration](../validation/2026-11-25-rk2023-boot.md) · [Runtime, audio and menus](../validation/2026-11-25-rk2023-runtime.md) |
+| GKD Bubble | [Hardware checks](../validation/2026-12-11-gkd-bubble-common-boot.md) |
+| GKD mini PLUS | [Hardware checks](../validation/2026-12-11-gkd-mini-plus-emulators.md) |
+| RGB20 Pro | [Hardware checks](../validation/2026-12-12-rgb20pro-emulators.md) |
+| RGB20SX | [Hardware checks](../validation/2026-12-12-rgb20sx-emulators.md) |
+| GameMT E5 Plus | [Hardware checks](../validation/2026-12-12-e5plus-common-runtime.md) |
+
+Hardware boot tests and Docker checks of the generated files have separate records. [r7](../validation/2026-12-12-gkd-mini-plus-common-probe.md) · [v0.2.4](../validation/2026-12-13-rk3566-v0.2.4-build.md)

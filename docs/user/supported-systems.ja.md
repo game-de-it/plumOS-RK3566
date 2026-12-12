@@ -76,9 +76,9 @@ RG353Mでは、展開済みの `.z64`、`.n64`、`.v64` をゲーム一覧で選
 
 PSPの通常セーブとステートの保存先は、[PPSSPPの保存先](storage.ja.md#ppsspp)を参照してください。
 
-PSPの自作ゲームが `EBOOT.PBP` と付属ファイルの入ったフォルダで配布されている場合は、フォルダごとSD1またはSD2の `Roms/PSP/` に置きます。たとえば `Roms/PSP/MARIO_FUSION/EBOOT.PBP` は一覧に `MARIO_FUSION` と表示されます。PPSSPPだけを開くには `START` → `Apps` → `PPSSPP` を選びます。
+PSPの自作ゲームが `EBOOT.PBP` と付属ファイルの入ったフォルダで配布されている場合は、フォルダごとSD1またはSD2の `Roms/PSP/` に置きます。たとえば `Roms/PSP/MARIO_FUSION/EBOOT.PBP` は一覧に `MARIO_FUSION` と表示されます。 単独起動は `START → Apps` で `PPSSPP 2.0` または `PPSSPP 1.20.4` を選びます。
 
-OpenGL ESで起動するには、PSP一覧でゲームにカーソルを合わせ、`SELECT` → `CORES` から `SA: PPSSPP-OpenGL ES` を選択します。両方の経路で同じセーブ先を使います。
+PSP一覧の `SELECT → Cores` で `PPSSPP 2.0 OpenGL ES` または `PPSSPP 1.20.4 OpenGL ES` を選べます。通常セーブは両版で共有し、ステートと設定は版ごとに分かれます。
 
 ## アーケード
 

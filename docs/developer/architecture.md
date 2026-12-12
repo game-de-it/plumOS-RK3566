@@ -2,7 +2,16 @@
 
 [日本語](architecture.ja.md) · [Guide index](README.md)
 
-The common image inherits the JELOS 20240206 RK3566 boot chain. The patched U-Boot FIT selects the RGB30 r1/r2 device tree by CPU regulator and handles RG353V power-on with USB attached. Linux 4.19.172 and the extlinux/initramfs handoff are retained. The handoff enters plumOS init and starts the frontend and hardware services from the newly assembled SYSTEM. [Boot chain and board support](../boot-and-device-support.md) · [JELOS source revisions](../jelos-20240206-source.md)
+In v0.2.4 each boot path selects its kernel and device tree (DTB) before handing off to plumOS init in the shared `/flash/SYSTEM`. Linux block numbers differ across boards. Identify SD1 from the `/flash` entry in `/proc/mounts`.
+
+| Offset | Boot data |
+| --- | --- |
+| 1 MiB | GKD Bubble vendor FIT. The boot script uses a DTB with DMC enabled. |
+| 4 MiB | RGB20 Pro RN FIT. The SD SPL selects it using the ADC reading. |
+| 6 MiB | Start of GPT partition `uboot`. The JELOS-derived FIT handles boards such as RG353M and selects a dedicated kernel and DTB for E5 Plus. |
+| 8 MiB | GKD mini PLUS vendor FIT. The boot script identifies the board from the vendor U-Boot model. |
+
+Two FITs share p1. Do not overwrite the entire partition with a single FIT. [Shared card tests](../validation/2026-12-12-gkd-mini-plus-common-probe.md) · [JELOS sources](../jelos-20240206-source.md)
 
 | Area | Role |
 | --- | --- |

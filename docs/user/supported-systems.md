@@ -76,9 +76,9 @@ On RG353M, select `SA: MUPEN64PLUS-GLIDEN64` from the game's `SELECT` → `CORES
 
 See [PPSSPP save locations](storage.md#ppsspp) for backing up PSP saves and save states.
 
-For PSP homebrew distributed as a folder with `EBOOT.PBP` and supporting files, copy the entire folder into `Roms/PSP/` on SD1 or SD2. For example, `Roms/PSP/MARIO_FUSION/EBOOT.PBP` appears in the list as `MARIO_FUSION`. To open PPSSPP directly, select `START` → `Apps` → `PPSSPP`.
+For PSP homebrew distributed as a folder with `EBOOT.PBP` and supporting files, copy the entire folder into `Roms/PSP/` on SD1 or SD2. For example, `Roms/PSP/MARIO_FUSION/EBOOT.PBP` appears in the list as `MARIO_FUSION`. Under `START → Apps` choose `PPSSPP 2.0` or `PPSSPP 1.20.4` to open its main menu.
 
-To launch with OpenGL ES, highlight a PSP game and select `SELECT` → `CORES` → `SA: PPSSPP-OpenGL ES`. Both launch options use the same save location.
+Use `SELECT → Cores` in the PSP list to choose `PPSSPP 2.0 OpenGL ES` or `PPSSPP 1.20.4 OpenGL ES`. Both versions share in-game saves. Each has separate states and settings.
 
 ## Arcade
 

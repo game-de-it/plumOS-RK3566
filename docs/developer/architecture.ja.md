@@ -2,7 +2,16 @@
 
 [English](architecture.md) · [ガイドの目次](README.ja.md)
 
-共通イメージはJELOS 20240206のRK3566用ブートチェーンを使います。パッチを適用したU-Boot FITは、CPUレギュレーターに応じてRGB30 r1/r2のデバイスツリーを選び、RG353VはUSB接続中の電源投入にも対応します。Linux 4.19.172とextlinux・initramfsの引き渡しを維持し、再構成したSYSTEMからplumOS init、フロントエンド、デバイスサービスを起動します。[ブート方式と機種対応](../boot-and-device-support.md) · [JELOSのソースリビジョン](../jelos-20240206-source.md)
+v0.2.4では、起動する本体に合わせてカーネルとデバイスツリー（DTB）を選び、各経路から同じ `/flash/SYSTEM` のplumOS initへ合流します。機種によってLinuxのデバイス番号が異なるため、実機調査では `/proc/mounts` の `/flash` からSD1を特定します。
+
+| 起動データの位置 | 用途 |
+| --- | --- |
+| 1 MiB | GKD Bubbleの純正FIT。`boot.scr` からDMCを有効化したDTBを使用 |
+| 4 MiB | RGB20 ProのRN FIT。SDのSPLがADC値で選択 |
+| 6 MiB | GPTの `uboot` 開始位置。JELOS由来のFITからRG353Mなどの機種判定へ。E5 Plusでは専用カーネルとDTBを選択 |
+| 8 MiB | GKD mini PLUSの純正FIT。純正U-Bootの機種情報で `boot.scr` が専用経路を選択 |
+
+p1には2つのFITが共存します。p1全体を単一のFITで更新しないでください。[共通SD試験記録](../validation/2026-12-12-gkd-mini-plus-common-probe.md) · [JELOSのソース](../jelos-20240206-source.md)
 
 | 領域 | 役割 |
 | --- | --- |

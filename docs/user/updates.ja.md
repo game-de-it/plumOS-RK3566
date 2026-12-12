@@ -1,26 +1,46 @@
-# 更新
+# SDを書き直さずに更新する
 
 [English](updates.md) · [ガイドの目次](README.ja.md)
 
-## v0.2.1からv0.2.2へのランタイム更新
+## 自分のカードで使える方法を選ぶ
 
-`START` → `System Settings` → `Information` で、現在のランタイムが `0.2.1` であることを確認します。署名の検証には出荷時の公開鍵を使います。[v0.2.2リリース](https://github.com/game-de-it/plumOS-RK3566/releases/tag/v0.2.2)
+**START → System Settings → INFORMATION** を開きます。**plumOS** はゲームを選ぶ画面やエミュレータの版、**Base OS** はSDに書き込んだ起動システムの版です。更新ファイルは **plumOS** の数字で選びます。
 
-1. `plumos-rk3566-runtime-0.2.2.tar.gz` を入手し、添付のSHA-256と照合します。
-2. 圧縮したまま、WindowsやMacでTF1の **PLUMOS** ボリュームの `updates/` にコピーします。フォルダがなければ作成し、コピー後はカードを取り出す操作をしてから抜いてください。
+| やりたいこと・現在の状態 | 使う方法 |
+| --- | --- |
+| 今の本体で `0.2.3` からゲーム関連の機能を更新したい | 下の手順で `0.2.4` の更新ファイルを適用 |
+| 以前のカードが起動しない機種で使いたい、新しい機種判定や起動処理も使いたい | 予備SDに[共通IMGを書き込む](install.ja.md)。更新ファイルでは起動領域、カーネル、機種ごとのハードウェア設定は変わりません。 |
+| `0.2.0` 〜 `0.2.2` を使用中 | 現在の版の次から `0.2.0 → 0.2.1 → 0.2.2 → 0.2.3 → 0.2.4` の順に更新します。各版の再起動後に表示を確認してから次へ進みます。 |
+| `0.1.x` を使用中 | [バックアップ](storage.ja.md#セーブとバックアップ)後に共通IMGから新規インストール |
+| **plumOS** がすでに `0.2.4` | 同じ版を再適用する必要はありません。 |
 
-   ```text
-   PLUMOS/
-   └── updates/
-       └── plumos-rk3566-runtime-0.2.2.tar.gz
-   ```
+## v0.2.3からv0.2.4へ
 
-3. 本体で `START` → `System Settings` → `System Update` を選び、適用と自動再起動が完了するまで待ちます。再起動後、`Information` でランタイムが `0.2.2` になったことを確認します。
+1. ゲーム内でセーブし、エミュレータを終了します。大事なデータは[バックアップ](storage.ja.md#セーブとバックアップ)してください。
+2. [GitHub Releases](https://github.com/game-de-it/plumOS-RK3566/releases) の **v0.2.4 → Assets** から、公開後に `plumos-rk3566-runtime-0.2.4.tar.gz` と末尾に `.sha256` が付いたファイルを同じフォルダに保存します。**展開も名前変更もしません。**
+3. PCの保存先で次のコマンドを実行します。Windowsでは `Hash` の64桁が `.sha256` の先頭64桁と一致することを確認します。英字の大小は問いません。macOS・Linuxでは `OK` を確認します。不一致ならコピーせず再取得します。
 
-この更新はフロントエンドとエミュレータに適用され、ベースOSは更新前の版のままです。RG-ARCの起動対応、起動画面、起動時のネットワーク処理の変更を使うにはv0.2.2の共通SDイメージが必要です。[インストール](install.ja.md)
+| OS | コマンド |
+| --- | --- |
+| Windows (PowerShell) | `Get-FileHash .\plumos-rk3566-runtime-0.2.4.tar.gz -Algorithm SHA256` |
+| macOS | `shasum -a 256 -c plumos-rk3566-runtime-0.2.4.tar.gz.sha256` |
+| Linux | `sha256sum -c plumos-rk3566-runtime-0.2.4.tar.gz.sha256` |
 
-## その他のバージョンから更新
+4. **START → Shutdown** で電源を切り、SD1をPCに接続します。ドライブ **PLUMOS** を開き、`Roms` と同じ階層に `updates` を作ります。既にあれば開き、今回の **`.tar.gz` だけ**を置きます。古い更新ファイルはPCに移します。
 
-- **v0.2.0** は、まず公開版のv0.2.1更新ファイルを適用してから、上の手順でv0.2.2へ更新します。[v0.2.1リリース](https://github.com/game-de-it/plumOS-RK3566/releases/tag/v0.2.1)
-- **v0.1.x** は、セーブと設定をバックアップしてv0.2.2の共通SDイメージを書き込みます。[セーブと設定の保存先](storage.ja.md) · [インストール](install.ja.md)
-- **v0.2.2** からは、この更新ファイルの適用は不要です。
+```text
+PLUMOS/
+├── Roms/
+├── BIOS/
+└── updates/
+    └── plumos-rk3566-runtime-0.2.4.tar.gz
+```
+
+[ネットワーク経由](network.ja.md)ならSFTPで `/storage/user/updates/` に転送できます。転送完了まで更新を始めないでください。
+
+5. カードリーダーを使った場合は安全に取り外し、SD1に戻して起動します。**START → System Settings → System Update** を選びます。標準の更新機能が署名を検証します。鍵を追加する操作は不要です。
+6. 自動再起動でFEに戻るまで電源を切らずに待ち、**INFORMATION** を開き直します。
+
+**成功例**　v0.2.3のIMGから更新した場合、**plumOS は 0.2.4、Base OS は 0.2.3** と表示されます。古いIMGから順に更新した場合も、Base OSには最初のIMGの版が残ります。
+
+更新が見つからない、再起動後に以前の版に戻る場合は[トラブル対処](troubleshooting.ja.md)を確認してください。

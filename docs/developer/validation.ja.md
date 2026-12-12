@@ -11,3 +11,10 @@
 | RG503 | [ランタイムとUSB ADBの再試験](../validation/2026-11-25-rg503-runtime.md) · [SD2](../validation/2026-11-25-rg503-sd2.md) |
 | RGB30 r1 / r2 | [両方の基板での共通イメージ起動](../validation/2026-11-25-rgb30-unified-image.md) · [r2のランタイム](../validation/2026-11-24-rgb30-emulators.md) |
 | RK2023 | [初回起動とUSB認識](../validation/2026-11-25-rk2023-boot.md) · [ランタイム・音声・メニュー](../validation/2026-11-25-rk2023-runtime.md) |
+| GKD Bubble | [実機記録](../validation/2026-12-11-gkd-bubble-common-boot.md) |
+| GKD mini PLUS | [実機記録](../validation/2026-12-11-gkd-mini-plus-emulators.md) |
+| RGB20 Pro | [実機記録](../validation/2026-12-12-rgb20pro-emulators.md) |
+| RGB20SX | [実機記録](../validation/2026-12-12-rgb20sx-emulators.md) |
+| GameMT E5 Plus | [実機記録](../validation/2026-12-12-e5plus-common-runtime.md) |
+
+共通SDのFE起動試験と、生成した配布ファイルのDocker検査は別々に記録しています。[r7](../validation/2026-12-12-gkd-mini-plus-common-probe.md) · [v0.2.4](../validation/2026-12-13-rk3566-v0.2.4-build.md)

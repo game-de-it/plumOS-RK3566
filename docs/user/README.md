@@ -2,6 +2,14 @@
 
 [日本語](README.ja.md) · [Documentation index](../README.md)
 
+**First time here?** Check [device support](devices.md), [write your SD card](install.md), [add one game](storage.md), then learn [how to open the in-game menu](operation.md#emulator-menus-by-device).
+
+**Already running plumOS?** [Choose an update method](updates.md) first. Power off before moving a card between handhelds.
+
+The **frontend (FE)** is the game selection screen. **TOP** lists systems. A **core** runs games for a system. Menu names in this guide use the English interface.
+
+## Find a task
+
 - [Install and first boot](install.md) — verify and write the SD image, then finish setup
 - [Devices](devices.md) — Supported devices and hardware test coverage
 - [Controls and audio](operation.md) — Frontend, emulator menus, power, volume and USB DAC

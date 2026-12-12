@@ -2,9 +2,42 @@
 
 [日本語](storage.ja.md) · [Guide index](README.md)
 
+## Add your first game
+
+1. After first boot, choose **START → Shutdown** and wait for power-off. Connect SD1 to your computer. **PLUMOS** is the volume name. Do not create another folder named PLUMOS inside it.
+2. For NES, copy your ROM to `Roms/nes/Sample.nes`. Keep your actual filename in place of `Sample`. For other consoles, check the [folder and extension table](supported-systems.md).
+3. Eject the card safely, put it back in the handheld and boot. Select **NES → Sample** on TOP and press `A`. If it is missing, run **START → UI Settings → Refresh TOP**.
+
+```text
+PLUMOS/
+├── Roms/
+│   ├── nes/
+│   │   └── Sample.nes
+│   └── PSP/
+│       └── MyGame/
+│           └── EBOOT.PBP
+├── BIOS/
+└── Images/
+```
+
+For PSP homebrew, copy the entire folder including supporting files. The example appears as `MyGame`.
+
+## Add a second card
+
+On dual-slot handhelds, create only the folders you need at the root of a FAT32 SD2. Turn off the handheld before inserting or removing a card.
+
+| At the root of SD2 | Games read from | BIOS read from |
+| --- | --- | --- |
+| No SD2 | SD1 | SD1 |
+| Only `Roms` | SD2 | SD1 |
+| Only `BIOS` | SD1 | SD2 |
+| Both `Roms` and `BIOS` | SD2 | SD2 |
+
+**The folders are not merged.** Even an empty `Roms` on SD2 can hide games on SD1. The files remain on SD1. Power off, remove SD2 and boot again to check. The saves listed below, settings and downloaded artwork stay on SD1 even when you play from SD2.
+
 ## Games and BIOS
 
-Bring your own game ROMs and, where required, matching BIOS files. On the SD1 **PLUMOS** volume or a FAT32 SD2, put ROMs in `Roms/<system>/` and BIOS files in `BIOS/` at the root. An SD2 ROM or BIOS folder takes priority over the corresponding SD1 folder. See [BIOS filenames and locations](bios.md) for each emulator. For disc games using a `.cue` or `.m3u` file, keep the files it references together.
+If a game requires a BIOS, check [BIOS filenames and locations](bios.md). For disc games, copy all files referenced by the `.cue` or `.m3u` file and preserve the folder structure.
 
 | Example folder | Example content |
 | --- | --- |
@@ -24,6 +57,12 @@ After adding games, use `START` → `UI Settings` → `Refresh TOP`. To fetch ar
 ## Saves and backups
 
 These paths apply to games launched from the frontend. They are relative to `/storage/plumos-rk3566/frontend/` on SD1. The locations in the table remain on SD1 when games are launched from SD2.
+
+An **in-game save** is created by the game. A **save state** is a snapshot taken by the emulator and may fail to load in another core or version. Save in-game before migrating.
+
+1. Exit the game and connect using [SFTP or ADB](network.md). A copy of the **PLUMOS** volume alone leaves out the saves below.
+2. For RetroArch, copy `/storage/plumos-rk3566/frontend/saves/` and `/storage/plumos-rk3566/frontend/states/` to your computer with all subfolders. For other emulators, append the table entry to `/storage/plumos-rk3566/frontend/`.
+3. On a new card, launch the game once and exit. Back up any existing saves at the destination before restoring files to the same paths. Test an in-game save with the same game and core first.
 
 | Emulator | In-game saves | Save states |
 | --- | --- | --- |

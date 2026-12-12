@@ -4,8 +4,16 @@
 
 The same SD image selects the board at boot. RGB30 r1 and r2 use the same image. [How to open emulator menus by device](operation.md#emulator-menus-by-device)
 
+Use **the v0.2.4 common image** to boot GKD Bubble, GKD mini PLUS, RGB20 Pro, RGB20SX and E5 Plus. Before moving an older installation to another handheld, check [when you need a new image](updates.md).
+
+The [shared card boot test](../validation/2026-12-12-gkd-mini-plus-common-probe.md) reached the frontend on 12 units across 11 models. RG353M, RG353V and E5 Plus booted with Android still installed. RG ARC-D remains untested. The table also includes earlier tests and user reports.
+
 | Device | What was checked |
 | --- | --- |
+| GKD mini PLUS | Frontend, USB ADB and access to the games volume created on another handheld. Use the right FN button. |
+| Powkiddy RGB20 Pro | Frontend on the common card, both sticks and volume buttons. Uses button combinations in place of FN. |
+| Powkiddy RGB20SX | Frontend on the common card, Wi-Fi, both sticks, FN and volume controls. Can share a card with RGB30. |
+| GameMT E5 Plus | Frontend, screen orientation, audio, USB DAC and wake from sleep. USB ADB tested on the OTG port. |
 | Anbernic RG353M | Boot, frontend, SD2, Wi-Fi, USB ADB, and representative emulator, audio and sleep tests |
 | GKD Bubble | Shared-image boot, frontend, USB ADB, first-boot user storage, and Performance clock limits and restoration. [Shared-image validation](../validation/2026-12-11-gkd-bubble-common-boot.md) |
 | Anbernic RG353V | Boot, SD2, USB ADB, power-on with USB connected, and representative emulator, app, audio and sleep tests |

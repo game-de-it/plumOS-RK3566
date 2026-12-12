@@ -4,6 +4,12 @@
 
 Paths below are relative to the root of the SD1 **PLUMOS** volume or SD2. If SD2 has a `BIOS/` folder, that folder takes priority over SD1's. When using both cards, put the BIOS files you need in the active folder. Match the capitalization in the tables and use firmware for the relevant game region or machine. [SD card layout](storage.md)
 
+## Check whether you need a BIOS
+
+1. Press `SELECT` on a game and check the `Cores` row. Cores for the same console can have different requirements.
+2. Find the console and core below. For example, ARMSX2 requires a PS2 BIOS. PPSSPP can launch ordinary PSP games without one.
+3. The `BIOS/` folder sits alongside `Roms/`. For example, `BIOS/ps2/scph39000.bin` is `/storage/user/BIOS/ps2/scph39000.bin` over SFTP. Renaming a BIOS from another console will not make it compatible. Relaunch the game after copying the file.
+
 ## Sega Saturn
 
 **Standalone YabaSanshiro-Pirry and legacy standalone YabaSanshiro** use the first file they find in this order. You can use `BIOS/sega_101.bin` for a Japanese BIOS or `BIOS/mpr-17933.bin` for a North American or European BIOS.

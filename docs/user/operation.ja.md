@@ -10,6 +10,19 @@
 | 電源 | 電源ボタンの短押しで電源メニュー。スリープは `Sleep` を選び、電源ボタンの短押しで復帰。カードを外す前は `Shutdown`。 |
 | 音量 | ゲーム中も本体の音量ボタンで調整可能。フロントエンドの `Volume` からも変更できます。 |
 
+## コアを変更する範囲を選ぶ
+
+同じ `SELECT` でも、押す画面で設定の範囲が変わります。
+
+| 変更したい範囲 | 操作 |
+| --- | --- |
+| そのシステム全体 | TOPで機種にカーソルを合わせて `SELECT` |
+| ゲーム1本だけ | ゲーム一覧で対象を選んで `SELECT` |
+| このゲームだけTOPの変更が効かない | ゲーム一覧の `SELECT → Default` で `Inherit TOP` を選び、個別指定を解除 |
+| TOPの指定を出荷時に戻す | TOPの `SELECT → Default` で `plumOS default` を選択 |
+
+`Cores` は十字キーの左右で変更し、`B` で一覧へ戻ります。既定に戻すときは `Default` の行で `A` を押します。長い名前は少し待つと横に流れます。例えばPSPの1本だけ映像が乱れるときは、ゲーム一覧から `PPSSPP 2.0 OpenGL ES` を選ぶと、他のゲームの設定を変えずに比較できます。変更前にゲーム内でセーブしてください。[通常セーブとステートの違い](storage.ja.md#セーブとバックアップ)
+
 ## 機種別のエミュレータメニュー
 
 ゲーム中にエミュレータのメニューを開く既定の操作です。2ボタンの組み合わせは、一方を押したままもう一方を押します。RetroArchの `SELECT＋B` はどちらを先に押しても開きます。
@@ -17,14 +30,15 @@
 | 機種 | RetroArchのクイックメニュー | PicoArch・PPSSPPなどの対応単体版 | DraStic |
 | --- | --- | --- | --- |
 | Anbernic RG353M / RG353V / RG503 | `SELECT＋B` または `FN` | `FN` | `FN` |
+| Powkiddy RGB20SX / GameMT E5 Plus | `SELECT＋B` または `FN` | `FN` | `FN` |
 | Anbernic RG353PS¹ | `SELECT＋B` または `FN` | `FN` | `FN` |
 | Anbernic RG ARC-S / RG ARC-D¹ | `SELECT＋B` または `FN` | `FN` | `FN` |
 | Powkiddy RGB30 r1 / r2 | `SELECT＋B` | `SELECT＋START` | `SELECT＋START` |
 | Powkiddy RK2023 | `SELECT＋B` | `SELECT＋START` | `SELECT＋START` |
 | Powkiddy RGB10 Max 3¹ | `SELECT＋B` または `FN` | `FN` | `FN` |
 | GKD Bubble | `SELECT＋B` または画面右横の `FN` | 画面右横の `FN` | 画面右横の `FN` |
-| GKD mini PLUS（開発版） | `SELECT＋B` または右側の `FN` | 右側の `FN` | 右側の `FN` |
-| Powkiddy RGB20 Pro（開発版） | `SELECT＋B` | `SELECT＋START` | `SELECT＋START` |
+| GKD mini PLUS | `SELECT＋B` または右側の `FN` | 右側の `FN` | 右側の `FN` |
+| Powkiddy RGB20 Pro | `SELECT＋B` | `SELECT＋START` | `SELECT＋START` |
 
 ¹ RG353PS、RG ARC-D、RGB10 Max 3は設定上の割り当てです。各ショートカットの実機確認範囲は機種によって異なります。[対応機種と確認範囲](devices.ja.md)
 
@@ -92,6 +106,17 @@ SD1の利用者領域で、`Roms` と同じ階層に `Shaders` を作ります�
 | `Shaders/sfc.txt` | `crt/crt-pi.slangp` |
 
 `.slangp` はMaliSX2 Vulkan、`.glslp` はOpenGL ESで起動します。同梱のGBA・GBプリセットは、拡張子だけで両経路を切り替えられます。GBA版は固定照明で動作します。追加のCRTプリセットなどは、参照するシェーダーと画像も元のフォルダ構成のままコピーしてください。設定ファイルを削除すると、次回起動からそのシステムの既定の表示に戻ります。
+
+## ゲームの速度と発熱を調整する
+
+TOPでシステムを選ぶか、一覧でゲームを選んで `SELECT` を押します。`CPU governor` の行で左右を押して変更します。
+
+| 設定 | どんなときに使うか |
+| --- | --- |
+| Ondemand（既定） | 通常はこちらを使います。負荷に合わせて動作周波数が変わります。 |
+| Performance | 処理の重い場面を比較するときに使います。ゲーム中だけ、制御できるCPU・GPU・メモリに機種ごとの上限を要求し、終了時に元の設定へ戻します。発熱や消費電力が増えることがあります。 |
+
+温度保護が働くと、Performanceでも速度が下がります。RGB20 Proの標準電圧では、CPU温度が65℃に達すると段階的に制限します。下の低電圧設定は本体全体に効く別の設定です。動作が安定している場合は変更する必要はありません。
 
 ## RGB20 ProのCPU低電圧設定
 
