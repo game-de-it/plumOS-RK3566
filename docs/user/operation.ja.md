@@ -24,7 +24,7 @@
 | Powkiddy RGB10 Max 3¹ | `SELECT＋B` または `FN` | `FN` | `FN` |
 | GKD Bubble | `SELECT＋B` または画面右横の `FN` | 画面右横の `FN` | 画面右横の `FN` |
 | GKD mini PLUS（開発版） | `SELECT＋B` または右側の `FN` | 右側の `FN` | 右側の `FN` |
-| Powkiddy RGB20 Pro（開発版） | `SELECT＋B` | `SELECT＋START` | `SELECT＋START` のDraSticメニュー割り当てなし |
+| Powkiddy RGB20 Pro（開発版） | `SELECT＋B` | `SELECT＋START` | `SELECT＋START` |
 
 ¹ RG353PS、RG ARC-D、RGB10 Max 3は設定上の割り当てです。各ショートカットの実機確認範囲は機種によって異なります。[対応機種と確認範囲](devices.ja.md)
 

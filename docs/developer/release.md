@@ -10,6 +10,8 @@ Verify a release update using the exact artifact and procedure users will receiv
 
 Use the same IMG on a freshly written card to verify emulators and apps through the normal frontend controls. Record runs that used separately copied binaries, temporary mounts, or test environment variables as diagnostic work. Record the hashes of the tested compressed IMG, raw IMG, and update archive, then download and compare the release attachments. Recheck artifacts on hardware when a rebuild or a new signature changes their bytes.
 
+When adding a device, launch RetroArch, PicoArch, DraStic, and standalone emulators with menus through the regular frontend. Check that you can open and navigate the menu during play, resume the game, and exit to the frontend. On devices without FN, check SELECT + B and SELECT + START on the routes that use them. On devices with multiple FN buttons, verify which physical button opens the menu and record its location in the guide. For standalone Mupen64Plus, check that the exit shortcut returns to the frontend. [Menu shortcuts by device](../user/operation.md#emulator-menus-by-device)
+
 ## Release files
 
 Keep the final artifact inventory and the source and license notices for shipped components. Inspect the staged artifacts for personal ROMs, BIOS files, saves, test scripts, Wi-Fi profiles, host keys and signing material. The runtime verifier checks route and component coverage; review redistribution terms and validate the final image separately. [Image validation commands](build.md#verify-and-package)

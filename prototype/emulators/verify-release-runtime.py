@@ -6,10 +6,15 @@ import json
 import os
 from pathlib import Path
 import shlex
+import subprocess
 import sys
 
 
 root = Path(sys.argv[1])
+subprocess.run([
+    sys.executable, str(Path(__file__).with_name("configure-standalone-menu-chords.py")),
+    "--check", str(root),
+], check=True)
 frontend = root / "config/frontend"
 catalog = json.loads((frontend / "systems.json").read_text())
 coverage = json.loads((frontend / "runtime-coverage.json").read_text())

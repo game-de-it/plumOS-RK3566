@@ -24,7 +24,7 @@ These are the default controls for opening an emulator's menu during gameplay. F
 | Powkiddy RGB10 Max 3¹ | `SELECT + B` or `FN` | `FN` | `FN` |
 | GKD Bubble | `SELECT + B` or `FN` to the right of the screen | `FN` to the right of the screen | `FN` to the right of the screen |
 | GKD mini PLUS (development image) | `SELECT + B` or right-hand `FN` | Right-hand `FN` | Right-hand `FN` |
-| Powkiddy RGB20 Pro (development image) | `SELECT + B` | `SELECT + START` | No `SELECT + START` binding for the DraStic menu |
+| Powkiddy RGB20 Pro (development image) | `SELECT + B` | `SELECT + START` | `SELECT + START` |
 
 ¹ The table shows the configured bindings for RG353PS, RG ARC-D, and RGB10 Max 3. Hardware test coverage varies by device. [Devices and hardware tests](devices.md)
 

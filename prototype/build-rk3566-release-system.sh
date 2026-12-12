@@ -205,6 +205,7 @@ install -m755 /prototype/boot-system/init "$payload/init"
 cc -static -O2 -Wall -Wextra -o "$payload/standalone-menu-chord" /prototype/emulators/standalone-menu-chord.c
 bash /prototype/emulators/stage-malisx2-kms.sh "$frontend"
 python3 /prototype/normalize-rk3566-runtime.py "$payload"
+python3 /prototype/emulators/configure-standalone-menu-chords.py "$frontend"
 for file in "$frontend/VERSION" "$root/etc/plumos-system-version"; do
     printf '%s\n' "$1" > "$file"
 done

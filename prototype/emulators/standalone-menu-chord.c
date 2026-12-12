@@ -30,9 +30,13 @@ static bool needs_menu_chord(void)
         return false;
     size_t length = fread(model, 1, sizeof(model) - 1, file);
     fclose(file);
-    return length > 0 && (strcmp(model, "Powkiddy RGB30") == 0 ||
-                          strcmp(model, "Powkiddy RK2023") == 0 ||
-                          strcmp(model, "Powkiddy RGB20 Pro") == 0);
+    if (length == 0)
+        return false;
+
+#define MENU_CHORD_MODEL(name) if (strcmp(model, name) == 0) return true;
+#include "standalone-menu-models.inc"
+#undef MENU_CHORD_MODEL
+    return false;
 }
 
 static int open_joypad(void)
