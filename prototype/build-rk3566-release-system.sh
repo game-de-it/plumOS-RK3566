@@ -89,6 +89,9 @@ if [ -n "${PLUMOS_MUPEN64PLUS_GLIDEN64_BUILD:-}" ]; then
     cp -a "$PLUMOS_MUPEN64PLUS_GLIDEN64_BUILD" "$work/mupen64plus-gliden64"
 fi
 "$prototype/emulators/build-rgb20sx-uv.sh" "$work/rgb20sx_uv.ko"
+if [ -n "${PLUMOS_E5PLUS_BOOT:-}" ]; then
+    install -m644 "$PLUMOS_E5PLUS_BOOT/8733bs.ko" "$work/8733bs.ko"
+fi
 mkdir "$work/source"
 git -C "$upstream" archive "$revision" src/frontend src/services/plumos_bubble_volume_keys.c \
     package/frontend-bubble/plumos \
@@ -110,6 +113,16 @@ root=$(mktemp -d)
 unsquashfs -quiet -no-progress -d "$root" /base
 payload=$root/usr/lib/plumos-353m
 frontend=$payload/frontend
+if [ -f /build/8733bs.ko ]; then
+    echo "ee822a18b01f492351ced40be52117d0ce7d62e5a30d7cb9ce81cbd53b88c8f9  /build/8733bs.ko" | sha256sum -c -
+    install -Dm644 /build/8733bs.ko "$payload/hardware/e5plus/4.19.219+/8733bs.ko"
+    # The stock E5P initramfs checks this path before switching to native init.
+    tree=$root/usr/lib/kernel-overlays/base/lib/modules
+    mkdir -p "$tree"
+    ln -sfnT ../../../../plumos-353m/hardware/e5plus/4.19.219+ "$tree/4.19.219+"
+    test -s "$tree/4.19.219+/8733bs.ko"
+    test "$(readlink "$root/usr/lib/systemd/systemd")" = ../plumos-353m/init
+fi
 install -Dm644 /build/rgb20sx_uv.ko "$payload/hardware/rgb20sx/rgb20sx_uv.ko"
 cp -a /build/audio/lib/. "$frontend/lib/"
 grep -qx 'plumOS-RK3566 native userspace' "$payload/native-system"

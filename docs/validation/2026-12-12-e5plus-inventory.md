@@ -28,3 +28,30 @@ SDの先頭16 MiB、KERNEL、配布DTB、8733bs.koは実機とローカルのSHA
 まずE5Pのカーネル・DTB・モジュールを組で維持し、予備SDで共通ユーザーランドを確認する。
 共通ブートへの統合にはU-Boot時点で既存機種と区別できる判定が必要。
 Linux起動後のモデル名やスティック用ADC値だけを起動判定に使わない。
+
+## E5 Plus専用の予備SD試験
+
+共通SYSTEMのビルド時に `PLUMOS_E5PLUS_BOOT` に採取ディレクトリを指定し、
+4.19.219+用8733bs.koとカーネル内蔵initが確認するモジュールパスを追加。
+元のinitramfsのmount-storage.shとpost-sysroot.sh呼び出し、switch_root先から
+plumOS initへのリンクを確認した。FEとロゴは縦長DSIに限りfbcon=rotate:1に
+合わせて時計回りに90度回転させた。エミュレータ描画は未検証。
+
+```sh
+prototype/build-e5plus-trial-sd.sh "$PLUMOS_E5PLUS_BOOT" "$SYSTEM" "$SPLASH_DIR" plumOS-RK3566-E5Plus-trial.img
+```
+
+- GPTは共通初回セットアップ用に再作成。LBA 34〜32767は採取元と一致。p1はuboot、p2はtrust。
+- p3のKERNEL・DTBは採取元、SYSTEMはビルド結果と一致。extlinuxはbootとdiskのUUIDのみ共通値に置換。
+- p4は32 MiBのext4。p3・p4のUUID、p4のPARTUUID、初期化スクリプトの実行属性を確認。
+  初回にp4を4 GiBに拡張してp5を作成し、再起動後にユーザー領域を準備する設計。
+- sfdisk、fsck.vfat、e2fsck、gzip展開比較、SHA-256照合に合格。
+  DockerでFE 212プロファイル、Appsと同梱9コンポーネント、機種別Wi-Fi分岐を確認。
+- この段階では実機での起動、p5作成、回転方向、左右スティック、Wi-Fi、USB ADBは未確認。
+  CPU電圧・周波数の変更なし。ブートローダーの機種自動選択はまだ組み込んでいない。
+
+| ファイル | SHA-256 |
+|---|---|
+| SYSTEM | `1c2727438208495624c440c77671846175b1c3d58e971f9d6c54f1f58676df8b` |
+| IMG | `a75709500f5656810071642bc260a5846027e6e0f49c3a927cf1094b6aa46c94` |
+| IMG.gz | `aff54087d2c717b408744ef62b2cd369c39948e0ab85e896cc751915a76d32e4` |

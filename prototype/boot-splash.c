@@ -22,7 +22,7 @@ static unsigned int portrait_panel_rotation(unsigned int xres, unsigned int yres
         return 0;
     (void)fread(model, 1, sizeof(model) - 1, file);
     fclose(file);
-    if (strcmp(model, "Anbernic RG ARC") == 0)
+    if (!strcmp(model, "Anbernic RG ARC") || !strcmp(model, "GameMT E5 Plus"))
         return 90;
     if (xres == 720 && yres == 1280 &&
         (strcmp(model, "Powkiddy RGB10 Max 3") == 0 ||

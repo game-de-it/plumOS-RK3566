@@ -41,6 +41,11 @@ check "$rgb" missing D723 "$rgb" modprobe
 check "$rgb" fan53555 D724 "$rgb" modprobe
 check 'Powkiddy RGB10 Max 3' fan53555 D723 'Powkiddy RGB10 Max 3' insmod
 check "$rgb" fan53555 D723 'Powkiddy RGB20SX' insmod
+# Same SDIO ID must only select the E5 Plus module on its matching BSP.
+printf '#!/bin/sh\necho 4.19.219+\n' >bin/uname
+chmod +x bin/uname
+check 'GameMT E5 Plus' missing B733 'GameMT E5 Plus' insmod
+check "$rgb" fan53555 B733 "$rgb" modprobe
 rm calls
 echo '{"wifi_enabled":false}' >config/system/settings.json
 plumos-network-control --boot

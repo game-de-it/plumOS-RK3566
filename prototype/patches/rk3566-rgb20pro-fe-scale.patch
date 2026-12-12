@@ -21,7 +21,7 @@
 -  (void)fread(model, 1, sizeof(model) - 1, file);
 -  fclose(file);
 +static int plumos_fbdev_dsi_rotation(const char *model) {
-   if (strcmp(model, "Anbernic RG ARC") == 0) {
+   if (!strcmp(model, "Anbernic RG ARC") || !strcmp(model, "GameMT E5 Plus")) {
      return 90;
    }
 @@ -477,7 +471,8 @@

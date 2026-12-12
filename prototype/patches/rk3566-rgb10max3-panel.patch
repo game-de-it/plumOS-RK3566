@@ -23,7 +23,7 @@ index 2a53ddf..07ead29 100644
 +  }
 +  (void)fread(model, 1, sizeof(model) - 1, file);
 +  fclose(file);
-+  if (strcmp(model, "Anbernic RG ARC") == 0) {
++  if (!strcmp(model, "Anbernic RG ARC") || !strcmp(model, "GameMT E5 Plus")) {
 +    return 90;
 +  }
 +  return (strcasecmp(model, "Powkiddy RGB10 Max 3") == 0 ||
