@@ -62,6 +62,8 @@ The SYSTEM step produces `SYSTEM`, `rk3566-userland.squashfs`, `SHA256SUMS`, and
 
 On p3, RN bootflow uses `/boot/extlinux/extlinux.conf` and JELOS U-Boot uses `/plumos-jelos/extlinux/extlinux.conf`. GKD Bubble's firmware loads its vendor FIT at 1 MiB and uses the root `boot.scr` to load its vendor kernel, DMC-enabled DTB, and initramfs for the shared GPT layout. The built-in RN initramfs also hands off to plumOS init. All paths use the same SYSTEM and first-boot setup for p5. The image step produces `.img`, `.img.gz`, and `.img.sha256`.
 
+For the experimental E5 Plus common boot path, use a SYSTEM with the E5 Plus display fixes. Set `PLUMOS_E5PLUS_BOOT` for both `build-rk3566-release-system.sh` and `build-bubble-sd.sh` to the directory containing `KERNEL`, `rk3566-evb2-lp4x-v10-linux.dtb`, and `8733bs.ko`. Keep the GKD and RN inputs above and rebuild the JELOS FIT. The current selector only targets the tested eMMC model (manufacturer 0x70, TB2816). An unmatched or unavailable eMMC on the same ADC branch leaves the RG503 path selected. See the [test record](../validation/2026-12-12-e5plus-common.md).
+
 ## Verify and package
 
 ```sh

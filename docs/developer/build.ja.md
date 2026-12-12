@@ -62,6 +62,8 @@ SYSTEMの生成では `SYSTEM`、`rk3566-userland.squashfs`、`SHA256SUMS`、`bu
 
 p3ではRNのbootflowが `/boot/extlinux/extlinux.conf` を使い、JELOS U-Bootは `/plumos-jelos/extlinux/extlinux.conf` を使います。GKD Bubbleは本体側ファームウェアから1 MiBの位置にある純正FITを読み込み、ルートの `boot.scr` で純正カーネル、DMCを有効にしたDTB、共通GPT向けinitramfsを選びます。RNカーネル内蔵のinitramfsもplumOS initへ引き継ぎます。各経路は共通SYSTEMとp5の初回セットアップを使います。生成物は `.img`、`.img.gz`、`.img.sha256` です。
 
+E5 Plusの共通起動試験では、E5 Plusの表示補正を含むSYSTEMを使い、`build-rk3566-release-system.sh` と `build-bubble-sd.sh` の両方で `PLUMOS_E5PLUS_BOOT` に `KERNEL`、`rk3566-evb2-lp4x-v10-linux.dtb`、`8733bs.ko` の入ったディレクトリを指定します。上記のGKD・RN入力と再ビルドしたJELOS FITも必要です。[機種判定の制約と試験記録](../validation/2026-12-12-e5plus-common.md)を確認してください。
+
 ## 検証と配布ファイル
 
 ```sh

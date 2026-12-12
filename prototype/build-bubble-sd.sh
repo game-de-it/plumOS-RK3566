@@ -80,6 +80,22 @@ if [ -n "$rgb20pro$rn_prefix$select_spl" ]; then
     test -s "$rn_prefix"
     test -s "$select_spl"
 fi
+e5_mount=()
+if [ -n "${PLUMOS_E5PLUS_BOOT:-}" ]; then
+    test -n "$select_spl" && test -n "$gkd_bundle" || {
+        echo 'E5 Plus requires the shared GKD and RGB20 Pro SD inputs.' >&2
+        exit 2
+    }
+    e5=$(cd "$PLUMOS_E5PLUS_BOOT" && pwd)
+    for file in KERNEL rk3566-evb2-lp4x-v10-linux.dtb 8733bs.ko; do
+        test -s "$e5/$file"
+        e5_mount+=(-v "$e5/$file:/e5/$file:ro")
+    done
+    grep -aFq 'plumOS: E5 Plus SD boot' "$fit" || {
+        echo 'Rebuild the shared JELOS FIT with E5 Plus support.' >&2
+        exit 2
+    }
+fi
 test "$(shasum -a 256 "$source" | cut -d ' ' -f 1)" = 281bf1c1faf7f4c9d044f59677075fbb9af99d2a8d01f873c23c13587668c73f
 test -f "$system"
 for frame in boot-splash provision-start provision-error; do
@@ -95,6 +111,7 @@ docker run --rm -i --privileged --user 0 --platform linux/arm64 \
     ${fit_mount[@]+"${fit_mount[@]}"} \
     ${gkd_mount[@]+"${gkd_mount[@]}"} \
     ${rgb20pro_mount[@]+"${rgb20pro_mount[@]}"} \
+    ${e5_mount[@]+"${e5_mount[@]}"} \
     -v "$prototype:/prototype:ro" -v "$out_dir:/output" "$image" bash -s -- "$name" "$rgb30_regulator" <<'BUILD'
 set -euo pipefail
 image=/output/$1
@@ -182,6 +199,23 @@ mount "$work/p4" "$work/storage"
         sed 's|  rk3566-rgb30-linux.dtb$|  plumos-board/rk3566-rgb30-tcs452x.dtb|' "$work/boot.sha256" | sha256sum -c -
     fi
     install -m 644 "$work/rk3566-rg-arc-linux.dtb" .
+    if [ -f /e5/KERNEL ]; then
+        sha256sum -c - <<'SUMS'
+2ff442ba224a53b009ca617c606e68c098e93b35c561ef580a50e17d5efba70d  /e5/KERNEL
+2948f971855417351815df7499b4c7843060bd70a0d6bf1fd2df9d3d1c293e68  /e5/rk3566-evb2-lp4x-v10-linux.dtb
+SUMS
+        payload=usr/lib/plumos-353m
+        unsquashfs -cat "$system" "$payload/hardware/e5plus/4.19.219+/8733bs.ko" | cmp /e5/8733bs.ko -
+        unsquashfs -cat "$system" "$payload/frontend/bin/plumos-standalone-launch" >"$work/launcher"
+        grep -Fq '.plumos-e5plus-ui' "$work/launcher"
+        mkdir plumos-e5plus
+        cp /e5/KERNEL plumos-e5plus/KERNEL
+        cp /e5/rk3566-evb2-lp4x-v10-linux.dtb plumos-e5plus/rk3566-e5plus-linux.dtb
+        PLUMOS_CPU_DTB_MODEL='GameMT E5 Plus' sh /prototype/prepare-rgb30-cpu-dtb.sh \
+            plumos-e5plus/rk3566-e5plus-linux.dtb "$work/e5plus-fan53555.dtb"
+        cp "$work/e5plus-fan53555.dtb" /prototype/boot-system/e5plus-extlinux.conf plumos-e5plus/
+        mv plumos-e5plus/e5plus-extlinux.conf plumos-e5plus/extlinux.conf
+    fi
     if [ -f /rgb20pro-Image ]; then
         mkdir plumos-rgb20pro
         cp /rgb20pro-Image plumos-rgb20pro/Image
@@ -279,6 +313,13 @@ with open('/stock', 'rb') as original, Path(sys.argv[1]).open('r+b') as candidat
     subprocess.run([sys.executable, '/prototype/append-rk3566-resource-dtb.py', str(stock_resource),
                     str(Path(sys.argv[3]) / 'rk3566-rg-arc-linux.dtb'),
                     'rk3566-rg-arc-linux#_saradc_ch1=183.dtb', str(prepared_resource)], check=True)
+    if Path('/e5/KERNEL').is_file():
+        # No ADC suffix: only the guarded E5 branch may select this entry.
+        combined = prepared_resource.with_name('resource.e5')
+        subprocess.run([sys.executable, '/prototype/append-rk3566-resource-dtb.py',
+                        str(prepared_resource), '/e5/rk3566-evb2-lp4x-v10-linux.dtb',
+                        'rk3566-e5plus-linux#plumos.dtb', str(combined)], check=True)
+        prepared_resource = combined
     candidate.seek(resource_offset)
     resource = prepared_resource.read_bytes()
     assert len(resource) == resource_size

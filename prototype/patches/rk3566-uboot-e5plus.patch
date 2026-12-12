@@ -1,0 +1,49 @@
+--- a/arch/arm/mach-rockchip/resource_img.c
++++ b/arch/arm/mach-rockchip/resource_img.c
+@@ -887,0 +888,18 @@
++#if defined(CONFIG_ROCKCHIP_RK3568) && defined(CONFIG_MMC)
++	/* Both RG503 and E5 Plus read 1023. Resolve before the display
++	 * driver consumes the resource DTB. MMC0 is SDHCI in this FIT,
++	 * not the removable card. Never match on the ADC alone. */
++	if (file && !strcmp(file->name, "rk3566-rg503-linux#_saradc_ch1=1023.dtb")) {
++		struct resource_file *e5 = get_file_info("rk3566-e5plus-linux#plumos.dtb");
++
++		if (e5) {
++			struct blk_desc *chip = blk_get_devnum_by_typename("mmc", 0);
++
++			if (chip && !strcmp(chip->product, "TB2816") &&
++			    !strncmp(chip->vendor, "Man 000070 ", 11)) {
++				puts("plumOS: E5 Plus SD boot\n");
++				file = e5;
++			}
++		}
++	}
++#endif
+--- a/cmd/pxe.c
++++ b/cmd/pxe.c
+@@ -33 +33,3 @@
+-	if (!name || strcmp(name, "rk3566-rgb30-linux.dtb"))
++	int e5 = name && !strcmp(name, "rk3566-e5plus-linux.dtb");
++
++	if (!e5 && (!name || strcmp(name, "rk3566-rgb30-linux.dtb")))
+@@ -41 +43 @@
+-		puts("RGB30 CPU regulator: TCS452x\n");
++		puts("CPU regulator: TCS452x\n");
+@@ -45,2 +47,2 @@
+-		puts("RGB30 CPU regulator: FAN53555\n");
+-		return "rk3566-rgb30r2-linux.dtb";
++		puts("CPU regulator: FAN53555\n");
++		return e5 ? "e5plus-fan53555.dtb" : "rk3566-rgb30r2-linux.dtb";
+@@ -50 +52 @@
+-	puts("RGB30 CPU regulator: detection unavailable, using JELOS DTB\n");
++	puts("CPU regulator: detection unavailable, using original DTB\n");
+--- a/include/config_distro_bootcmd.h
++++ b/include/config_distro_bootcmd.h
+@@ -335 +335,6 @@
+-		"if test \"${prefix}\" = /boot/ && test -e ${devtype} " \
++		"if test \"${fdtfile}\" = rk3566-e5plus-linux.dtb; then " \
++			"if test \"${prefix}\" = /plumos-jelos/; then " \
++				"sysboot ${devtype} ${devnum}:${distro_bootpart} any " \
++				"${scriptaddr} /plumos-e5plus/extlinux.conf; " \
++			"fi; " \
++		"elif test \"${prefix}\" = /boot/ && test -e ${devtype} " \

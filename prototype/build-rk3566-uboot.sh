@@ -36,6 +36,7 @@ tar -xf /source.tar
 patch -p1 < /patches/rk3566-uboot-rgb30-regulator.patch
 patch -p1 < /patches/rk3566-uboot-rg353v-powered-start.patch
 patch -p1 < /patches/rk3566-uboot-common-extlinux.patch
+patch -p1 < /patches/rk3566-uboot-e5plus.patch
 mkdir /tmp/bin
 ln -s "$(command -v python3)" /tmp/bin/python
 export PATH="/tmp/bin:$PATH"
@@ -57,6 +58,9 @@ strings u-boot.itb > /tmp/fit-strings
 grep -Fx 'rk3566-rgb30r2-linux.dtb' /tmp/fit-strings
 grep -Fx 'RG353V: booting from power key with USB power' /tmp/fit-strings
 grep -F 'plumOS: skipping RN extlinux in JELOS U-Boot' /tmp/fit-strings
+grep -F 'plumOS: E5 Plus SD boot' /tmp/fit-strings
+grep -F '/plumos-e5plus/extlinux.conf' /tmp/fit-strings
+grep -Fx 'e5plus-fan53555.dtb' /tmp/fit-strings
 install -m 644 u-boot.itb "/output/$1.partial"
 mv -T "/output/$1.partial" "/output/$1"
 BUILD

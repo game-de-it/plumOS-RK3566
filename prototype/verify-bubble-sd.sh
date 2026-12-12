@@ -107,12 +107,31 @@ with Path('/image').open('rb') as image:
 assert resource[:4] == b'RSCE'
 count = struct.unpack_from('<I', resource, 12)[0]
 selected = []
+e5_entries = []
 for index in range(1, count + 1):
     tag, name, digest, hash_size, offset, size = struct.unpack_from('<4s220s32sIII', resource, index * 512)
     if name.rstrip(b'\0') == b'rk3566-rg-arc-linux#_saradc_ch1=183.dtb':
         data = resource[offset * 512:offset * 512 + size]
         assert tag == b'ENTR' and hash_size == 20 and hashlib.sha1(data).digest() == digest[:hash_size]
         selected.append(data)
+    if name.rstrip(b'\0') == b'rk3566-e5plus-linux#plumos.dtb':
+        data = resource[offset * 512:offset * 512 + size]
+        assert tag == b'ENTR' and hash_size == 20 and hashlib.sha1(data).digest() == digest[:hash_size]
+        e5_entries.append(data)
+e5 = flash / 'plumos-e5plus'
+if e5.is_dir() or e5_entries:
+    assert rgb20pro.is_dir() and (flash / 'plumos-gkd').is_dir()
+    assert e5_entries == [(e5 / 'rk3566-e5plus-linux.dtb').read_bytes()]
+    assert hashlib.sha256(e5_entries[0]).hexdigest() == '2948f971855417351815df7499b4c7843060bd70a0d6bf1fd2df9d3d1c293e68'
+    assert hashlib.sha256((e5 / 'KERNEL').read_bytes()).hexdigest() == '2ff442ba224a53b009ca617c606e68c098e93b35c561ef580a50e17d5efba70d'
+    assert b'fan53555@40' in (e5 / 'e5plus-fan53555.dtb').read_bytes()
+    for marker in (b'plumOS: E5 Plus SD boot', b'/plumos-e5plus/extlinux.conf', b'e5plus-fan53555.dtb', b'TB2816'):
+        assert marker in fit, marker
+    config = (e5 / 'extlinux.conf').read_text().splitlines()
+    assert '  LINUX /plumos-e5plus/KERNEL' in config and '  FDTDIR /plumos-e5plus/' in config
+    assert 'plumos.boot=e5plus-common' in config[-1].split()
+    assert 'fbcon=rotate:1' in config[-1].split()
+    print('E5 Plus resource, kernel, shared FIT and extlinux verified.')
 assert selected == [(flash / 'rk3566-rg-arc-linux.dtb').read_bytes()]
 print('RG-ARC resource entry, DTB and SHA-1 verified.')
 PY
@@ -126,6 +145,10 @@ if [ -d "$work/flash/plumos-rgb20pro" ]; then
     for module in rocknix-singleadc-joypad libcomposite usb_f_fs rfkill cfg80211 8723ds mali_kbase; do
         grep -aFq 'vermagic=6.11.4 SMP preempt mod_unload aarch64' "$modules/6.11.4/$module.ko"
     done
+fi
+if [ -d "$work/flash/plumos-e5plus" ]; then
+    test "$(readlink -f "$modules/4.19.219+")" = "$payload/hardware/e5plus/4.19.219+"
+    echo "ee822a18b01f492351ced40be52117d0ce7d62e5a30d7cb9ce81cbd53b88c8f9  $modules/4.19.219+/8733bs.ko" | sha256sum -c -
 fi
 umount "$work/flash"
 mkdir -p "$root/flash" "$root/storage" "$root/dev" "$root/proc" "$root/sys" "$root/sysroot"
