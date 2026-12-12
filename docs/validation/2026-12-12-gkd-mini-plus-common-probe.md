@@ -119,3 +119,9 @@ USB ADBで読み取りのみ実施。Anbernic RG353M、4.19.172、640×480、USB
 p3は /flash、p4は4 GiBで /storage、p5はLBA 12615680から /storage/user にVFATで読み書き可能（110.4 GiB）。初回セットアップ完了は v1。Roms、BIOS、Imagesを確認。loop0は /flash/SYSTEM を使用し、SHA-256はDocker試験のr7と一致（a70111bc345895438e7b892413e42e73268180ff2b4971825139a160c3f29754）。
 
 RG353Mでは8 MiBにmini PLUS純正FITを残しても起動できた。GPTのuboot参照と整合するが、実行されたSPLは未特定。次は同じSDでmini PLUSの起動とp5の継続利用を確認する。
+
+### r7のmini PLUS実機確認（RG353Mから同じSDを移動）
+
+USB ADBで読み取りのみ実施。機種名は GameKiddy GKDmini PRO、純正カーネル 4.19.193-g5a07852a55cf-dirty、640×480、USB configured、FE稼働。SD上のImage、initrd.gz、mini PLUS用DTBのSHA-256は検査済みの値と一致。loop0の /flash/SYSTEM もRG353Mでの実測値と一致した。
+
+SD先頭16 MiBはRG353M起動後の読み出しと全バイト一致。主GPTのCRCが正常で、p1〜p5のエントリはGUIDを含め同一。6 MiBと8 MiBの両FITはr7と一致した。ready は v1、p4は /storage、p5は /storage/user にVFATで読み書き可能（110.4 GiB）。Roms、BIOS、Imagesを確認。RG353Mで作成したp5を引き継いで両機種で起動できた。mini PLUSからの新規初回セットアップと、RG353V、E5 Plusのr7起動は今回の試験範囲外。
