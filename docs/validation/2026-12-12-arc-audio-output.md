@@ -21,3 +21,9 @@ FEで3項目が循環することと、active・healthy・defaultの一致を確
 ## Headphoneでの実機聴取
 
 RG ARC-SのFEからSD2のGB『Aretha (Japan)』をRetroArchのGambatteで起動。Headphone、音量14/20でPCMがRUNNINGの状態から、利用者がゲーム中に有線イヤホンを抜き差しした。接続時はイヤホンから音が出て、抜くとスピーカーに切り替わらず無音になることを確認した。抜去直後の残音の長さは未計測。この聴取結果はHeadphoneのみを対象とする。
+
+## 同時出力と正式採用
+
+RG ARC-Sで利用者が `Speaker + Headphone` を選び、内蔵スピーカーと有線イヤホンから同時に音が出ることを確認した。
+
+実装 `75f7ab3` の[機種別の音声出力設定](../user/operation.ja.md#音声出力)を正式採用した。既定は `Auto`。起動時に機種、イヤホン検出、ミキサーの対応状況に応じて `Headphone` と `Speaker + Headphone` を表示する。今回の聴取確認はRG ARC-Sで実施した。
