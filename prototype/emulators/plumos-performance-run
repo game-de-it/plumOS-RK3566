@@ -11,6 +11,7 @@ cpu_control=$root/bin/plumos-cpu-control
 child=
 monitor=
 rgb20=no
+uv_performance=no
 cpu_max=${PLUMOS_CPUFREQ_ROOT:-/sys/devices/system/cpu/cpufreq}/policy0/scaling_max_freq
 zone=${PLUMOS_THERMAL_ROOT:-/sys/class/thermal}/thermal_zone0
 if [ -r /proc/device-tree/model ] &&
@@ -18,6 +19,13 @@ if [ -r /proc/device-tree/model ] &&
    [ -w "$cpu_max" ] && [ "$(cat "${cpu_max%/*}/cpuinfo_max_freq")" = 1800000 ] && [ -r "$zone/temp" ] &&
    [ "$(cat "$zone/type")" = cpu-thermal ] && [ "$(cat "$zone/trip_point_0_temp")" = 70000 ]; then
     rgb20=yes
+    # Check the active CPU table, never the selection pending a reboot.
+    if [ "$policy" = performance ]; then
+        opp=/proc/device-tree/opp-table-0/opp-1800000000/opp-microvolt
+        case $(od -An -tx1 -N4 "$opp" 2>/dev/null | tr -d '[:space:]') in
+            000e7ef0|000e1d48|000d59f8) uv_performance=yes ;; # 950/925/875 mV
+        esac
+    fi
 fi
 
 # The ordinary path needs no journal until a Performance session has run.
@@ -158,7 +166,7 @@ if [ "$policy" = performance ]; then
     # The shared DMC lock also prevents a nested emulator from replacing this floor.
     plumos_dmc_apply 0 || printf '%s\n' 'Performance: could not set memory clock floor' >&2
 fi
-if [ "$rgb20" = yes ]; then
+if [ "$rgb20" = yes ] && [ "$uv_performance" = no ]; then
     rgb20_watch 8>&- &
     monitor=$!
 fi

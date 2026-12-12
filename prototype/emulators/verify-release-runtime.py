@@ -197,6 +197,7 @@ require("emulator/standalone/yabasanshiro-pirry/SOURCE_COMMIT")
 require("apps/pyxel/lib/libSDL2-2.0.so.0")
 require("factory-defaults/standalone/yabasanshiro/keymapv2.json")
 require("share/runtime/dmc-floor.sh")
+require("share/runtime/rgb20pro-undervolt.py")
 require("bin/plumos-performance-run", executable=True)
 if b"bin/plumos-performance-run\0" not in require("bin/plumos-text-ui", executable=True).read_bytes():
     raise SystemExit("The frontend must run emulator sessions with the shared performance policy")

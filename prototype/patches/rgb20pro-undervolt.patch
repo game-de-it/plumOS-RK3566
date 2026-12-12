@@ -1,0 +1,132 @@
+--- a/src/frontend/plumos_controller_ui.c
++++ b/src/frontend/plumos_controller_ui.c
+@@ -714,6 +714,8 @@
+   size_t rom_cursor;
+   size_t menu_cursor;
+   size_t settings_cursor;
++  int uv_choice, uv_saved, uv_failed;
++  char uv_active[8];
+   enum settings_category settings_category;
+   size_t settings_blink_cursor;
+   int settings_blink_direction;
+@@ -6262,7 +6264,7 @@
+       strcmp(id, "network_adb_enabled") == 0) {
+     return SETTING_CONTROL_CHECKBOX;
+   }
+-  if (setting_choices(id, NULL)) {
++  if (strcmp(id, "system_undervolt") == 0 || setting_choices(id, NULL)) {
+     return SETTING_CONTROL_CHOICE;
+   }
+   if (strcmp(id, "graphic_theme_id") == 0) {
+@@ -6292,7 +6294,8 @@
+ }
+
+ static int setting_is_writable(const char *id) {
+-  return id && (strcmp(id, "ui_mode") == 0 ||
++  return id && (strcmp(id, "system_undervolt") == 0 ||
++                strcmp(id, "ui_mode") == 0 ||
+                 strcmp(id, "show_empty_systems") == 0 ||
+                 strcmp(id, "show_favorites_on_top") == 0 ||
+                 strcmp(id, "show_recent_on_top") == 0 ||
+@@ -6588,7 +6591,37 @@
+   }
+   snprintf(out, out_size, "%ld", value);
+ }
++
++static const char *const uv_modes[] = {"OFF", "L1", "L2", "L3"};
+
++static int rgb20_voltage(struct ui_state *ui, const char *request) {
++  char python[PATH_MAX], script[PATH_MAX], active[8], saved[8], line[64];
++  pid_t pid;
++  FILE *pipe;
++  int i;
++  if (!join_path(python, sizeof(python), ui->plumos_root, "bin/plumos-python") ||
++      !join_path(script, sizeof(script), ui->plumos_root,
++                 "share/runtime/rgb20pro-undervolt.py"))
++    return 0;
++  pipe = open_plumos_script_pipe(ui, python, script, request, &pid);
++  if (!pipe)
++    return 0;
++  line[0] = 0;
++  if (!fgets(line, sizeof(line), pipe))
++    line[0] = 0;
++  if (close_plumos_script_pipe(pipe, pid) != 0 ||
++      sscanf(line, "%7s %7s", active, saved) != 2)
++    return 0;
++  for (i = 0; i < 4; i++) {
++    if (strcmp(saved, uv_modes[i]) == 0) {
++      ui->uv_choice = ui->uv_saved = i;
++      copy_string(ui->uv_active, sizeof(ui->uv_active), active);
++      return 1;
++    }
++  }
++  return 0;
++}
++
+ static void add_system_settings_entries(struct ui_state *ui) {
+   char value[256];
+   char runtime_version_path[PATH_MAX];
+@@ -6642,6 +6675,12 @@
+
+   add_setting_entry(ui, "system_time_settings", "Time Settings",
+                     setting_choice_display_value("system_timezone", device->timezone));
++  if (ui->uv_active[0]) {
++    if (ui->uv_saved < 0)
++      add_unavailable_setting_entry(ui, "system_undervolt", "CPU Undervolt");
++    else
++      add_setting_entry(ui, "system_undervolt", "CPU Undervolt", uv_modes[ui->uv_choice]);
++  }
+   add_setting_entry(ui, "system_language", "Language",
+                     setting_choice_display_value("system_language", device->language));
+   if (!join_path(runtime_version_path, sizeof(runtime_version_path),
+@@ -10325,6 +10364,13 @@
+     } else if (strcmp(id, "system_language") == 0) {
+       copy_string(line1, line1_size, "Frontend language setting.");
+       copy_string(line2, line2_size, "Saves language to plumOS config.");
++    } else if (strcmp(id, "system_undervolt") == 0) {
++      snprintf(line1, line1_size, "Active %s / Next boot %s", ui->uv_active,
++               uv_modes[ui->uv_saved]);
++      copy_string(line2, line2_size, ui->uv_failed ? "Save failed. Check boot SD." :
++                  ui->uv_choice != ui->uv_saved ? "A: Save for reboot. May fail to boot!" :
++                  "Left/Right: Select. Reboot to apply.");
++      return;
+     } else if (strcmp(id, "system_update") == 0) {
+       copy_string(line1, line1_size, "Install a signed RK3566 runtime update.");
+       copy_string(line2, line2_size, "Place the update archive in PLUMOS/updates.");
+@@ -11470,6 +11516,16 @@
+ static void open_settings_screen(struct ui_state *ui, enum settings_category category) {
+   const char *title;
+
++  if (category == SETTINGS_CATEGORY_SYSTEM) {
++    char model[64];
++    ui->uv_active[0] = 0;
++    ui->uv_failed = 0;
++    if (read_first_line_file("/proc/device-tree/model", model, sizeof(model)) &&
++        strcmp(model, "Powkiddy RGB20 Pro") == 0 && !rgb20_voltage(ui, "status")) {
++      ui->uv_saved = -1;
++      copy_string(ui->uv_active, sizeof(ui->uv_active), "?");
++    }
++  }
+   ui->settings_category = category;
+   ui->screen = SCREEN_SETTINGS;
+   ui->factory_reset_pending_target[0] = '\0';
+@@ -14173,6 +14229,19 @@
+     direction = 1;
+   }
+
++  if (strcmp(id, "system_undervolt") == 0) {
++    ui->uv_failed = 0;
++    if (direction) {
++      ui->uv_choice = (ui->uv_choice + direction + 4) % 4;
++      struct setting_entry *row = &ui->setting_entries[ui->settings_cursor];
++      copy_string(row->value, sizeof(row->value), uv_modes[ui->uv_choice]);
++      settings_start_arrow_blink(ui, direction);
++    } else if (action == ACTION_A) {
++      ui->uv_failed = !rgb20_voltage(ui, uv_modes[ui->uv_choice]);
++      set_status(ui, ui->uv_failed ? "Undervolt save failed" : "Saved for next boot");
++    }
++    return 1;
++  }
+   if (control == SETTING_CONTROL_CHECKBOX) {
+     int current = bool_from_setting_value(value);
+     int next;

@@ -66,3 +66,13 @@ SD1の利用者領域で、`Roms` と同じ階層に `Shaders` を作ります�
 | `Shaders/sfc.txt` | `crt/crt-pi.slangp` |
 
 `.slangp` はMaliSX2 Vulkan、`.glslp` はOpenGL ESで起動します。同梱のGBA・GBプリセットは、拡張子だけで両経路を切り替えられます。GBA版は固定照明で動作します。追加のCRTプリセットなどは、参照するシェーダーと画像も元のフォルダ構成のままコピーしてください。設定ファイルを削除すると、次回起動からそのシステムの既定の表示に戻ります。
+
+## RGB20 ProのCPU低電圧設定
+
+1. `START → System Settings → CPU Undervolt` を開きます。RGB20 Pro専用です。
+2. 左右で `OFF`（標準）、`L1`、`L2`、`L3` を選び、Aで保存します。まずは電圧の下げ幅が小さいL1から試してください。
+3. 本体を再起動します。`Active` は現在、`Next boot` は次回起動時の設定です。標準に戻す場合もOFFを保存して再起動してください。
+
+低電圧設定はOS全体に適用されます。L1〜L3で起動したときだけ、PerformanceではCPUとGPUに最高クロックを要求し、温度制御をカーネルに任せます。CPUの温度制御開始は70℃のままです。OFFとOndemandでは従来の段階制限が働きます。
+
+**個体によってはフリーズや起動失敗が起こります。** 起動できない場合は電源を切り、PCで起動用SDのブートパーティションを開きます。`plumos-rgb20pro/extlinux.conf` をコピーして `boot/extlinux/extlinux.conf` を置き換えると、次回は標準電圧で起動します。元のファイルは残してください。

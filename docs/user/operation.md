@@ -66,3 +66,13 @@ On the SD1 user partition, create `Shaders` next to `Roms`. Create the applicabl
 | `Shaders/sfc.txt` | `crt/crt-pi.slangp` |
 
 `.slangp` selects MaliSX2 Vulkan and `.glslp` selects OpenGL ES. Change the extension to switch between the two versions of the bundled GBA and GB presets. The GBA preset uses fixed lighting. When you copy a CRT preset, preserve the directory layout of its shaders and textures. Remove the text file to restore the system's default display settings on the next launch.
+
+## CPU undervolting on RGB20 Pro
+
+1. Open `START → System Settings → CPU Undervolt`. Only the RGB20 Pro shows this setting.
+2. Use Left/Right to choose `OFF` (stock, the default), `L1`, `L2` or `L3`. Press A to save. Start with L1, the smallest reduction.
+3. Reboot. `Active` shows the current setting and `Next boot` shows the saved setting. To restore stock voltage, save OFF and reboot.
+
+Undervolting applies system-wide. When booted with L1–L3, Performance requests maximum CPU and GPU clocks and leaves thermal throttling to the kernel. CPU cooling still starts at 70°C. OFF and Ondemand retain the existing staged limits.
+
+**Some units may freeze or fail to boot.** If this happens, power off and open the SD card's boot partition on a computer. Copy `plumos-rgb20pro/extlinux.conf` over `boot/extlinux/extlinux.conf` to boot at stock voltage. Keep the original file in place.

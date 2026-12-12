@@ -17,3 +17,13 @@ Burning Rangers (JP) をFEからPirryで起動。DSP Off、自動スキップ、
 指定値はL1で950 mV、L2で925 mV、L3で875 mV。各試験でGPUは800 MHz。開始温度が異なるため、低電圧レベル間のわずかな平均表示回数の差は優劣の根拠にできない。音切れは内部バッファとPCMによる確認のみで聴感は未確認。全個体や長時間利用の安定性は未検証。
 
 最初の再起動要求は試験用マウントにより中止され、解除後に再実施。L1～L3と標準電圧での再起動時にSDのtuningエラーが1回出た後、再試行で認識した。標準電圧への復帰時に1.05 Vと70℃を確認。再測定前に利用者から目視確認の依頼があり、L3で再起動してスロット0をロード。次回用の起動設定は元のハッシュと一致。配布版に変更なし。
+
+## FEの低電圧設定
+
+利用者はL3の目視試験で音飛びがなく快適に動作したと報告。以降のFE組み込み試験はRGB20 Pro 1台で実施。Dockerで生成した最終SYSTEMのSHA-256は `728acbcf098efd875b02d7ae52090e73b4cdc290e16df02f9ff79be282985815`。
+
+- 試作FEでOFF、L1、L2、L3の保存とブート領域の読み取り専用への復帰を確認。生成した各DTBは前の実機試験でfdtoverlayを使って作成したファイルとSHA-256が一致した。
+- 最終版で左右選択時の警告、Aで保存した後のActive OFF / Next boot L3、再起動後のActive L3 / Next boot L3を内蔵画面のキャプチャで確認。
+- OFFを予約しても再起動前はL3で動作。FEからPirryを起動して同じステートを再開し、PerformanceでCPU 1.8 GHz、vdd_cpu 880 mV、GPU 800 MHz、CPUの受動冷却70℃、独自の温度監視プロセスなしを確認。終了時はOndemandとGPU下限200 MHzへ復帰。
+- 再起動後にActive OFF / Next boot OFF、1.8 GHzのOPPが1050 mV、起動設定と元のDTBおよびスロット0のハッシュが変更前と一致。SYSTEMのactive、healthy、defaultが一致。最終版でのFE経由の再起動試験はL3とOFFのみ。
+- test-rgb20-performance.shで標準、未知の電圧、各低電圧、Ondemand、別機種の条件を確認。test-rgb20-undervolt.pyで保存、再選択、別機種、未知のDTB、独自設定、書き込み失敗を確認した。別機種での実機再試験は未実施。
