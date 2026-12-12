@@ -91,8 +91,14 @@ r6はmini PLUS用FITを含まないためRG353Mだけで試す。以下の実機
 
 ### r5のAndroid内蔵機と起動順の調査
 
-利用者報告ではr5でRG353M、RG353V、E5 Plusが起動せず、RG-ARC、RGB30、RG503は起動した。RG353Mはr6で復帰済み。RG353VとE5 Plusはr6未確認。
+利用者報告ではr5でRG353M、RG353V、E5 Plusが起動せず、RG-ARC、RGB30、RG503は起動した。RG353Mはr6でADB確認済み。RG353VとE5 Plusの追試結果は下記参照。
 
 r6起動中のRG353Mで内蔵eMMCの初期ブート領域を読み取り専用で調査。RKNSとU-Boot SPL 2017.09（2021-04-13）を確認した。埋め込みDTBの chosen/u-boot,spl-boot-order はSD（fe2b0000）がeMMC（fe310000）より先。SPLには uboot、spl: partition error、Trying fit image の文字列がある。JELOS側のRockchip系ソースでは common/spl/Kconfig の既定名は uboot で、common/spl/spl_mmc.c の mmc_load_image_raw_partition は名前から開始位置を取得できる。SDのubootはp1、LBA 16384（8 MiB）。内蔵SPLが実行されたことや位置の決定方法は未確定で、SD優先設定だけでは判別できない。
 
 内蔵SPLがSD上のubootを直接読む場合、SD用SPLに追加した6 MiBへの分岐を通らない。[E5 Plusの識別処理](../../prototype/patches/rk3566-uboot-e5plus.patch)はJELOS用FIT内のU-Bootで行うため、そのFITが実行されない場合は機種判定に到達しない。Androidの消去や内蔵ストレージの変更は行っていない。
+
+### r6の追試と次の切り分け
+
+利用者がr6でRG353M、RG353V、E5 Plusの3機種すべての起動を確認した。RG353VとE5 Plusは起動の報告のみ。r5で失敗した全3機種で、8 MiBにJELOS用FITを戻したr6が起動した。固定位置を参照するのかGPTのubootを参照するのかは、r5とr6で両者が同じ位置なので判別できない。
+
+mini PLUSで起動実績がある専用SD先頭のMBRは第1領域がLBA 32768、GPTヘッダーなし。8 MiBにある純正FITに対応するGPTのubootがなくても起動できる。ただしGPTが存在する場合の検索順は不明。純正FITとJELOS用FITはU-Boot以外にもATF構成とOP-TEEの有無が異なる。次の候補は、r5の両FITをそのままにしてGPTのp1先頭だけを6 MiBに移動し、終端を12 MiBに維持する試験。初回セットアップのp1検査は試験構成の正確な開始位置とサイズに合わせる必要がある。
