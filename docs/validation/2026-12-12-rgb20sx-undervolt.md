@@ -39,3 +39,25 @@ stock voltage targets including 1150 mV at 1992 MHz. Status was OFF L3.
 Reset the selection to OFF, verified OFF OFF and kept the healthy SYSTEM.
 The Docker helper test rejected both simulated RGB30 identity mismatches
 and a mismatched kernel configuration. RGB30 hardware was not retested.
+
+## Superseding system-wide implementation
+
+Docker SYSTEM SHA-256 `f6b874b6fbeb9a07240a864bf637133209146dcbf00013974918d20240927189`.
+The earlier Performance-only lifecycle above is historical. The saved profile
+now applies once after SX identification before FE launch, until reboot.
+Neither RGB30 DTB nor the kernel thermal policy was edited.
+
+- Installed via ADB on the existing SD. Selected L1 before reboot. FE showed
+  Active L1 / Next boot L1. Ondemand sampled at 800 mV, 59.4°C.
+- Started Burning Rangers from the Saturn list. Performance sampled at
+  1050 mV, 65.0°C. Exited normally via FN. Ondemand returned at 61.1°C.
+  These are spot checks, not a repeat of the 60-second benchmark.
+  All three OPP snapshots matched L1 (800/800/800/800/850/900/950/1050
+  mV in ascending frequency order).
+- Saved OFF in System Settings. FE showed Active L1 / Next boot OFF.
+  Kept the healthy SYSTEM. After reboot, confirmed FE ready, OFF/OFF,
+  module absent, Ondemand and all eight stock CPU voltage targets.
+- Docker tests passed for RGB30/SX board signatures, boot isolation,
+  profile persistence across FE restart, recovery marker, kernel config
+  mismatch and RGB20 Pro thermal policy. RGB30 r1/r2 were simulated.
+  L2/L3 were measured with the earlier session loader only.

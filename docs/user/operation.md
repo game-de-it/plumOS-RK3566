@@ -97,6 +97,8 @@ Undervolting applies system-wide. When booted with L1–L3, Performance requests
 
 ## CPU undervolting on RGB20SX
 
-In `START → System Settings → CPU Undervolt`, press Left or Right to select `OFF` (default), `L1`, `L2` or `L3`, then press A to save. The setting persists and takes effect the next time you launch a game in Performance mode. Exiting restores stock voltage. Boot, the frontend and Ondemand use stock voltage. No reboot is needed.
+Open `START → System Settings → CPU Undervolt`. Press Left or Right to choose `OFF` (default), `L1`, `L2` or `L3`, press A to save and reboot. `Active` shows the current setting and `Next boot` shows the saved choice.
 
-Stability varies by unit. Save your progress and start with L1. If the device freezes or restarts, select OFF in the frontend. The RGB20 Pro boot file recovery procedure does not apply.
+After identifying the RGB20SX, the OS applies the CPU voltage profile before the frontend starts. It stays active in the frontend, in Ondemand and Performance, and after games exit. RGB30 r1 and r2 ignore this setting.
+
+**Some units may freeze or fail to boot.** Start with L1. To recover, power off and use a computer to create an empty file named `RGB20SX-UV-OFF.TXT` next to `KERNEL` on the boot SD. The device boots at stock voltage while the file exists. Save OFF in the frontend and shut down before removing the file.

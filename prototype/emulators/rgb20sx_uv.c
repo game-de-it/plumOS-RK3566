@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-/* Session-only CPU voltage profiles for the pinned RK3566 4.19.172 tree.
+/* Boot-time CPU voltage profiles for the pinned RK3566 4.19.172 tree.
  * This BSP predates dev_pm_opp_adjust_voltage. Use the same OPP structures
  * as rockchip_system_monitor and reapply through the kernel regulator path.
  * No clock, thermal policy, boot file or regulator register writes here.

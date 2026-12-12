@@ -10,11 +10,6 @@ gpu=${PLUMOS_DEVFREQ_ROOT:-/sys/class/devfreq}/fde60000.gpu
 cpu_control=$root/bin/plumos-cpu-control
 child=
 monitor=
-sx_uv=
-if grep -qsx 'Powkiddy RGB20SX' "$RUNTIME_ROOT/board-model" &&
-   [ -x "$root/bin/rgb20sx-uv" ]; then
-    sx_uv=$root/bin/rgb20sx-uv
-fi
 rgb20=no
 uv_performance=no
 cpu_max=${PLUMOS_CPUFREQ_ROOT:-/sys/devices/system/cpu/cpufreq}/policy0/scaling_max_freq
@@ -100,9 +95,6 @@ rgb20_watch() {
 }
 
 restore() {
-    if [ -n "$sx_uv" ] && [ -d /sys/module/rgb20sx_uv ]; then
-        "$sx_uv" stop || echo 'RGB20SX: voltage restore failed, reboot required' >&2
-    fi
     if [ -n "$monitor" ]; then
         kill "$monitor" 2>/dev/null || :
         wait "$monitor" 2>/dev/null || :
@@ -165,9 +157,6 @@ trap 'stop 130' INT
 trap 'stop 143' TERM
 
 if [ "$policy" = performance ]; then
-    if [ -n "$sx_uv" ]; then
-        "$sx_uv" start || echo 'RGB20SX: could not apply CPU undervolt' >&2
-    fi
     if [ ! -f "$state/cpu" ] && "$cpu_control" snapshot "$state/cpu"; then
         "$cpu_control" apply performance || printf '%s\n' 'Performance: could not set CPU governor' >&2
     fi

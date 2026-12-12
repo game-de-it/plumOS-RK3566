@@ -71,6 +71,8 @@ board=$("$payload/frontend/bin/plumos-board-model")
 printf '%s\n' "$board" > "$PLUMOS_RUNTIME_ROOT/board-model"
 if [ "$board" = 'Powkiddy RGB20SX' ]; then
     export PLUMOS_DEVICE_NAME="$board"
+    "$PLUMOS_ROOT/bin/rgb20sx-uv" boot ||
+        echo 'RGB20SX: could not apply saved CPU voltage profile' >&2
 fi
 
 export PLUMOS_WPA_STATUS="$PLUMOS_RUNTIME_ROOT/network-control/wpa_status.txt"

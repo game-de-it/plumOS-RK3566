@@ -79,19 +79,14 @@
    add_setting_entry(ui, "system_language", "Language",
                      setting_choice_display_value("system_language", device->language));
    if (!join_path(runtime_version_path, sizeof(runtime_version_path),
-@@ -10325,6 +10364,18 @@
+@@ -10325,6 +10364,13 @@
      } else if (strcmp(id, "system_language") == 0) {
        copy_string(line1, line1_size, "Frontend language setting.");
        copy_string(line2, line2_size, "Saves language to plumOS config.");
 +    } else if (strcmp(id, "system_undervolt") == 0) {
-+      if (getenv("PLUMOS_DEVICE_NAME") && !strcmp(getenv("PLUMOS_DEVICE_NAME"), "Powkiddy RGB20SX")) {
-+        snprintf(line1, line1_size, "Performance only. Saved: %s", uv_modes[ui->uv_saved]);
-+        copy_string(line2, line2_size, ui->uv_failed ? "Save failed." : "A: Save for next game. May freeze!");
-+        return;
-+      }
 +      snprintf(line1, line1_size, "Active %s / Next boot %s", ui->uv_active,
 +               uv_modes[ui->uv_saved]);
-+      copy_string(line2, line2_size, ui->uv_failed ? "Save failed. Check boot SD." :
++      copy_string(line2, line2_size, ui->uv_failed ? "Save failed. Check storage." :
 +                  ui->uv_choice != ui->uv_saved ? "A: Save for reboot. May fail to boot!" :
 +                  "Left/Right: Select. Reboot to apply.");
 +      return;
@@ -128,7 +123,7 @@
 +      settings_start_arrow_blink(ui, direction);
 +    } else if (action == ACTION_A) {
 +      ui->uv_failed = !rgb20_voltage(ui, uv_modes[ui->uv_choice]);
-+      set_status(ui, ui->uv_failed ? "Undervolt save failed" : "Undervolt setting saved");
++      set_status(ui, ui->uv_failed ? "Undervolt save failed" : "Saved for next boot");
 +    }
 +    return 1;
 +  }
