@@ -1,0 +1,108 @@
+--- a/yabause/src/scu.c
++++ b/yabause/src/scu.c
+@@ -1353,6 +1353,31 @@
+     }
+     else if (((dma->ReadAddress & 0x1FFFFFFF) >= 0x5A00000 && (dma->ReadAddress & 0x1FFFFFFF) < 0x5FF0000)) {
+       u32 start = dma->WriteAddress;
++#if defined(__RETORO_ARENA__) && defined(YAB_ASYNC_RENDERING)
++      /* Only contiguous VDP1 framebuffer -> high work RAM transfers.
++         Leave strided, unaligned and boundary-crossing runs on the bus. */
++      const u32 src = dma->ReadAddress & 0x0FFFFFFF;
++      const u32 dst = dma->WriteAddress & 0x1FFFFFFF;
++      const u32 area = dma->WriteAddress >> 29;
++      if ((area == 0 || area == 1 || area == 4) &&
++          src >= 0x05C80000 && src < 0x05CC0000 &&
++          dst >= 0x06000000 && dst < 0x06100000 &&
++          dma->WriteAdd == 4 && !((src | dst | dma->TransferNumber) & 1) &&
++          dma->TransferNumber > 0 && *time > 0) {
++        extern int YglCopyRotationWords(u32, u32, u32);
++        u32 words = (u32)dma->TransferNumber / 2;
++        if (words > (u32)*time) words = (u32)*time;
++        if (words <= (512 - (src & 511)) / 2 && words <= (0x06100000 - dst) / 2 &&
++            YglCopyRotationWords(src & 0x3FFFF, dst & 0xFFFFF, words)) {
++          dma->WriteAddress += 2 * words;
++          dma->ReadAddress += 2 * words;
++          dma->TransferNumber -= (s32)(2 * words);
++          *time -= (int)words;
++          SH2WriteNotify(start, dma->WriteAddress - start);
++          return;
++        }
++      }
++#endif
+       while ( *time > 0) {
+         *time -= 1;
+         u16 tmp = MappedMemoryReadWord((dma->ReadAddress & 0x0FFFFFFF), &cycle);
+--- a/yabause/src/ygles.c
++++ b/yabause/src/ygles.c
+@@ -1287,18 +1287,64 @@
+   return 0x8000 | (pixel[0] >> 3) | ((pixel[1] >> 3) << 5) | ((pixel[2] >> 3) << 10);
+ }
+
+-static int read_vdp1_rendered_frame(u32 type, u32 addr, void *out)
+-{
+-  const int mode = Vdp1Regs->TVMR & 7;
+-  if (((mode & 1) && mode != 3) || _Ygl->cpu_framebuffer_write[_Ygl->drawframe])
+-    return 0;
+-
+-  pthread_mutex_lock(&vdp1_readback_mutex);
++static inline void vdp1_refresh_readback(void)
++{
+   if (!vdp1_readback_width ||
+       vdp1_readback_version != __atomic_load_n(&vdp1_frame_version, __ATOMIC_ACQUIRE)) {
+     vdp1_readback_width = 0;
+     Vdp1RequestReadback();
+   }
++}
++
++void VIDOGLVdp1ReadFrameBuffer(u32 type, u32 addr, void *out);
++
++/* SCU B-bus DMA, mode 3 only. The caller bounds the run to one source
++ * scanline and the current DMA time slice. Keep a single coherent capture
++ * for the run and use the same word order as individual CPU reads. */
++int YglCopyRotationWords(u32 src, u32 dst, u32 words)
++{
++  if (!VIDCore || VIDCore->Vdp1ReadFrameBuffer != VIDOGLVdp1ReadFrameBuffer ||
++      (Vdp1Regs->TVMR & 7) != 3 || _Ygl->cpu_framebuffer_write[_Ygl->drawframe])
++    return 0;
++  extern int YabIsRenderThread(void);
++  if (YabIsRenderThread())
++    return 0;
++  pthread_mutex_lock(&vdp1_readback_mutex);
++  vdp1_refresh_readback();
++  if (!vdp1_readback_width) {
++    pthread_mutex_unlock(&vdp1_readback_mutex);
++    return 0;
++  }
++  const int y = src >> 9;
++  const int x = src & 511;
++  u32 i = 0;
++  if (y < vdp1_clip_h && x < vdp1_clip_w) {
++    const u8 *row = vdp1_readback_pixels + 4 * vdp1_row[y];
++    const int *cols = vdp1_col + x;
++    u32 count = (vdp1_clip_w - x) / 2;
++    if (count > words) count = words;
++    for (; i < count; ++i) {
++      const u8 *a = row + 4 * cols[2*i];
++      const u8 *b = row + 4 * cols[2*i+1];
++      u16 hi = a[0] & -(a[3] >> 7);
++      u16 lo = b[0] & -(b[3] >> 7);
++      T2WriteWord(HighWram, dst + i * 2, (hi << 8) | lo);
++    }
++  }
++  for (; i < words; ++i)
++    T2WriteWord(HighWram, dst + i * 2, vdp1_readback_word(src + i * 2));
++  pthread_mutex_unlock(&vdp1_readback_mutex);
++  return 1;
++}
++
++static int read_vdp1_rendered_frame(u32 type, u32 addr, void *out)
++{
++  const int mode = Vdp1Regs->TVMR & 7;
++  if (((mode & 1) && mode != 3) || _Ygl->cpu_framebuffer_write[_Ygl->drawframe])
++    return 0;
++
++  pthread_mutex_lock(&vdp1_readback_mutex);
++  vdp1_refresh_readback();
+   const int available = vdp1_readback_width != 0;
+   if (available) {
+     const u16 first = vdp1_readback_word(addr);
