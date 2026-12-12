@@ -134,3 +134,9 @@ RGB20 ProのRN経路に限り、USB PHYがデータ接続を報告し、かつUD
 ケーブルを挿したまま試験起動し、MacのUSB ADB、FE、p5の読み書きマウントを確認した。この再起動では元の初期化エラーは発生しなかった。別途、実機のUDC状態の読み取りを一時的に `not attached` に置き換え、PHYは接続状態を保ったままUSBを論理切断した。自動再試行のログが1回出力され、上書きを解除した後、MacからUSB ADBでrootシェルを開けた。
 
 修正版を既定へ設定してもう一度通常再起動すると、同じDWC3の初期化エラーが起動後2.938秒で再発した。今回は自動再試行が1回実行され、ケーブルを抜き差しせずにUSBが `configured`、`high-speed` へ復帰した。起動後12.06秒の計測時点でMacからUSB ADBのrootシェルを開け、FEとp5のマウントを確認した。ローカルで適用したSYSTEMのSHA-256は `4ae5a3124f57e3b715e03e42ba4646740d09221a75c029f9d9376c11455712c4`。
+
+### 同じ共通SDでのRG-ARC起動
+
+RGB20 Proで起動した共通SDをRG-ARCへ移し、Wi-Fi経由のSSHで確認した。SD先頭のSPL領域、RN FIT、JELOS FITのSHA-256はRGB20 Proでの読み戻しと一致した。実行中のモデルは `Anbernic RG ARC`、カーネルは既存機種向けの `4.19.172`、PID 1の実体はBusyBoxで、起動スクリプトはplumOS initを指していた。RGB20 ProのADB修正を含むSYSTEMが引き続き使われ、FEの準備完了を確認した。
+
+TF1のp5は `/storage/user`、SD2は `/run/media/sd2` に、いずれもFAT32で読み書き可能にマウントされていた。MacのUSB ADB一覧にRG-ARCは現れなかった。実機でadbdとガジェットのバインドを確認したが、USB PHYの表示は `DCP=1`、`USB=0`、UDCの状態は `not attached` だった。
