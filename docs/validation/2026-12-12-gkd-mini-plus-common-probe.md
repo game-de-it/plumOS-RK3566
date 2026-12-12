@@ -74,3 +74,11 @@ FE表示後にUSB ADBで確認した。SDの先頭16 MiBとr5の差分はパー�
 - 機種名は `GameKiddy GKDmini PRO`。純正カーネル `4.19.193-g5a07852a55cf-dirty`、640×480、FE稼働、USB configured。カーネル、DTB、initrdのハッシュは実機確認済みの純正経路と一致。
 - `/flash/boot.scr` と `/flash/SYSTEM` はr5のIMGから直接読み出した各SHA-256と一致。ルートは `/flash/SYSTEM` を使うloop0のSquashFS。
 - 初回セットアップ完了ファイルは `v1`。p4は4 GiB、p5はLBA 12615680〜244277214で、`/dev/mmcblk1p5` が `/storage/user` にVFATで読み書き可能な状態でマウントされていた。容量約110.4 GiB、空き約109.0 GiB。Roms、BIOS、Imagesを確認。今回の確認は読み取りのみ。
+
+## 2026-12-13 r5の既存機種とRG353M専用の比較用r6
+
+同じr5でRG-ARCは起動したとの実機報告あり。RG353MではLEDのみ点灯し、ロゴは一度も表示されず、ホストのUSB一覧にも現れなかった。停止位置と実行されたSPLは未確定。RG-ARCの起動だけでは、どちらの機種がどの位置からFITを読んだかは特定できない。
+
+[比較用生成スクリプト](../../prototype/rg353m-fit-mirror-probe.py) に展開済みr5と出力ディレクトリを指定。6 MiB位置のJELOS用FITをパディング込みで8〜10 MiBにも複製した。生成後の全バイト照合で、対象外の領域（GPT、DDR、SPL、6 MiBのFIT、resource、boot.scr、SYSTEMを含む）はr5と一致。展開済みr6のSHA-256は `7dad48679d9c68d867b5e3f3aae5268da638c298d7e6f9bf1264be596850cc49`。別途チェックサム照合済み。
+
+r6はmini PLUS用FITを含まないためRG353Mだけで試す。実機結果は未確認。起動できれば8 MiB位置の内容への依存を疑う。同じ症状なら、既存機種で起動実績のあるSPLとの比較を進める。r5ではmini PLUSで初回セットアップ済みのSDを使ったため、必要に応じて初回起動の順序も揃えて再確認する。
