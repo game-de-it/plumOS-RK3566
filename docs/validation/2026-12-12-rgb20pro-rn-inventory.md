@@ -124,3 +124,13 @@ SD先頭には、起動確認済みのRNと同じDDR v1.21のプログラムと�
 TF1のp3は `/flash`、p4は `/storage` にマウントされていた。LBA 12615680から作成された `/dev/mmcblk1p5` はラベル `PLUMOS` のFAT32で、`/storage/user` に読み書き可能でマウント済み。初回セットアップの完了マーカー `v1` と `Roms`、`BIOS`、`Images` を確認した。
 
 USB ADBはMacから列挙されなかった。SSHからはadbdが動作し、ガジェットが `fcc00000.usb` にバインドされているものの、USBコントローラーの状態は `not attached` と確認した。USBの接続不良の原因は未特定。同じSDでのRG353M起動試験は未実施。
+
+### RGB20 ProのUSB ADB復旧
+
+起動時にDWC3が制御エンドポイントの有効化に失敗し、`failed to enable ep0out` を記録していた。USB PHYはデータ接続を検出して `USB=1`、`SDP=1` だったが、UDCは `not attached` で、MacにUSB機器として現れなかった。SSHからUDCの `soft_connect` で論理切断し、1秒後に再接続すると、ケーブルを挿したまま `configured`、`high-speed` になり、MacからUSB ADBでrootシェルを開けた。[Linux DWC3のエンドポイント初期化](https://github.com/torvalds/linux/blob/v6.11/drivers/usb/dwc3/gadget.c#L2715-L2740)
+
+RGB20 ProのRN経路に限り、USB PHYがデータ接続を報告し、かつUDCが約2秒間 `not attached` のままなら、論理切断と再接続を1回行うようにした。通常の接続中と充電専用接続では実行しない。Dockerの共通IMG用SYSTEM生成経路で修正版をビルドし、実機の既存SDへp4のSYSTEM試験起動機能で適用した。
+
+ケーブルを挿したまま試験起動し、MacのUSB ADB、FE、p5の読み書きマウントを確認した。この再起動では元の初期化エラーは発生しなかった。別途、実機のUDC状態の読み取りを一時的に `not attached` に置き換え、PHYは接続状態を保ったままUSBを論理切断した。自動再試行のログが1回出力され、上書きを解除した後、MacからUSB ADBでrootシェルを開けた。
+
+修正版を既定へ設定してもう一度通常再起動すると、同じDWC3の初期化エラーが起動後2.938秒で再発した。今回は自動再試行が1回実行され、ケーブルを抜き差しせずにUSBが `configured`、`high-speed` へ復帰した。起動後12.06秒の計測時点でMacからUSB ADBのrootシェルを開け、FEとp5のマウントを確認した。ローカルで適用したSYSTEMのSHA-256は `4ae5a3124f57e3b715e03e42ba4646740d09221a75c029f9d9376c11455712c4`。

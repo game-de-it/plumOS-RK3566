@@ -3,6 +3,7 @@ set -eu
 payload=${PLUMOS_PAYLOAD:-/usr/lib/plumos-353m}
 configfs=/sys/kernel/config
 controller=${PLUMOS_USB_UDC:-fcc00000.dwc3}
+data_extcon=${PLUMOS_USB_DATA_EXTCON:-}
 gadget="$configfs/usb_gadget/plumos353m"
 functionfs=/dev/usb-ffs/adb
 daemon=
@@ -74,9 +75,11 @@ echo "plumOS ADB: FunctionFS bound to $controller"
 # transition so cleanup tears down FunctionFS and init starts a fresh adbd.
 observed_configured=no
 saw_disconnect=no
-udc_state=/sys/class/udc/$controller/state
+udc=/sys/class/udc/$controller
+unattached_samples=0
+recovery_attempted=no
 while kill -0 "$daemon" 2>/dev/null; do
-    state=$(cat "$udc_state" 2>/dev/null || :)
+    state=$(cat "$udc/state" 2>/dev/null || :)
     if [ "$state" = configured ]; then
         if [ "$saw_disconnect" = yes ]; then
             echo 'plumOS ADB: USB reconnected; restarting stale FunctionFS transport'
@@ -90,6 +93,28 @@ while kill -0 "$daemon" 2>/dev/null; do
         if printf '%s\n' "$controller" > "$gadget/UDC"; then
             echo "plumOS ADB: FunctionFS rebound to $controller"
         fi
+    fi
+    # On RGB20 Pro the RN DWC3 can fail to start ep0 even while the PHY
+    # detects a data host. Retry once per attachment after two seconds.
+    if [ -n "$data_extcon" ] && [ "$state" = 'not attached' ]; then
+        if ! grep -qsx 'USB=1' "$data_extcon"/extcon*/state; then
+            unattached_samples=0
+            recovery_attempted=no
+        elif [ "$recovery_attempted" = no ]; then
+            unattached_samples=$((unattached_samples + 1))
+            if [ "$unattached_samples" -ge 20 ] &&
+                [ "$(cat "$udc/state" 2>/dev/null)" = 'not attached' ]; then
+                recovery_attempted=yes
+                echo "plumOS ADB: retrying USB enumeration on $controller"
+                if printf 'disconnect\n' > "$udc/soft_connect"; then
+                    sleep 1
+                    printf 'connect\n' > "$udc/soft_connect" ||
+                        echo "plumOS ADB: could not reconnect $controller" >&2
+                fi
+            fi
+        fi
+    else
+        unattached_samples=0
     fi
     sleep 0.1
 done

@@ -1,6 +1,7 @@
 # Sourced by the native init on RGB20 Pro with the matching RN kernel.
 rgb20pro_drivers=$payload/hardware/rgb20pro/6.11.4
 export PLUMOS_USB_UDC=fcc00000.usb
+export PLUMOS_USB_DATA_EXTCON=/sys/devices/platform/fe8a0000.usb2phy/extcon
 export PLUMOS_KEEP_KERNEL_MEM_SLEEP=1
 echo 'plumOS RGB20 Pro: RN initramfs reached the native userspace'
 printf '%s\n' rn-initramfs-handoff > /storage/plumos-rk3566/provision/rgb20pro-handoff.log || :
