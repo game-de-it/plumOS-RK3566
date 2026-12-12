@@ -88,3 +88,11 @@ r6はmini PLUS用FITを含まないためRG353Mだけで試す。以下の実機
 起動成功。USB ADB（configured）から読み取りのみで確認した。機種は Anbernic RG353M、カーネルは 4.19.172、表示モードは640×480。FEの plumos-controller-ui が稼働していた。SDのp3は /flash に読み取り専用、/flash/SYSTEM は loop0 でルートにマウント。初回セットアップの ready は v1。p5はLBA 12615680から始まり、/storage/user にVFATで読み書き可能な状態でマウントされていた（228.2 GiB）。
 
 実機SDの先頭16 MiBとr6の差分はパーティション表（LBA 0〜3）とRockchip VendorStorage（7168、7170、7295）のみ。6 MiB、8 MiBの両FITはJELOS用で一致。実行したSPLやFITの読み出し位置は未特定。mini PLUSで確認したr5のp5は110.4 GiBで、今回は別容量のカード。8 MiB位置への依存を切り分けるには同じカード・同じ初期化状態で比較する必要がある。r6は共通版として採用しない。
+
+### r5のAndroid内蔵機と起動順の調査
+
+利用者報告ではr5でRG353M、RG353V、E5 Plusが起動せず、RG-ARC、RGB30、RG503は起動した。RG353Mはr6で復帰済み。RG353VとE5 Plusはr6未確認。
+
+r6起動中のRG353Mで内蔵eMMCの初期ブート領域を読み取り専用で調査。RKNSとU-Boot SPL 2017.09（2021-04-13）を確認した。埋め込みDTBの chosen/u-boot,spl-boot-order はSD（fe2b0000）がeMMC（fe310000）より先。SPLには uboot、spl: partition error、Trying fit image の文字列がある。JELOS側のRockchip系ソースでは common/spl/Kconfig の既定名は uboot で、common/spl/spl_mmc.c の mmc_load_image_raw_partition は名前から開始位置を取得できる。SDのubootはp1、LBA 16384（8 MiB）。内蔵SPLが実行されたことや位置の決定方法は未確定で、SD優先設定だけでは判別できない。
+
+内蔵SPLがSD上のubootを直接読む場合、SD用SPLに追加した6 MiBへの分岐を通らない。[E5 Plusの識別処理](../../prototype/patches/rk3566-uboot-e5plus.patch)はJELOS用FIT内のU-Bootで行うため、そのFITが実行されない場合は機種判定に到達しない。Androidの消去や内蔵ストレージの変更は行っていない。
