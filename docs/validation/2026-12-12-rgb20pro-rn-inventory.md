@@ -116,3 +116,11 @@ SD先頭には、起動確認済みのRNと同じDDR v1.21のプログラムと�
 |---|---|
 | `plumOS-RK3566-RGB20PRO-shared-boot-test.img` | `611b9f18dc450b7d90608bb98e2292b7f6645a6e5c24a812456ad3639e07a264` |
 | `plumOS-RK3566-RGB20PRO-shared-boot-test.img.gz` | `93c12314c9cf9f6f790c4642487c97ead24edd9d1cff6544f2c85ab94ec94d75` |
+
+### 共通試験IMGのRGB20 Pro実機起動
+
+利用者が共通試験IMGを書き込んだSDから起動し、RGB20 ProでFEの表示を確認した。Wi-Fi経由のSSHで、SD上のDDR・SPL領域、4 MiB位置のRN FIT、8 MiB位置のJELOS FITのハッシュを生成IMGと照合した。実行中の機種情報は `Powkiddy RGB20 Pro`、U-Bootは `2024.10`、カーネルは `6.11.4`。RN内蔵initramfsの引き継ぎマーカーを確認し、PID 1の実体がBusyBoxで、起動スクリプトの参照先がplumOS initであることも確認した。
+
+TF1のp3は `/flash`、p4は `/storage` にマウントされていた。LBA 12615680から作成された `/dev/mmcblk1p5` はラベル `PLUMOS` のFAT32で、`/storage/user` に読み書き可能でマウント済み。初回セットアップの完了マーカー `v1` と `Roms`、`BIOS`、`Images` を確認した。
+
+USB ADBはMacから列挙されなかった。SSHからはadbdが動作し、ガジェットが `fcc00000.usb` にバインドされているものの、USBコントローラーの状態は `not attached` と確認した。USBの接続不良の原因は未特定。同じSDでのRG353M起動試験は未実施。
