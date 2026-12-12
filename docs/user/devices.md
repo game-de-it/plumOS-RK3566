@@ -2,7 +2,7 @@
 
 [日本語](devices.ja.md) · [Guide index](README.md)
 
-The same SD image selects the board at boot. RGB30 r1 and r2 use the same image.
+The same SD image selects the board at boot. RGB30 r1 and r2 use the same image. [How to open emulator menus by device](operation.md#emulator-menus-by-device)
 
 | Device | What was checked |
 | --- | --- |

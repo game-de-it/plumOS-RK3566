@@ -6,11 +6,31 @@
 | --- | --- |
 | フロントエンド | 十字キーで移動、`A`で決定・起動、`B`で戻る、`START`でメインメニュー。 |
 | フロントエンドでゲームを選択中 | `SELECT`で使用するエミュレータやコアを選択。 |
-| RetroArch | **SELECT＋B**でクイックメニュー。どちらを先に押しても開きます。FN搭載機では**FN**でも開きます。 |
-| PicoArch・単体エミュレータ | RG353M・RG353V・RG503では**FN**、RGB30・RK2023では**SELECT＋START**でメニュー。 |
 | Ports・Pyxel | ゲームやアプリごとの操作と終了メニューを使用。 |
 | 電源 | 電源ボタンの短押しで電源メニュー。スリープは `Sleep` を選び、電源ボタンの短押しで復帰。カードを外す前は `Shutdown`。 |
 | 音量 | ゲーム中も本体の音量ボタンで調整可能。フロントエンドの `Volume` からも変更できます。 |
+
+## 機種別のエミュレータメニュー
+
+ゲーム中にエミュレータのメニューを開く既定の操作です。2ボタンの組み合わせは、一方を押したままもう一方を押します。RetroArchの `SELECT＋B` はどちらを先に押しても開きます。
+
+| 機種 | RetroArchのクイックメニュー | PicoArch・PPSSPPなどの対応単体版 | DraStic |
+| --- | --- | --- | --- |
+| Anbernic RG353M / RG353V / RG503 | `SELECT＋B` または `FN` | `FN` | `FN` |
+| Anbernic RG353PS¹ | `SELECT＋B` または `FN` | `FN` | `FN` |
+| Anbernic RG ARC-S / RG ARC-D¹ | `SELECT＋B` または `FN` | `FN` | `FN` |
+| Powkiddy RGB30 r1 / r2 | `SELECT＋B` | `SELECT＋START` | `SELECT＋START` |
+| Powkiddy RK2023 | `SELECT＋B` | `SELECT＋START` | `SELECT＋START` |
+| Powkiddy RGB10 Max 3¹ | `SELECT＋B` または `FN` | `FN` | `FN` |
+| GKD Bubble | `SELECT＋B` または画面右横の `FN` | 画面右横の `FN` | 画面右横の `FN` |
+| GKD mini PLUS（開発版） | `SELECT＋B` または右側の `FN` | 右側の `FN` | 右側の `FN` |
+| Powkiddy RGB20 Pro（開発版） | `SELECT＋B` | `SELECT＋START` | `SELECT＋START` のDraSticメニュー割り当てなし |
+
+¹ RG353PS、RG ARC-D、RGB10 Max 3は設定上の割り当てです。各ショートカットの実機確認範囲は機種によって異なります。[対応機種と確認範囲](devices.ja.md)
+
+- **PPSSPP**では、2.0と1.20.4の両方で表の操作を使います。MaliSX2とOpenGL ESで共通です。ゲームを開く前にPPSSPP本体を表示するには、フロントエンドの `START → Apps` で起動するバージョンを選びます。
+- **ARMSX2（PS2）**のポーズメニューは `SELECT＋START` で開きます。FN搭載機では `FN` でも開きます。
+- **単体版Mupen64Plus（`SA: MUPEN64PLUS-GLIDEN64`）**では `SELECT＋START` でフロントエンドに戻ります。ゲーム中のエミュレータメニューはありません。
 
 RetroArchの既定では `SELECT＋START` を2回押すとフロントエンドへ戻り、`SELECT＋R` でステート保存、`SELECT＋L` で読み込みます。キー割り当てを変更している場合は、エミュレータのメニューから操作できます。
 

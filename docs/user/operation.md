@@ -6,11 +6,31 @@
 | --- | --- |
 | Frontend | Use the D-pad to move, `A` to confirm or launch, `B` to go back, and `START` to open the main menu. |
 | Game selected in the frontend | Press `SELECT` to choose an available emulator or core. |
-| RetroArch | Press **SELECT + B** in either order to open the Quick Menu. On handhelds with FN, **FN** also opens it. |
-| PicoArch and standalone emulators | Press **FN** on RG353M, RG353V, or RG503. On RGB30 or RK2023, press **SELECT + START**. |
 | Ports and Pyxel | Use the controls and exit menu supplied by each game or app. |
 | Power | Short-press the power button to bring up the power menu. Choose `Sleep` and short-press power again to wake, or use `Shutdown` before removing a card. |
 | Volume | Use the hardware volume buttons during gameplay or the frontend's `Volume` setting. |
+
+## Emulator menus by device
+
+These are the default controls for opening an emulator's menu during gameplay. For a two-button shortcut, hold one button while pressing the other. RetroArch accepts either button order for `SELECT + B`.
+
+| Device | RetroArch Quick Menu | PicoArch and supported standalone emulators such as PPSSPP | DraStic |
+| --- | --- | --- | --- |
+| Anbernic RG353M / RG353V / RG503 | `SELECT + B` or `FN` | `FN` | `FN` |
+| Anbernic RG353PS¹ | `SELECT + B` or `FN` | `FN` | `FN` |
+| Anbernic RG ARC-S / RG ARC-D¹ | `SELECT + B` or `FN` | `FN` | `FN` |
+| Powkiddy RGB30 r1 / r2 | `SELECT + B` | `SELECT + START` | `SELECT + START` |
+| Powkiddy RK2023 | `SELECT + B` | `SELECT + START` | `SELECT + START` |
+| Powkiddy RGB10 Max 3¹ | `SELECT + B` or `FN` | `FN` | `FN` |
+| GKD Bubble | `SELECT + B` or `FN` to the right of the screen | `FN` to the right of the screen | `FN` to the right of the screen |
+| GKD mini PLUS (development image) | `SELECT + B` or right-hand `FN` | Right-hand `FN` | Right-hand `FN` |
+| Powkiddy RGB20 Pro (development image) | `SELECT + B` | `SELECT + START` | No `SELECT + START` binding for the DraStic menu |
+
+¹ The table shows the configured bindings for RG353PS, RG ARC-D, and RGB10 Max 3. Hardware test coverage varies by device. [Devices and hardware tests](devices.md)
+
+- **PPSSPP** uses the same shortcuts in 2.0 and 1.20.4, with both MaliSX2 and OpenGL ES. To open PPSSPP before loading a game, choose a version under `START → Apps` in the frontend.
+- **ARMSX2 (PS2)** opens the pause menu with `SELECT + START`. Handhelds with an FN button can also use `FN`.
+- **Standalone Mupen64Plus (`SA: MUPEN64PLUS-GLIDEN64`)** exits to the frontend with `SELECT + START`. It has no in-game emulator menu.
 
 With the default RetroArch bindings, press `SELECT + START` twice to exit to the frontend, `SELECT + R` saves a state, and `SELECT + L` loads one. Use the emulator's menu if your controls have been remapped.
 
