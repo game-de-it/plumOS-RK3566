@@ -953,6 +953,23 @@ if arc_n64_hook not in text:
         future = future.replace(arc_session_test, arc_session_test + '\n   [ "$arc_n64_remap" -eq 1 ] ||', 1)
     write(arc_retroarch, future, text)
 
+# Keep the audio override inside the disposable RA configuration. Otherwise
+# config_save_on_exit writes the device-specific driver back to the shared SD.
+text = arc_retroarch.read_text()
+sx_audio = """sx_parallel_audio=0
+if [ "$core_id" = parallel_n64 ] &&
+   [ "$("$BB" cat "$RUNTIME_ROOT/board-model" 2>/dev/null || :)" = 'Powkiddy RGB20SX' ]; then
+    sx_parallel_audio=1
+    echo 'audio_driver = "alsathread"' >>"$append_config"
+fi
+"""
+if sx_audio not in text:
+    if text.count(arc_session_test) != 1 or "sx_parallel_audio=" in text:
+        raise SystemExit("Unexpected RGB20SX RetroArch session setup")
+    future = text.replace(arc_session_test, sx_audio + arc_session_test +
+                          '\n   [ "$sx_parallel_audio" -eq 1 ] ||', 1)
+    write(arc_retroarch, future, text)
+
 for path in root.glob("components/*/checksums.sha256"):
     text = path.read_text()
     entries = []
