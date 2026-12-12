@@ -109,6 +109,7 @@ unsquashfs -quiet -no-progress -d "$root" /base
 payload=$root/usr/lib/plumos-353m
 frontend=$payload/frontend
 grep -qx 'plumOS-RK3566 native userspace' "$payload/native-system"
+cc -O2 -Wall -Wextra -o "$frontend/bin/plumos-volume-keys" /build/source/src/services/plumos_bubble_volume_keys.c
 for program in plumos-controller-ui plumos-library-scan plumos-text-ui plumos-frontend; do
     install -m755 "/build/compiled/$program" "$frontend/bin/$program"
 done
