@@ -42,17 +42,7 @@ d19f445bd3bbd0e46052ae83a02df10330dbd69b805f8fd96d8d3870c361d953  /e5/boot-prefi
 SUMS
 payload=usr/lib/plumos-353m
 unsquashfs -cat /system "$payload/hardware/e5plus/4.19.219+/8733bs.ko" | cmp /e5/8733bs.ko -
-# Repacking an older SYSTEM can retain unrotated binaries even after the
-# frontend was rebuilt. Check the packaged files before making an E5P SD.
-for item in bin/plumos-controller-ui bin/plumos-network-control bin/plumos-volume-keys \
-    bin/retroarch bin/retroarch-vulkan picoarch/bin/picoarch lib/rgb10max3/libSDL2-2.0.so.0 \
-    bin/plumos-standalone-launch bin/plumos-yabasanshiro-pirry-launch bin/plumos-pyxel-launch \
-    emulator/standalone/drastic/runner emulator/standalone/ppsspp/bin/PPSSPPSDL \
-    emulator/standalone/ppsspp-2.0/bin/PPSSPPSDL emulator/standalone/armsx2/armsx2-sdl \
-    emulator/standalone/mupen64plus-gliden64/plumos-mupen64plus-gliden64-launch; do
-    unsquashfs -cat /system "$payload/frontend/$item" >component
-    grep -aqF 'GameMT E5 Plus' component || { echo "Missing E5 Plus support in $item" >&2; exit 1; }
-done
+sh /prototype/verify-e5plus-components.sh /system
 cc -static -Os -s -Wall -Wextra -Werror /prototype/boot-splash.c -o boot-splash
 mkdir -p flash/{extlinux,plumos-splash} storage
 bash /prototype/seed/install-storage.sh "$work"

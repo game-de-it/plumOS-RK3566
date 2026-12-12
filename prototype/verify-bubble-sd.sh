@@ -5,9 +5,11 @@ if [ "$#" -ne 1 ]; then
     echo "Usage: $0 PLUMOS.img" >&2
     exit 2
 fi
+prototype=$(cd "$(dirname "$0")" && pwd)
 image=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 test -f "$image"
 docker run --rm -i --privileged --user 0 --platform linux/arm64 \
+    --mount "type=bind,source=$prototype/verify-e5plus-components.sh,target=/verify-e5plus-components.sh,readonly" \
     --mount "type=bind,source=$image,target=/image,readonly" \
     plumos-rk3566-bubble-tools:ec81d42 bash -s <<'TEST'
 set -euo pipefail
@@ -147,6 +149,7 @@ if [ -d "$work/flash/plumos-rgb20pro" ]; then
     done
 fi
 if [ -d "$work/flash/plumos-e5plus" ]; then
+    sh /verify-e5plus-components.sh "$work/flash/SYSTEM"
     test "$(readlink -f "$modules/4.19.219+")" = "$payload/hardware/e5plus/4.19.219+"
     echo "ee822a18b01f492351ced40be52117d0ce7d62e5a30d7cb9ce81cbd53b88c8f9  $modules/4.19.219+/8733bs.ko" | sha256sum -c -
 fi

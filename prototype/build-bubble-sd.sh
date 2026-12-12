@@ -208,6 +208,7 @@ SUMS
         unsquashfs -cat "$system" "$payload/hardware/e5plus/4.19.219+/8733bs.ko" | cmp /e5/8733bs.ko -
         unsquashfs -cat "$system" "$payload/frontend/bin/plumos-standalone-launch" >"$work/launcher"
         grep -Fq '.plumos-e5plus-ui' "$work/launcher"
+        sh /prototype/verify-e5plus-components.sh "$system"
         mkdir plumos-e5plus
         cp /e5/KERNEL plumos-e5plus/KERNEL
         cp /e5/rk3566-evb2-lp4x-v10-linux.dtb plumos-e5plus/rk3566-e5plus-linux.dtb

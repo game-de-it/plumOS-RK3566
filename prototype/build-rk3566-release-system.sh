@@ -40,6 +40,12 @@ fi
 if [ -n "${PLUMOS_DRASTIC_RUNNER_BUILD:-}" ]; then
     install -m755 "$PLUMOS_DRASTIC_RUNNER_BUILD" "$work/drastic-runner"
 fi
+# The base SYSTEM may predate the portrait-panel renderer in the standalone apps.
+if [ -n "${PLUMOS_E5PLUS_BOOT:-}" ] && [ -z "${PLUMOS_APPS_BUILD:-}" ]; then
+    PLUMOS_APPS_BUILD="$work/e5-apps"
+    bash "$prototype/stage-bubble-apps.sh" "$upstream" "$revision" \
+        plumos-rk3566-bubble-tools:ec81d42 "$work/e5-apps-source" "$PLUMOS_APPS_BUILD"
+fi
 if [ -n "${PLUMOS_APPS_BUILD:-}" ]; then
     install -m755 "$PLUMOS_APPS_BUILD/apps/nextcommander/bin/NextCommander" "$work/NextCommander"
     install -m755 "$PLUMOS_APPS_BUILD/apps/music-player/bin/plumos-music-player.bin" "$work/music-player"

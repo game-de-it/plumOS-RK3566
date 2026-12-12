@@ -64,6 +64,8 @@ p3ではRNのbootflowが `/boot/extlinux/extlinux.conf` を使い、JELOS U-Boot
 
 E5 Plusの共通起動試験では、E5 Plusの表示補正を含むSYSTEMを使い、`build-rk3566-release-system.sh` と `build-bubble-sd.sh` の両方で `PLUMOS_E5PLUS_BOOT` に `KERNEL`、`rk3566-evb2-lp4x-v10-linux.dtb`、`8733bs.ko` の入ったディレクトリを指定します。上記のGKD・RN入力と再ビルドしたJELOS FITも必要です。[機種判定の制約と試験記録](../validation/2026-12-12-e5plus-common.md)を確認してください。
 
+E5 Plusを含む場合、SYSTEMの再構成時にFile Manager、Music Player、Game Gear FEも再ビルドします。再利用する場合は、現行のパネル補正を含む `stage-bubble-apps.sh` の出力先を `PLUMOS_APPS_BUILD` に指定してください。SD生成時にSYSTEM内の各バイナリを検査します。
+
 ## 検証と配布ファイル
 
 ```sh
