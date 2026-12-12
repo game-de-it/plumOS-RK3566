@@ -63,6 +63,14 @@ r3からの変更は8〜10 MiBのみで起動に成功した。LinuxにどのSPL
 | 8 MiB | mini PLUS純正FIT | r4実機から読み取った内容と一致 |
 | 12 MiB | 共通resource | r4実機と一致 |
 
-SD用SPLの機種固定指定を除去。分岐関数の模擬試験でADC値231〜259は4 MiB、その他および読み取り失敗時は6 MiBを選択。全1,024値、eMMC、他の要求セクターを検査した。mini PLUSはADCで判別していない。r5での実機起動は未確認であり、最初にmini PLUSで確認した後、同じSDを既存機種に移して回帰試験する。
+SD用SPLの機種固定指定を除去。分岐関数の模擬試験でADC値231〜259は4 MiB、その他および読み取り失敗時は6 MiBを選択。全1,024値、eMMC、他の要求セクターを検査した。mini PLUSはADCで判別していない。r5のmini PLUS実機結果は下記を参照。既存機種では同じSDを使って回帰試験する。
 
 Docker上で初回セットアップ、p5作成、再起動時の継続、既存データ保持、SYSTEM更新・復旧を確認した。r5の展開後SHA-256は `6cb8320ce7383959def78545a3e99a16fece9c475d2c3525326a9082b70e531e`。圧縮版と展開版を照合済み。
+
+## 2026-12-13 r5のmini PLUS実機確認
+
+FE表示後にUSB ADBで確認した。SDの先頭16 MiBとr5の差分はパーティション表のLBA 0〜3のみ。機種固定用の指定はなく、SD上には共通DDR V1.21と共通SPL、6 MiBに従来のJELOS用FIT、8 MiBにr4実機と同じmini PLUS用FITがある。Linux側には実行したSPLを特定できるログがなく、SD上の配置と実行履歴は区別する。
+
+- 機種名は `GameKiddy GKDmini PRO`。純正カーネル `4.19.193-g5a07852a55cf-dirty`、640×480、FE稼働、USB configured。カーネル、DTB、initrdのハッシュは実機確認済みの純正経路と一致。
+- `/flash/boot.scr` と `/flash/SYSTEM` はr5のIMGから直接読み出した各SHA-256と一致。ルートは `/flash/SYSTEM` を使うloop0のSquashFS。
+- 初回セットアップ完了ファイルは `v1`。p4は4 GiB、p5はLBA 12615680〜244277214で、`/dev/mmcblk1p5` が `/storage/user` にVFATで読み書き可能な状態でマウントされていた。容量約110.4 GiB、空き約109.0 GiB。Roms、BIOS、Imagesを確認。今回の確認は読み取りのみ。
