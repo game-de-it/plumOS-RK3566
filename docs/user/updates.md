@@ -42,6 +42,8 @@ Alternatively, [use SFTP](network.md) to upload the archive to `/storage/user/up
 5. If you used a card reader, eject the card safely, put it back in SD1 and boot. Choose **START → System Settings → System Update**. The built-in updater verifies the signature. No manual key installation is required.
 6. Keep the device powered on through the automatic restart. When the frontend returns, open **INFORMATION** again.
 
+> The screen may stay black while the update is applied after the automatic restart. On the RG-ARC-S we measured about 100 seconds before the frontend returned. Timing varies by SD card. Keep the device powered on and both cards inserted during the update.
+
 **Expected result** — If you started with the v0.2.3 image, **plumOS shows 0.2.4 and Base OS shows 0.2.3**. If you updated from an older image in steps, Base OS still shows the version of that image.
 
 If the package is missing or the previous version returns after restart, see [Troubleshooting](troubleshooting.md).
