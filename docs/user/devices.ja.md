@@ -4,7 +4,19 @@
 
 共通SDイメージは起動時に本体を判定します。RGB30のr1とr2にも同じイメージを使います。[機種別のエミュレータメニューの開き方](operation.ja.md#機種別のエミュレータメニュー)
 
-**v0.2.4の共通IMG** は、下表の機種で同じファイルを使います。GKD Bubble、GKD mini PLUS、RGB20 Pro、RGB20SX、E5 Plusの起動には、この版の共通IMGを使ってください。旧版のSDを別の本体で使う場合は、[起動対応と更新の違い](updates.ja.md)を確認してください。
+## v0.2.4で新たに対応した5機種
+
+- GKD Bubble
+- GKD mini PLUS
+- Powkiddy RGB20 Pro
+- Powkiddy RGB20SX
+- GameMT E5 Plus
+
+**この5機種では、v0.2.4の共通SDイメージをSD1に書き込んでください。** 旧版のSDをSystem Updateで更新しても、起動領域やカーネルは変わりません。
+
+[SDの作成手順](install.ja.md) · [旧SDからの移行](updates.ja.md)
+
+## 対応機種一覧と確認範囲
 
 [共通SDの起動試験](../validation/2026-12-12-gkd-mini-plus-common-probe.md)では11機種・12台でFEを確認しました。RG353M、RG353V、E5 Plusは内蔵Androidを残したまま起動できました。表には以前の版での動作確認と利用者からの報告も含みます。
 

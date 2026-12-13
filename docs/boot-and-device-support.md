@@ -1,4 +1,6 @@
-# JELOS 20240206の機種自動判定
+# 共通SDイメージの機種判定と起動経路
+
+[対応機種一覧](user/devices.ja.md) · [v0.2.4で採用した共通SDの起動試験](validation/2026-12-12-gkd-mini-plus-common-probe.md)
 
 共通SDイメージの生成経路では、既存の機種判定に加え、RGB30のCPUレギュレーターに応じてr1用またはr2用のDTBを選びます。[RGB30の共通SDイメージ](validation/2026-11-25-rgb30-unified-image.md)
 
@@ -6,6 +8,13 @@
 
 | メーカー | 機種 | 現行イメージでの状況 |
 | --- | --- | --- |
+| GKD | Bubble | v0.2.4で追加。純正カーネル経由でFEとUSB ADBを確認。 |
+| GKD | mini PLUS | v0.2.4で追加。共通SDでFEとUSB ADB、他機種で作成した利用者領域の引き継ぎを確認。 |
+| Powkiddy | RGB20 Pro | v0.2.4で追加。RNの起動経路でFE、左右スティック、音量キーを確認。 |
+| Powkiddy | RGB20SX | v0.2.4で追加。RGB30 r2と共通の起動経路でFE、Wi-Fi、左右スティックを確認。 |
+| GameMT | E5 Plus | v0.2.4で追加。内蔵Androidを残してFE、画面の向き、USB ADBを確認。 |
+| Anbernic | RG ARC-S | 共通SDでFE、6ボタン、SD2、Wi-Fi、スリープ復帰を確認。 |
+| Anbernic | RG ARC-D | 利用者から実機動作報告あり。内蔵Androidを残した状態での起動可否は未確認。 |
 | Anbernic | RG353M | 実機で起動、フロントエンド、ADBを確認済み |
 | Anbernic | RG353V | 共通SDでplumOS init、FE、p5、USB ADBを確認。修正版SYSTEMでSD2とROM・BIOSの公開を確認 |
 | Anbernic | RG353P | 機種別DTBを同梱。plumOSでの実機起動は未確認 |

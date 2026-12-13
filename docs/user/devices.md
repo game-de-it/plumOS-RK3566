@@ -4,7 +4,19 @@
 
 The same SD image selects the board at boot. RGB30 r1 and r2 use the same image. [How to open emulator menus by device](operation.md#emulator-menus-by-device)
 
-Use **the v0.2.4 common image** to boot GKD Bubble, GKD mini PLUS, RGB20 Pro, RGB20SX and E5 Plus. Before moving an older installation to another handheld, check [when you need a new image](updates.md).
+## Five handhelds added in v0.2.4
+
+- GKD Bubble
+- GKD mini PLUS
+- Powkiddy RGB20 Pro
+- Powkiddy RGB20SX
+- GameMT E5 Plus
+
+**To boot these five handhelds, write the v0.2.4 common SD image to SD1.** System Update leaves the boot area and kernel of an older card unchanged.
+
+[Write the image](install.md) · [Migrate an existing installation](updates.md)
+
+## Supported handhelds and test coverage
 
 The [shared card boot test](../validation/2026-12-12-gkd-mini-plus-common-probe.md) reached the frontend on 12 units across 11 models. RG353M, RG353V and E5 Plus booted with Android still installed. The table also includes earlier tests and user reports.
 
