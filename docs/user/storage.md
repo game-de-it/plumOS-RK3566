@@ -64,6 +64,9 @@ An **in-game save** is created by the game. A **save state** is a snapshot taken
 
 1. If your current SD1 runs v0.2.3, use **System Update** on that card to install v0.2.4 first. Save in-game and exit the emulator.
 2. Boot with a FAT32 SD2 with sufficient space. Open **START → System Settings → Backup & Restore**. Games on SD2 stay in place.
+
+   For rows marked **`[A]`**, press A to review the action and A again within six seconds to confirm. Use left or right on **`< timestamp >`** to choose a backup. Press A on an optional item to switch between **`[ ]`** (excluded) and **`[X]`** (included in the next backup).
+
 3. The default includes in-game saves, memory cards, save states, favorites, recent games, frontend preferences and per-game core choices. The **Include** switches add RA remaps and core options, artwork, BIOS files or ROMs from SD1, including folders hidden by SD2.
 
    **If you use BIOS files on SD1, turn on Include SD1 BIOS before backing up.** It is off by default. **Verified** covers only the selected data. A backup cannot include BIOS files missing from the source SD1. If you already made a backup, you can copy [the original BIOS files](bios.md) to the new card manually.
