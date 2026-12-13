@@ -62,8 +62,8 @@ An **in-game save** is created by the game. A **save state** is a snapshot taken
 
 ### Move to another SD1 using SD2 (v0.2.4)
 
-1. If your current SD1 runs v0.2.3, use **System Update** on that card to install v0.2.4 first. Save in-game and exit the emulator.
-2. Boot with a FAT32 SD2 with sufficient space. Open **START → System Settings → Backup & Restore**. Games on SD2 stay in place.
+1. Save in-game and quit the emulator. The backup menu is unavailable in v0.2.3. [Update your current SD1](updates.md) and confirm **INFORMATION → plumOS** shows **0.2.4**.
+2. Power off, insert a FAT32 SD2 with sufficient space and boot. Open **START → System Settings → Backup & Restore**. Games on SD2 stay in place.
 
    Press A to open **Backup**. Press A on an optional item to switch between **`[ ]`** (excluded) and **`[X]`** (included). Press B to return to the two choices.
 
@@ -71,9 +71,11 @@ An **in-game save** is created by the game. A **save state** is a snapshot taken
 
    **If you use BIOS files on SD1, turn on Include SD1 BIOS before backing up.** It is off by default. **Verified** covers only the selected data. A backup cannot include BIOS files missing from the source SD1. If you already made a backup, you can copy [the original BIOS files](bios.md) to the new card manually.
 
-4. Select **Backup to SD2** and press A twice within six seconds. Keep power on until **Verified** and a timestamp appear. If this fails, keep the source card intact and check free space and both cards.
+4. Select **Backup to SD2** and press A twice within six seconds. Keep power on until **VERIFIED** and a timestamp appear. If this fails, keep the source card intact and check free space and both cards.
 5. Shut down. Boot with a different SD1 flashed with the v0.2.4 common image and the same SD2. Finish setup, open **Backup & Restore → Restore** and press left or right on **Backup** to choose a timestamp.
-6. Select **Restore from SD2** and press A. Check the timestamp and press A again within six seconds. This restores every group in the selected backup. Reboot after **Restored** appears. Check the save in the same game and core before reusing your old SD1.
+6. Select **Restore from SD2** and press A. Check the timestamp and press A again within six seconds. This restores every group in the selected backup. Reboot after **RESTORED. REBOOT NOW.** appears. Check the save in the same game and core before reusing your old SD1.
+
+**Missing games or BIOS files after restoring?** Restore writes to SD1. A top-level `Roms` or `BIOS` folder on SD2 takes priority over its SD1 counterpart even when empty. Power off, remove SD2 and boot to check SD1.
 
 Keep the entire `plumOS-Backup/YYYYMMDD-HHMMSS/` folder on SD2. Leave split files as they are. Press A twice on **Restore → Delete Backup** to remove the selected snapshot. Replaced files stay under `.before-TIMESTAMP-ID/old/` in the frontend root or the PLUMOS volume on SD1. Allow free space for staging during restore.
 

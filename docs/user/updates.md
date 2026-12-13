@@ -17,7 +17,7 @@ Open **START → System Settings → INFORMATION**. **plumOS** shows the version
 
 ## From v0.2.3 to v0.2.4
 
-1. Save in-game and quit the emulator. [Back up important data](storage.md#saves-and-backups).
+1. Save in-game and quit the emulator. To safeguard important files before updating, [copy them to a computer manually](storage.md#saves-and-backups). The SD2 backup menu becomes available after updating to v0.2.4.
 2. Once published, open **v0.2.4 → Assets** on [GitHub Releases](https://github.com/game-de-it/plumOS-RK3566/releases). Save `plumos-rk3566-runtime-0.2.4.tar.gz` and its matching `.sha256` file together. **Keep the archive compressed and its filename unchanged.**
 3. Run the command below in your download folder. On Windows, compare the 64 characters in `Hash` with the first 64 in the checksum file, ignoring case. On macOS or Linux, look for `OK`. Download both files again if they differ.
 
