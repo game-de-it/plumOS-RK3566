@@ -9,6 +9,7 @@ Open **START → System Settings → INFORMATION**. **plumOS** shows the version
 | Current version or goal | What to do |
 | --- | --- |
 | Update game-related features on a device already running `0.2.3` | Apply the `0.2.4` package below. |
+| Move saves to the new common image | Update the old SD1 on a supported device first. [Back up to SD2](storage.md#saves-and-backups), boot the new SD1 and restore from the same SD2. |
 | Start a device that cannot boot the old card, or get new hardware detection and boot support | [Write the common image](install.md) to a spare card. Runtime updates leave the boot area, kernel and hardware definitions in place. |
 | Running `0.2.0` through `0.2.2` | Start with the next version in `0.2.0 → 0.2.1 → 0.2.2 → 0.2.3 → 0.2.4`. Check each version after reboot before continuing. |
 | Running `0.1.x` | [Back up your data](storage.md#saves-and-backups) and install the common image. |

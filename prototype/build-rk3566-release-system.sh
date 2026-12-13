@@ -136,6 +136,7 @@ cc -O2 -Wall -Wextra -o "$frontend/bin/plumos-volume-keys" /build/source/src/ser
 for program in plumos-controller-ui plumos-library-scan plumos-text-ui plumos-frontend; do
     install -m755 "/build/compiled/$program" "$frontend/bin/$program"
 done
+install -m644 /prototype/backup/sd2.py "$frontend/bin/sd2.py"
 install -m644 /build/source/package/frontend-bubble/plumos/share/frontend/lang/*.lang \
     "$frontend/share/frontend/lang/"
 if [ -f /build/retroarch ]; then

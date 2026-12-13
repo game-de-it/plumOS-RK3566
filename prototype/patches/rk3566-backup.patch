@@ -1,0 +1,173 @@
+--- a/src/frontend/plumos_controller_ui.c
++++ b/src/frontend/plumos_controller_ui.c
+@@ -638,2 +638,3 @@
+   SETTINGS_CATEGORY_SYSTEM_INFORMATION,
++  SETTINGS_CATEGORY_BACKUP,
+   SETTINGS_CATEGORY_SYSTEM_FACTORY_RESET,
+@@ -719,2 +720,4 @@
+   enum settings_category settings_category;
++  int backup_mask;
++  char backup_stamp[16], backup_notice[96];
+   size_t settings_blink_cursor;
+@@ -6251,2 +6254,3 @@
+       strcmp(id, "system_information") == 0 ||
++      strcmp(id, "system_backup") == 0 ||
+       strcmp(id, "system_update") == 0 ||
+@@ -6368,2 +6372,4 @@
+               "System Settings - INFORMATION");
++  case SETTINGS_CATEGORY_BACKUP:
++    return "Backup & Restore";
+   case SETTINGS_CATEGORY_SYSTEM_FACTORY_RESET:
+@@ -6712,2 +6718,3 @@
+   add_setting_entry(ui, "system_update", "System Update", value);
++  add_setting_entry(ui, "system_backup", "Backup & Restore", "");
+   add_setting_entry(ui, "system_factory_reset", "Factory Reset", "");
+@@ -7230,4 +7237,29 @@
+   add_setting_entry(ui, "performance_clear_cpu_override", "Reset to Default", "");
++}
++
++static int backup_mounted(void) {
++  struct stat sd, parent;
++  return !lstat("/run/media/sd2", &sd) && S_ISDIR(sd.st_mode) &&
++         !stat("/run/media", &parent) && sd.st_dev != parent.st_dev;
+ }
+
++static void choose_backup(struct ui_state *ui, int delta) {
++  DIR *dir = opendir("/run/media/sd2/plumOS-Backup");
++  struct dirent *e;
++  char best[16] = "", wrap[16] = "";
++  while (dir && (e = readdir(dir))) {
++    const char *n = e->d_name;
++    char path[128];
++    if (strlen(n) != 15 || n[8] != '-' || strspn(n,"0123456789") != 8 ||
++        strspn(n+9,"0123456789") != 6) continue;
++    snprintf(path, sizeof(path), "/run/media/sd2/plumOS-Backup/%.15s/manifest.json", n);
++    if (!file_exists(path)) continue;
++    if (!*wrap || (delta > 0 ? strcmp(n,wrap)<0 : strcmp(n,wrap)>0)) strcpy(wrap,n);
++    if ((delta > 0 ? strcmp(n,ui->backup_stamp)>0 : strcmp(n,ui->backup_stamp)<0) &&
++        (!*best || (delta > 0 ? strcmp(n,best)<0 : strcmp(n,best)>0))) strcpy(best,n);
++  }
++  if (dir) closedir(dir);
++  strcpy(ui->backup_stamp, delta && *best ? best : wrap);
++}
++
+ static int load_settings_entries(struct ui_state *ui) {
+@@ -7266,2 +7298,16 @@
+     add_system_factory_reset_entries(ui);
++    break;
++  case SETTINGS_CATEGORY_BACKUP:
++    if (!backup_mounted()) {
++      add_unavailable_setting_entry(ui, "bk_none", "Insert SD2 and reboot");
++      break;
++    }
++    add_setting_entry(ui, "bk_save", "Backup to SD2", "");
++    add_setting_entry(ui, "bk_pick", "Backup", *ui->backup_stamp ? ui->backup_stamp : "None");
++    add_setting_entry(ui, "bk_load", "Restore from SD2", "");
++    add_setting_entry(ui, "bk_delete", "Delete Backup", "");
++    add_setting_entry(ui, "bk_ra", "Include RA remaps + options", ui->backup_mask & 1 ? "ON":"OFF");
++    add_setting_entry(ui, "bk_images", "Include SD1 images", ui->backup_mask & 2 ? "ON":"OFF");
++    add_setting_entry(ui, "bk_bios", "Include SD1 BIOS", ui->backup_mask & 4 ? "ON":"OFF");
++    add_setting_entry(ui, "bk_roms", "Include SD1 ROMs", ui->backup_mask & 8 ? "ON":"OFF");
+     break;
+@@ -10383,2 +10429,5 @@
+       return;
++    } else if (strcmp(id, "system_backup") == 0) {
++      copy_string(line1, line1_size, "Transfer saves, states and FE settings.");
++      copy_string(line2, line2_size, "Requires a second SD card.");
+     } else if (strcmp(id, "system_update") == 0) {
+@@ -10563,2 +10612,12 @@
+     setting_help_lines(ui, entry, help1, sizeof(help1), help2, sizeof(help2));
++    if (ui->settings_category == SETTINGS_CATEGORY_BACKUP) {
++      const char *hint = ui->settings_cursor == 0 ? "Saves, states, FE + options below" :
++                         ui->settings_cursor == 1 ? "Left/Right: choose backup" :
++                         ui->settings_cursor == 2 ? "Restore all. Keep replaced files." :
++                         ui->settings_cursor == 3 ? "Erase selected backup from SD2" :
++                         "A: toggle for next backup only";
++      copy_string(help1, sizeof(help1), ui->backup_notice[0] ? ui->backup_notice : hint);
++      copy_string(help2, sizeof(help2), !backup_mounted() ? "Insert SD2 and reboot" :
++                  ui->settings_cursor < 4 ? "A: select / B: back" : "Only data stored on SD1");
++    }
+     ui_printf(ui, "footer1=%s\n", help1);
+@@ -14785,3 +14844,54 @@
+     reset_marquee(ui);
++  }
++}
++
++static void backup_action(struct ui_state *ui, enum ui_action action) {
++  size_t row = ui->settings_cursor;
++  char *notice = ui->backup_notice;
++  size_t size = sizeof(ui->backup_notice);
++  if (!backup_mounted()) {
++    copy_string(notice,size,"Insert SD2 and reboot");
++    return;
+   }
++  notice[0] = 0;
++  if (row == 1 || row >= 4) {
++    clear_factory_reset_pending(ui);
++    if (row == 1) choose_backup(ui, action == ACTION_LEFT ? -1 : 1);
++    else ui->backup_mask ^= 1 << (row-4);
++  } else if (action == ACTION_A) {
++    const char *op = row == 0 ? "backup" : row == 2 ? "restore" : "delete";
++    if (row && !*ui->backup_stamp) {
++      copy_string(notice,size,"No SD2 backup found");
++      return;
++    }
++    if (strcmp(ui->factory_reset_pending_target,op) ||
++        current_time_ms() > ui->factory_reset_pending_until_ms) {
++      copy_string(ui->factory_reset_pending_target,sizeof(ui->factory_reset_pending_target),op);
++      ui->factory_reset_pending_until_ms = current_time_ms()+6000;
++      snprintf(notice,size,"A again: %s %s",op,row ? ui->backup_stamp : "to SD2");
++      return;
++    }
++    clear_factory_reset_pending(ui);
++    char command[320], line[100];
++    snprintf(command,sizeof(command),
++      "cd /storage/plumos-rk3566/frontend && PLUMOS_ROOT=$PWD bin/plumos-python bin/sd2.py %s %s %d",
++      op, row ? ui->backup_stamp : "-", ui->backup_mask);
++    copy_string(notice,size,"Working. Keep power on.");
++    render_ui(ui);
++    FILE *job = popen(command,"r");
++    if (!job) { copy_string(notice,size,"Cannot start backup helper"); return; }
++    while (fgets(line,sizeof(line),job)) {
++      line[strcspn(line,"\r\n")] = 0;
++      copy_string(notice,size,line);
++      render_ui(ui);
++    }
++    if (pclose(job)) {
++      if (!strcmp(notice,"Working. Keep power on.")) copy_string(notice,size,"Backup helper failed");
++      return;
++    }
++    choose_backup(ui,0);
++    row = 0;
++  } else return;
++  load_settings_entries(ui);
++  if (row < ui->setting_count) ui->settings_cursor = row;
+ }
+@@ -15293,2 +15403,17 @@
+   if (ui->screen == SCREEN_SETTINGS) {
++    if (ui->settings_category == SETTINGS_CATEGORY_BACKUP) {
++      if (action == ACTION_B) {
++        open_settings_screen(ui, SETTINGS_CATEGORY_SYSTEM);
++        select_setting_entry_by_id(ui, "system_backup");
++        return;
++      }
++      if (action == ACTION_UP || action == ACTION_DOWN) {
++        ui->backup_notice[0] = 0;
++        clear_factory_reset_pending(ui);
++      }
++      if (action == ACTION_LEFT || action == ACTION_RIGHT || action == ACTION_A) {
++        backup_action(ui, action);
++        return;
++      }
++    }
+     if (handle_brightness_test_action(ui, action)) {
+@@ -15442,2 +15567,9 @@
+       }
++      if (!strcmp(entry->id,"system_backup")) {
++        ui->backup_mask = 0;
++        ui->backup_notice[0] = 0;
++        choose_backup(ui,0);
++        open_settings_screen(ui, SETTINGS_CATEGORY_BACKUP);
++        return;
++      }
+       if (is_system_update_entry(entry)) {
