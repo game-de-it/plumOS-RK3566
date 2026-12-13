@@ -19,6 +19,8 @@ Paths below are relative to the root of the SD1 **PLUMOS** volume or SD2. If SD2
 3. `BIOS/mpr-17933.bin`
 4. `BIOS/saturn/mpr-17933.bin`
 
+**If a restored state shows only the background**, exit the game and check which BIOS the list above selects. Use the same BIOS you used when saving. In our Grandia test, the slots and previews appeared without an external BIOS, but resuming a battle required restoring `BIOS/saturn_bios.bin` and relaunching from the frontend. Keep the original states until you confirm they work.
+
 `saturn_bios.bin` has priority. To select a different dump, move any earlier file outside `BIOS/`.
 
 - **RetroArch YabaSanshiro** searches entries 1–3 in the same order and requires a BIOS.
