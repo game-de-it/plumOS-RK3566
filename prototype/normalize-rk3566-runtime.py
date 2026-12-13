@@ -709,6 +709,8 @@ configured = subprocess.run(
     input=text, text=True, check=True, stdout=subprocess.PIPE,
 ).stdout
 write(updater, configured, text)
+subprocess.run([sys.executable, str(prototype / "update/configure-progress.py"), str(updater)], check=True)
+changed.add(updater.relative_to(root).as_posix())
 
 arc_sdl_selector = '"Powkiddy RGB10 Max 3"|"Powkiddy RGB10MAX3"'
 for launcher_name in ("plumos-standalone-launch", "plumos-pyxel-launch"):

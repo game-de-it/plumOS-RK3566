@@ -42,7 +42,7 @@ Alternatively, [use SFTP](network.md) to upload the archive to `/storage/user/up
 5. If you used a card reader, eject the card safely, put it back in SD1 and boot. Choose **START → System Settings → System Update**. The built-in updater verifies the signature. No manual key installation is required.
 6. Keep the device powered on through the automatic restart. When the frontend returns, open **INFORMATION** again.
 
-> The screen may stay black while the update is applied after the automatic restart. On the RG-ARC-S we measured about 100 seconds before the frontend returned. Timing varies by SD card. Keep the device powered on and both cards inserted during the update.
+> When updating from v0.2.3, the screen may go dark during the initial checks after the automatic restart. Wait for **PLUMOS SYSTEM UPDATE**. The stages are VERIFYING, UNPACKING, PREPARING, INSTALLING and FINISHING. Percentages count files separately for each stage. The dots keep moving even if a large file holds the counter at 0%. Leave power on and both cards inserted until the frontend returns.
 
 **Expected result** — If you started with the v0.2.3 image, **plumOS shows 0.2.4 and Base OS shows 0.2.3**. If you updated from an older image in steps, Base OS still shows the version of that image.
 

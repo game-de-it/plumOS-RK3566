@@ -104,11 +104,13 @@ git -C "$upstream" archive "$revision" src/frontend src/services/plumos_bubble_v
     package/network-services-bubble/plumos/bin/plumos-network-services \
     scripts/build-bubble-update-package.py | tar -xf - -C "$work/source"
 "$prototype/prepare-rk3566-frontend.sh" "$work/source"
+bash "$prototype/update/build-display.sh" "$work"
 "$prototype/build-frontend-docker.sh" "$work" "$work/source/src/frontend"
 "$prototype/emulators/build-audio-router.sh" "$work/audio"
 sed -f "$prototype/update/configure-rk3566-update.sed" \
     "$work/source/scripts/build-bubble-update-package.py" > "$out/build-runtime-update.py"
 chmod 755 "$out/build-runtime-update.py"
+install -m644 "$prototype/update/wrap-023.py" "$prototype/update/handoff.py" "$out/"
 
 docker run --rm -i --platform linux/arm64 \
     -v "$base:/base:ro" -v "$prototype:/prototype:ro" \
@@ -136,6 +138,7 @@ cc -O2 -Wall -Wextra -o "$frontend/bin/plumos-volume-keys" /build/source/src/ser
 for program in plumos-controller-ui plumos-library-scan plumos-text-ui plumos-frontend; do
     install -m755 "/build/compiled/$program" "$frontend/bin/$program"
 done
+install -m755 /build/plumos-update-display "$frontend/bin/"
 install -m644 /prototype/backup/sd2.py "$frontend/bin/sd2.py"
 install -m644 /build/source/package/frontend-bubble/plumos/share/frontend/lang/*.lang \
     "$frontend/share/frontend/lang/"

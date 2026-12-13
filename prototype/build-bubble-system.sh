@@ -55,6 +55,7 @@ mkdir -p "$payload/frontend/bin" "$payload/hardware/rgb20sx"
 frontend=$stage/source/package/frontend-bubble/plumos
 cp -R "$frontend"/{config,factory-defaults,fonts,share,themes} "$payload/frontend/"
 install -m 755 "$stage/compiled/"{plumos-controller-ui,plumos-library-scan,plumos-text-ui,plumos-frontend} "$payload/frontend/bin/"
+bash "$prototype/update/build-display.sh" "$payload/frontend/bin"
 install -m 644 "$prototype/backup/sd2.py" "$payload/frontend/bin/sd2.py"
 install -m 755 "$prototype/system/usr/lib/plumos-353m/"{start-frontend,start-adb,mount-frontend,runtime-quiesce} "$payload/"
 install -m 755 "$prototype/boot-system/manage-sd2" "$payload/"
@@ -184,6 +185,7 @@ install -m644 "$prototype/update/rk3566-update-public.pem" \
 sed -f "$prototype/update/configure-rk3566-update.sed" \
     "$stage/source/scripts/build-bubble-update-package.py" > "$out/build-runtime-update.py"
 chmod 755 "$out/build-runtime-update.py"
+install -m644 "$prototype/update/wrap-023.py" "$prototype/update/handoff.py" "$out/"
 ln -s /usr/bin/openssl "$payload/frontend/bin/plumos-openssl"
 printf '%s\n' "${PLUMOS_RUNTIME_VERSION:-0.1.0-dev}" > "$payload/frontend/VERSION"
 printf '%s\n' rk3566-plumos-r1 > "$payload/frontend/COMPAT_VENDOR"

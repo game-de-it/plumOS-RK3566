@@ -17,3 +17,7 @@ When adding a device, launch RetroArch, PicoArch, DraStic, and standalone emulat
 Keep the final artifact inventory and the source and license notices for shipped components. Inspect the staged artifacts for personal ROMs, BIOS files, saves, test scripts, Wi-Fi profiles, host keys and signing material. The runtime verifier checks route and component coverage; review redistribution terms and validate the final image separately. [Image validation commands](build.md#verify-and-package)
 
 Review the [third-party license inventory](../../THIRD_PARTY_NOTICES.md) against the final image. Include the required notices and provide corresponding source for the binaries that require it.
+
+### Updating from v0.2.3
+
+Build the signed runtime package with the generated builder and its adjacent `wrap-023.py` and `handoff.py`. For 0.2.3 → 0.2.4 it signs the delta, then signs a compatibility package containing the delta and a temporary display launcher. Publish only the outer archive and its checksum. The shipped updater must authenticate and install the launcher before progress can appear. The launcher restores the original frontend before starting the signed delta transaction, so recovery still targets v0.2.3. Check the outer SHA-256 against the file in `updates`. The final transaction records the **inner** digest. Confirm `runtime_healthy`, the installed files and the absence of temporary launcher files after boot.
