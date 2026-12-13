@@ -27,3 +27,7 @@ b19bafffadbc1c9a418440e6ba2222653400aaabc1b6edd20276149f09dd90c1  plumOS-RK3566-
 - ADBでキー入力を送り、START → System Settings → Backup & Restore → Restore で 20261213-204803 を選び、Restore from SD2 を実行。RESTORED. REBOOT NOW. の表示後、標準メニューで再起動。復元直後と再起動後の両方で、BIOSを含む全9件のSHA-256が移行元と一致した。
 - FEから『グランディア』日本版ディスク1を起動。Pirryの起動引数で外部BIOSの指定を確認。FNメニューからスロット2で戦闘中のコマンド選択に復帰。スロット3では戦闘直前から戦闘に入り、ジャスティンのコマンド選択まで進んだ。両方の画面でキャラクターと文字を確認。背景だけになる症状は再現せず。
 - PCMはRUNNING。聴感は未確認。ロード後もバックアップRAM、両ステートと各画像の計5件は元のSHA-256と一致。SD2側もSHA256SUMSの全項目が一致した。
+
+### 復元後のグランディアの動作速度
+
+RG-ARC-Sでスロット3から戦闘に入り、同じコマンド選択画面のまま一時的にPerformanceへ切り替えた。Pirryの画面表示はOndemandで45 fps、Performanceで60・59・59 fps、Ondemandへ戻すと47 fps。いずれもskip=0。これらは各時点の表示値で、長時間平均ではない。Performance時の実測はCPU 1.8 GHz、GPU 800 MHz。利用者もPerformanceで60 fps近くで動作することを確認した。既定設定は変更していない。
