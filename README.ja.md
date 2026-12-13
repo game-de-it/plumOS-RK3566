@@ -14,6 +14,8 @@
 
 plumOS-RK3566は、RK3566携帯ゲーム機向けのSD起動Linuxです。共通イメージで、[対応するAnbernic・Powkiddy・GKD・GameMTの機種](docs/user/devices.ja.md)にフロントエンド（FE）、RetroArch、PicoArch、単体エミュレータを提供します。
 
+**v0.2.4で5機種に新規対応**　GKD Bubble、GKD mini PLUS、Powkiddy RGB20 Pro、Powkiddy RGB20SX、GameMT E5 Plusでは、[共通SDイメージを書き込んでください](docs/user/install.ja.md)。
+
 ## ドキュメント
 
 - [ユーザーガイド](docs/user/README.ja.md)

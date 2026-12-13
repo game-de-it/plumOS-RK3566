@@ -14,6 +14,8 @@
 
 plumOS-RK3566 is SD-boot Linux firmware for RK3566 handhelds. The common SD image includes a frontend, RetroArch, PicoArch, and standalone emulators for [supported Anbernic, Powkiddy, GKD and GameMT devices](docs/user/devices.md).
 
+**New in v0.2.4** — GKD Bubble, GKD mini PLUS, Powkiddy RGB20 Pro, Powkiddy RGB20SX and GameMT E5 Plus. [Write the common SD image](docs/user/install.md) to boot these handhelds.
+
 ## Documentation
 
 - [User manual](docs/user/README.md)
