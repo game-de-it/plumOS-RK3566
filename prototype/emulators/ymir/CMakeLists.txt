@@ -1,0 +1,12 @@
+cmake_minimum_required(VERSION 3.28)
+project(plumos_ymir_bench LANGUAGES C CXX)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+add_compile_options(-mcpu=cortex-a55 -flax-vector-conversions)
+add_subdirectory("${CMAKE_CURRENT_BINARY_DIR}/Ymir" upstream EXCLUDE_FROM_ALL)
+add_library(ymir_malisx2_libretro MODULE core.cpp compat.cpp)
+target_compile_features(ymir_malisx2_libretro PRIVATE cxx_std_20)
+target_include_directories(ymir_malisx2_libretro PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(ymir_malisx2_libretro PRIVATE ymir::ymir-core)
+target_link_options(ymir_malisx2_libretro PRIVATE -static-libstdc++ -static-libgcc
+    -Wl,-z,defs,--exclude-libs,ALL,--wrap=__isoc23_strtol,--wrap=__isoc23_strtoll,--wrap=__isoc23_strtoul)
+set_target_properties(ymir_malisx2_libretro PROPERTIES PREFIX "")
