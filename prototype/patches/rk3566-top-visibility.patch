@@ -1,0 +1,259 @@
+--- a/src/frontend/plumos_controller_ui.c
++++ b/src/frontend/plumos_controller_ui.c
+@@ -18,6 +18,8 @@
+ #include <unistd.h>
+
+ #include <linux/fb.h>
++
++#include "plumos_top_visibility.h"
+
+ extern char **environ;
+
+@@ -579,6 +581,7 @@
+
+ struct frontend_settings {
+   int show_empty_systems;
++  int show_builtins_on_top;
+   int show_favorites_on_top;
+   int show_recent_on_top;
+   int rom_cursor_wrap;
+@@ -849,6 +852,7 @@
+   char power_target_relative_path[UI_PATH_MAX];
+   char power_target_launch_profile[128];
+   char performance_system_id[64];
++  int performance_expanded_top;
+   char performance_system_name[128];
+   char performance_cpu_policy[32];
+   char performance_cpu_label[64];
+@@ -4503,6 +4507,7 @@
+   memset(settings, 0, sizeof(*settings));
+   settings->show_favorites_on_top = 1;
+   settings->show_recent_on_top = 1;
++  settings->show_builtins_on_top = 1;
+   settings->rom_cursor_wrap = 1;
+   settings->rom_scan_slow_threshold_ms = 500;
+   settings->rom_scan_test_file_count = 1000;
+@@ -4547,6 +4552,8 @@
+     return 0;
+   }
+   settings->show_empty_systems = json_get_bool(json, json + json_size, "show_empty_systems", 0);
++  settings->show_builtins_on_top =
++      json_get_bool(json, json + json_size, "show_builtins_on_top", 1);
+   settings->show_favorites_on_top =
+       json_get_bool(json, json + json_size, "show_favorites_on_top", 1);
+   settings->show_recent_on_top =
+@@ -4700,6 +4707,8 @@
+           settings->show_favorites_on_top ? "true" : "false");
+   fprintf(f, "  \"show_recent_on_top\": %s,\n",
+           settings->show_recent_on_top ? "true" : "false");
++  fprintf(f, "  \"show_builtins_on_top\": %s,\n",
++          settings->show_builtins_on_top ? "true" : "false");
+   fprintf(f, "  \"rom_cursor_wrap\": %s,\n",
+           settings->rom_cursor_wrap ? "true" : "false");
+   fprintf(f, "  \"boot_resume_mode\": ");
+@@ -6276,6 +6285,7 @@
+   if (strcmp(id, "show_empty_systems") == 0 ||
+       strcmp(id, "show_favorites_on_top") == 0 ||
+       strcmp(id, "show_recent_on_top") == 0 ||
++      strcmp(id, "show_builtins_on_top") == 0 ||
+       strcmp(id, "rom_cursor_wrap") == 0 ||
+       strcmp(id, "rom_scan_policy") == 0 ||
+       strcmp(id, "system_automatic_time") == 0 ||
+@@ -6323,6 +6333,7 @@
+                 strcmp(id, "show_empty_systems") == 0 ||
+                 strcmp(id, "show_favorites_on_top") == 0 ||
+                 strcmp(id, "show_recent_on_top") == 0 ||
++                strcmp(id, "show_builtins_on_top") == 0 ||
+                 strcmp(id, "rom_cursor_wrap") == 0 ||
+                 strcmp(id, "boot_resume_mode") == 0 ||
+                 strcmp(id, "graphic_theme_id") == 0 ||
+@@ -6420,6 +6431,8 @@
+                          settings->show_favorites_on_top);
+   add_bool_setting_entry(ui, "show_recent_on_top", "Recent On TOP",
+                          settings->show_recent_on_top);
++  add_bool_setting_entry(ui, "show_builtins_on_top", "Built-ins On TOP",
++                         settings->show_builtins_on_top);
+   add_bool_setting_entry(ui, "rom_cursor_wrap", "ROM Cursor Wrap",
+                          settings->rom_cursor_wrap);
+   add_setting_entry(ui, "boot_resume_mode", "Open Last ROM At Boot",
+@@ -7017,6 +7030,7 @@
+     ui->show_all = 1;
+     load_top_entries(ui);
+     ui->show_all = old_show_all;
++    ui->performance_expanded_top = 1;
+     index = performance_first_top_entry_index(ui);
+   }
+   if (index < 0) {
+@@ -7397,6 +7411,7 @@
+   struct frontend_settings settings;
+
+   ui->top_count = 0;
++  ui->top_transition_active = 0;
+   if ((ui->refresh || !file_exists(ui->top_cache_path)) &&
+       !run_scanner(ui->plumos_root, ui->sdcard_root, NULL, 0)) {
+     copy_string(ui->status, sizeof(ui->status), "full scan failed or scanner is missing");
+@@ -7435,7 +7450,9 @@
+     if (!entry.display_name[0]) {
+       copy_string(entry.display_name, sizeof(entry.display_name), entry.id);
+     }
+-    if (ui->show_all || settings.show_empty_systems || entry.rom_count > 0 || entry.pinned) {
++    if (plumos_top_visible(entry.id, entry.rom_count, entry.pinned,
++                           ui->show_all || settings.show_empty_systems,
++                           settings.show_builtins_on_top)) {
+       ui->top_entries[ui->top_count++] = entry;
+     }
+   }
+@@ -9706,7 +9723,7 @@
+                               i == ui->top_cursor);
+   }
+   if (ui->top_count == 0) {
+-    ui_printf(ui, "graphic_entry\t1\tNo Systems\t\t\n");
++    ui_printf(ui, "No systems to show\nSTART > UI Settings\n");
+   }
+   if (ui->status[0]) {
+     ui_printf(ui, "status: %s\n", ui->status);
+@@ -9771,7 +9788,7 @@
+               entry->display_name);
+   }
+   if (ui->top_count == 0) {
+-    ui_printf(ui, "(system entry is empty; run plumos-library-scan first)\n");
++    ui_printf(ui, "No systems to show\nSTART > UI Settings\n");
+   }
+   if (ui->status[0]) {
+     ui_printf(ui, "\nstatus: %s\n", ui->status);
+@@ -10251,6 +10268,9 @@
+   } else if (strcmp(id, "show_recent_on_top") == 0) {
+     copy_string(line1, line1_size, "Show Recent on the TOP list.");
+     copy_string(line2, line2_size, "Recent behaves like a virtual system.");
++  } else if (strcmp(id, "show_builtins_on_top") == 0) {
++    copy_string(line1, line1_size, "Show 2048, Mr.Boom and Pyxel on TOP.");
++    copy_string(line2, line2_size, "Off: keep Pyxel only if it has games.");
+   } else if (strcmp(id, "boot_resume_mode") == 0) {
+     copy_string(line1, line1_size, "Open the last ROM at startup.");
+     copy_string(line2, line2_size, "No save states are created or loaded.");
+@@ -13682,6 +13702,7 @@
+   if (strcmp(id, "show_empty_systems") == 0 ||
+       strcmp(id, "show_favorites_on_top") == 0 ||
+       strcmp(id, "show_recent_on_top") == 0 ||
++      strcmp(id, "show_builtins_on_top") == 0 ||
+       strcmp(id, "sort_systems") == 0) {
+     refresh_top_entries_preserve_cursor(ui);
+   }
+@@ -13858,6 +13879,8 @@
+     settings.show_favorites_on_top = value ? 1 : 0;
+   } else if (strcmp(id, "show_recent_on_top") == 0) {
+     settings.show_recent_on_top = value ? 1 : 0;
++  } else if (strcmp(id, "show_builtins_on_top") == 0) {
++    settings.show_builtins_on_top = value ? 1 : 0;
+   } else if (strcmp(id, "rom_cursor_wrap") == 0) {
+     settings.rom_cursor_wrap = value ? 1 : 0;
+   } else if (strcmp(id, "rom_scan_policy") == 0) {
+@@ -15507,6 +15530,11 @@
+     }
+     if (action == ACTION_B) {
+       clear_factory_reset_pending(ui);
++      /* Only the performance picker needs the temporary list of empty systems. */
++      if (ui->settings_category == SETTINGS_CATEGORY_PERFORMANCE && ui->performance_expanded_top) {
++        ui->performance_expanded_top = 0;
++        load_top_entries(ui);
++      }
+       if (ui->settings_category == SETTINGS_CATEGORY_UI_THEME) {
+         open_settings_screen(ui, SETTINGS_CATEGORY_UI);
+         select_setting_entry_by_id(ui, "ui_theme_settings");
+--- a/src/frontend/plumos_text_ui.c
++++ b/src/frontend/plumos_text_ui.c
+@@ -9,6 +9,8 @@
+ #include <sys/wait.h>
+ #include <time.h>
+ #include <unistd.h>
++
++#include "plumos_top_visibility.h"
+
+ extern char **environ;
+
+@@ -182,6 +184,7 @@
+ struct frontend_settings {
+   int show_favorites_on_top;
+   int show_empty_systems;
++  int show_builtins_on_top;
+   char boot_resume_mode[32];
+ };
+
+@@ -1311,6 +1314,7 @@
+
+ static void init_frontend_settings(struct frontend_settings *settings) {
+   memset(settings, 0, sizeof(*settings));
++  settings->show_builtins_on_top = 1;
+   copy_string(settings->boot_resume_mode, sizeof(settings->boot_resume_mode), "off");
+ }
+
+@@ -1345,6 +1349,8 @@
+   settings->show_favorites_on_top =
+       json_get_bool(json, json + json_size, "show_favorites_on_top", 0);
+   settings->show_empty_systems = json_get_bool(json, json + json_size, "show_empty_systems", 0);
++  settings->show_builtins_on_top =
++      json_get_bool(json, json + json_size, "show_builtins_on_top", 1);
+   json_get_string(json, json + json_size, "boot_resume_mode", settings->boot_resume_mode,
+                   sizeof(settings->boot_resume_mode));
+   normalize_boot_resume_mode(settings->boot_resume_mode, sizeof(settings->boot_resume_mode));
+@@ -3733,7 +3739,8 @@
+   return 1;
+ }
+
+-static void print_top(const struct top_entry *entries, size_t count, int show_all, size_t limit,
++static void print_top(const struct top_entry *entries, size_t count, int show_all,
++                      int show_builtins, size_t limit,
+                       const char *cache_path, long ready_ms) {
+   size_t i;
+   size_t shown = 0;
+@@ -3749,7 +3756,8 @@
+   printf("%-4s %-3s %-18s  %s\n", "---", "-", "------", "---------------");
+
+   for (i = 0; i < count; i++) {
+-    if (!show_all && entries[i].rom_count <= 0 && !entries[i].pinned) {
++    if (!plumos_top_visible(entries[i].id, entries[i].rom_count, entries[i].pinned,
++                            show_all, show_builtins)) {
+       continue;
+     }
+     available++;
+@@ -3761,7 +3769,7 @@
+            entries[i].display_name, entries[i].default_launch_profile);
+   }
+   if (available == 0) {
+-    printf("(ROMがあるsystemはまだありません。full scan cacheを確認してください。)\n");
++    printf("No systems to show\n");
+   } else if (limit > 0 && available > shown) {
+     printf("... %zu more\n", available - shown);
+   }
+@@ -4317,7 +4325,8 @@
+         return 1;
+       }
+     }
+-    print_top(entries, count, show_all, limit, full_cache_path, ready_ms);
++    print_top(entries, count, show_all, settings.show_builtins_on_top,
++              limit, full_cache_path, ready_ms);
+     free(entries);
+     return 0;
+   }
+--- a/src/frontend/plumos_fbdev_renderer.h
++++ b/src/frontend/plumos_fbdev_renderer.h
+@@ -3379,10 +3379,15 @@
+   count = plumos_fbdev_collect_graphic_entries(lines, line_count, entries,
+                                                sizeof(entries) / sizeof(entries[0]));
+   if (count == 0) {
+-    memset(&entries[0], 0, sizeof(entries[0]));
+-    entries[0].selected = 1;
+-    plumos_fbdev_copy_text(entries[0].title, sizeof(entries[0].title), "No Systems");
+-    count = 1;
++    int w = (int)r->var.xres;
++    int h = (int)r->var.yres;
++    plumos_fbdev_fill_rect(r, 0, 0, w, h, p->background);
++    plumos_fbdev_draw_graphic_top_bar_overlay(r, p, "plumOS-RK3566");
++    plumos_fbdev_draw_text_center(r, 0, h / 2 - 28, w, "No systems to show",
++                                  2, p->foreground);
++    plumos_fbdev_draw_text_center(r, 0, h / 2 + 8, w, "START > UI Settings",
++                                  2, p->foreground);
++    return 1;
+   }
+   plumos_fbdev_load_motion(&motion, lines, line_count);
+   prev_count = plumos_fbdev_collect_graphic_prev_entries(

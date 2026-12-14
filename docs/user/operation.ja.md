@@ -10,6 +10,14 @@
 | 電源 | 電源ボタンの短押しで電源メニュー。スリープは `Sleep` を選び、電源ボタンの短押しで復帰。カードを外す前は `Shutdown`。 |
 | 音量 | ゲーム中も本体の音量ボタンで調整可能。フロントエンドの `Volume` からも変更できます。 |
 
+## TOPで2048・Mr.Boom・ゲームのないPyxelを隠す
+
+**START → UI Settings → Built-ins On TOP** を `A` で切り替えます。初期設定はONです。
+
+OFFにすると2048とMr.Boomは非表示になり、Pyxelはゲームがあるときだけ表示されます。`Show Empty Systems` がONでも、この3項目には同じ条件が適用されます。Pyxelのゲーム（`.pyxapp` または `.py`）を `Roms/pyxel/` または `Roms/PYXEL/` で追加・削除したら、**START → UI Settings → Refresh TOP** で一覧を更新してください。
+
+`Favorites On TOP` と `Recent On TOP` は個別に切り替えられます。すべての項目が消えて「No systems to show」と表示されても、`START` から設定を開いて表示を戻せます。
+
 ## コアを変更する範囲を選ぶ
 
 同じ `SELECT` でも、押す画面で設定の範囲が変わります。

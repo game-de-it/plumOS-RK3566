@@ -10,6 +10,14 @@
 | Power | Short-press the power button to bring up the power menu. Choose `Sleep` and short-press power again to wake, or use `Shutdown` before removing a card. |
 | Volume | Use the hardware volume buttons during gameplay or the frontend's `Volume` setting. |
 
+## Hide 2048, Mr.Boom and empty Pyxel on TOP
+
+Go to **START → UI Settings → Built-ins On TOP** and press `A` to toggle it. The default is ON.
+
+With this option OFF, TOP hides 2048 and Mr.Boom and shows Pyxel only when it has games. This takes priority over `Show Empty Systems`. After adding or removing a Pyxel game (`.pyxapp` or `.py`) in `Roms/pyxel/` or `Roms/PYXEL/`, run **START → UI Settings → Refresh TOP**.
+
+`Favorites On TOP` and `Recent On TOP` have separate switches. If TOP says “No systems to show”, press `START` to reopen UI Settings and turn entries back on.
+
 ## Change the core for one game or a whole system
 
 Where you press `SELECT` determines what will change.
