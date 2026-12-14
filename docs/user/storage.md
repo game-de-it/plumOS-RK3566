@@ -24,7 +24,11 @@ For PSP homebrew, copy the entire folder including supporting files. The example
 
 ## Add a second card
 
-On dual-slot handhelds, create only the folders you need at the root of a FAT32 SD2. Turn off the handheld before inserting or removing a card.
+Starting with v0.2.5, dual-slot handhelds accept **FAT32 or exFAT** on SD2. Choose exFAT for individual files of 4 GiB or more. Use FAT32 on SD2 for v0.2.4 and earlier. The user partition on SD1 stays FAT32.
+
+1. Use the first partition of SD2. Back up any existing files before formatting, which erases the card.
+2. Create only the folders you need from the table below at the root of SD2. Copy your files and safely eject the card from your computer.
+3. Power off the handheld, insert SD2 and boot. Power off again before removing the card.
 
 | At the root of SD2 | Games read from | BIOS read from |
 | --- | --- | --- |

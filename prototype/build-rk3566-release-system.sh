@@ -112,6 +112,7 @@ sed -f "$prototype/update/configure-rk3566-update.sed" \
 chmod 755 "$out/build-runtime-update.py"
 install -m644 "$prototype/update/wrap-023.py" "$prototype/update/handoff.py" "$out/"
 
+bash "$prototype/storage/stage-exfat.sh" "$work/exfat"
 docker run --rm -i --platform linux/arm64 \
     -v "$base:/base:ro" -v "$prototype:/prototype:ro" \
     -v "$work:/build:ro" -v "$out:/out" \
@@ -121,6 +122,7 @@ root=$(mktemp -d)
 unsquashfs -quiet -no-progress -d "$root" /base
 payload=$root/usr/lib/plumos-353m
 frontend=$payload/frontend
+cp -a /build/exfat/. "$frontend/"
 if [ -f /build/8733bs.ko ]; then
     echo "ee822a18b01f492351ced40be52117d0ce7d62e5a30d7cb9ce81cbd53b88c8f9  /build/8733bs.ko" | sha256sum -c -
     install -Dm644 /build/8733bs.ko "$payload/hardware/e5plus/4.19.219+/8733bs.ko"

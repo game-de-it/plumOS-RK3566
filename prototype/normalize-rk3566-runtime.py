@@ -110,7 +110,7 @@ for old, new in renames.items():
         (root / old).rename(root / new)
 
 # Refresh board detection and its consumer even when reusing an older SYSTEM.
-for name in ("bin/plumos-board-model", "bin/plumos-network-control"):
+for name in ("bin/plumos-board-model", "bin/plumos-network-control", "bin/plumos-storage-health"):
     shutil.copyfile(prototype / "system/usr/lib/plumos-353m/frontend" / name, root / name)
     (root / name).chmod(0o755)
     changed.add(name)
@@ -123,6 +123,11 @@ for path in (
     payload / "manage-sd2",
 ):
     edit_text(path)
+
+# Share the TF2 controller selection with runtime updates on pre-exFAT SYSTEMs.
+subprocess.run([sys.executable, str(prototype / "storage/configure.py"), str(root)], check=True)
+changed.update("bin/" + name for name in ("plumos-mount-sd2", "plumos-manage-sd2",
+                                          "plumos-sd2-repair", "plumos-storage-health-core"))
 
 # Refresh the hardware audio policy when the build starts from an existing SYSTEM.
 audio_route = "bin/plumos-rk3566-audio-route"

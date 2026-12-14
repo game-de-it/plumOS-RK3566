@@ -90,6 +90,7 @@ checksums.write_text("\n".join(lines) + "\n")
 PY_PYXEL_CHECKSUM
 "$prototype/stage-bubble-apps.sh" "$bubble" "$revision" "$image" "$stage/apps-source" \
     "$payload/frontend"
+bash "$prototype/storage/stage-exfat.sh" "$payload/frontend"
 install -m 755 "$prototype/system/usr/lib/plumos-353m/frontend/bin/"{plumos-network-control,plumos-storage-health} \
     "$payload/frontend/bin/"
 sed 's/udhcpc -q -n/udhcpc -n -R/' "$frontend/bin/plumos-network-control" \
@@ -171,7 +172,7 @@ coverage["product_excluded"] = [
 coverage["implemented_subroutes"].extend([
     {"path": "system/brightness", "backend": "RK3566 backlight"},
     {"path": "system/time", "backend": "NTP and RK817 RTC"},
-    {"path": "system/storage-check", "backend": "read-only FAT32 check of active SD media"},
+    {"path": "system/storage-check", "backend": "read-only FAT32/exFAT check of active SD media"},
     {"path": "network/services/adb", "backend": "USB ADB policy applied on reboot"},
 ])
 path.write_text(json.dumps(coverage, indent=2, ensure_ascii=False) + "\n")

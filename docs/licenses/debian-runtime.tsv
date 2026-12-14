@@ -6,6 +6,7 @@ coreutils	9.1-1	coreutils	9.1-1	GPL-3+ | GPL-3+ and BSD-4-clause-UC | BSD-4-clau
 dosfstools	4.2-1	dosfstools	4.2-1	GPL-3+ | public-domain	/usr/bin/fsck.vfat
 dropbear-bin	2022.83-1+deb12u3	dropbear	2022.83-1+deb12u3	MIT | public-domain | OpenSSH | BSD-2-clause | MIT and BSD-3-clause | OpenSSH and BSD-2-clause and BSD-3-clause | GPL-2+ | BSD-3-clause	/usr/bin/dropbear
 e2fsprogs	1.47.0-2+b2	e2fsprogs	1.47.0-2	GPL-2 | LGPL-2 | BSD-3-Clause | Apache-2 | ISC | GPL or MIT-US-export | Kazlib | Latex2e | GPL-2+ with Texinfo exception	/usr/bin/e2fsck
+exfatprogs	1.2.0-1+deb12u1	exfatprogs	1.2.0-1+deb12u1	GPL-2+	/usr/lib/plumos-353m/frontend/bin/fsck.exfat
 fdisk	2.38.1-5+deb12u3	util-linux	2.38.1-5+deb12u3	GPL-2+ | GPL-2 | GPL-3+ | public-domain | BSD-4-clause | MIT | BSD-3-clause | BSLA | LGPL-2+ | LGPL-2.1+ | LGPL | LGPL-3+	/usr/bin/sfdisk
 kmod	30+20221128-1	kmod	30+20221128-1	LGPL-2.1+ | GPL-2+	/usr/bin/depmod
 libacl1	2.3.1-3	acl	2.3.1-3	GPL-2+ | LGPL-2+	/usr/lib/aarch64-linux-gnu/libacl.so.1

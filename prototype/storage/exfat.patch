@@ -1,0 +1,160 @@
+--- a/bin/plumos-mount-sd2
++++ b/bin/plumos-mount-sd2
+@@ -123,25 +123,9 @@
+         "$DEVICE" "$DEVICE_REASON"
+ }
+
+-fat_uuid() {
+-    candidate=$1
+-    signature=$($BB dd if="$candidate" bs=1 skip=82 count=5 2>/dev/null)
+-    if [ "$signature" = FAT32 ]; then
+-        serial_offset=67
+-    else
+-        serial_offset=39
+-    fi
+-    serial=$($BB dd if="$candidate" bs=1 skip="$serial_offset" count=4 2>/dev/null |
+-        $BB od -An -tx1 | $BB tr -d ' \n')
+-    [ "${#serial}" -eq 8 ] || return 1
+-    printf '%s\n' "$serial" | $BB awk '{
+-        printf "%s%s-%s%s\n", substr($0,7,2), substr($0,5,2),
+-               substr($0,3,2), substr($0,1,2)
+-    }' | $BB tr 'a-f' 'A-F'
+-}
+-
+ record_identity() {
+-    uuid=$(fat_uuid "$DEVICE" 2>/dev/null) || return 0
++    uuid=$(blkid -p -s UUID -o value "$DEVICE" 2>/dev/null) || uuid=
++    [ -n "$uuid" ] || { $BB rm -f "$IDENTITY_FILE"; return 0; }
+     label=${REQUESTED_LABEL:-}
+     [ -n "$label" ] || label=$(identity_value label 2>/dev/null) || label=
+     $BB mkdir -p "${IDENTITY_FILE%/*}" || return 1
+@@ -251,6 +235,16 @@
+         printf 'sd2_mount=result-unavailable fallback=sd1\n'
+         return 2
+     fi
++    # Probe only the partition selected by the controller/OS checks above.
++    # blkid -p rejects ambiguous signatures. Never try another filesystem.
++    fs=$(blkid -p -s TYPE -o value "$DEVICE" 2>/dev/null) || fs=
++    case "$fs" in
++        vfat) flags=utf8,shortname=mixed,fmask=0022,dmask=0022,errors=remount-ro ;;
++        exfat) flags=fmask=0022,dmask=0022,errors=remount-ro ;;
++        *)
++            printf 'sd2_mount=result-refused reason=unsupported-filesystem device=%s\n' "$DEVICE" >&2
++            return 1 ;;
++    esac
+     mounted_source=$(mount_source "$SD2_MOUNT")
+     if [ -n "$mounted_source" ]; then
+         if [ "$mounted_source" = "$DEVICE" ]; then
+@@ -273,15 +267,15 @@
+     fi
+
+     $BB mkdir -p "$SD2_MOUNT" "${LOG%/*}"
+-    mount_options="$SD2_ACCESS,utf8,shortname=mixed,fmask=0022,dmask=0022,errors=remount-ro"
+-    if $BB mount -t vfat -o "$mount_options" "$DEVICE" "$SD2_MOUNT"; then
++    mount_options="$SD2_ACCESS,$flags"
++    if $BB mount -t "$fs" -o "$mount_options" "$DEVICE" "$SD2_MOUNT"; then
+         access=$(mount_access "$SD2_MOUNT")
+         printf 'sd2_mount=result-ok device=%s target=%s access=%s\n' \
+             "$DEVICE" "$SD2_MOUNT" "$access" | $BB tee -a "$LOG"
+         return 0
+     fi
+     if [ "$SD2_ACCESS" = rw ] &&
+-        $BB mount -t vfat -o ro,utf8,shortname=mixed,fmask=0022,dmask=0022,errors=remount-ro \
++        $BB mount -t "$fs" -o "ro,$flags" \
+             "$DEVICE" "$SD2_MOUNT"; then
+         printf 'sd2_mount=result-fallback device=%s target=%s requested=rw access=ro\n' \
+             "$DEVICE" "$SD2_MOUNT" | $BB tee -a "$LOG" >&2
+--- a/bin/plumos-storage-health-core
++++ b/bin/plumos-storage-health-core
+@@ -43,7 +43,7 @@
+ if [ -n "$device" ]; then
+     media_key=$(printf '%s' "${device##*/}" | $BB sed 's/[^A-Za-z0-9_.-]/_/g')
+     media_status=$STATE_DIR/media-$media_key.status
+-    if [ -r "$media_status" ]; then
++    if [ -r "$media_status" ] && "$BB" grep -qx "filesystem=$fstype" "$media_status"; then
+         previous_status=$media_status
+     elif [ -r "$STATUS" ]; then
+         previous_device=$($BB awk -F= '$1 == "device" { print $2; exit }' "$STATUS")
+@@ -81,7 +81,12 @@
+         evidence='read-only check refused because media is mounted read-write'
+     else
+         checker=
+-        for candidate in fsck.fat fsck.vfat dosfsck; do
++        case "$fstype" in
++            exfat) set -- "$PLUMOS_ROOT/bin/fsck.exfat" ;;
++            vfat|msdos) set -- fsck.fat fsck.vfat dosfsck ;;
++            *) set -- ;;
++        esac
++        for candidate do
+             if command -v "$candidate" >/dev/null 2>&1; then
+                 checker=$candidate
+                 break
+@@ -89,7 +94,7 @@
+         done
+         if [ -z "$checker" ]; then
+             result=unavailable
+-            evidence='read-only FAT checker is not installed'
++            evidence='read-only filesystem checker is not installed'
+         else
+             check_log=$STATE_DIR/fsck-read-only.log
+             set +e
+@@ -98,9 +103,9 @@
+             set -e
+             "$BB" mv "$check_log.new.$$" "$check_log"
+             case "$check_rc" in
+-                0) result=clean; evidence='read-only FAT check completed clean' ;;
+-                124|137) result=timeout; evidence='read-only FAT check timed out' ;;
+-                *) result=dirty; evidence="read-only FAT check reported rc=$check_rc; no repair attempted" ;;
++                0) result=clean; evidence='read-only filesystem check completed clean' ;;
++                124|137) result=timeout; evidence='read-only filesystem check timed out' ;;
++                *) result=dirty; evidence="read-only filesystem check reported rc=$check_rc; no repair attempted" ;;
+             esac
+         fi
+     fi
+--- a/bin/plumos-sd2-repair
++++ b/bin/plumos-sd2-repair
+@@ -5,7 +5,7 @@
+ MEDIA_ROOT=${PLUMOS_SDCARD_ROOT:-/run/media/sd2}
+ BB=${PLUMOS_BUSYBOX:-/bin/busybox}
+ MOUNTS_FILE=${PLUMOS_MOUNTS_FILE:-/proc/mounts}
+-MOUNT_HELPER=${PLUMOS_SD2_MOUNT_HELPER:-/usr/lib/plumos-353m/manage-sd2}
++MOUNT_HELPER=${PLUMOS_SD2_MOUNT_HELPER:-$PLUMOS_ROOT/bin/plumos-manage-sd2}
+ CHECKER=${PLUMOS_FAT_CHECKER:-$PLUMOS_ROOT/bin/plumos-fsck-fat}
+ TIMEOUT=${PLUMOS_TIMEOUT:-timeout}
+ STATE_DIR=$PLUMOS_ROOT/state/storage-health
+@@ -104,9 +104,10 @@
+     exit 1
+ fi
+ case "$fstype" in
+-    vfat|msdos) ;;
++    vfat|msdos) set -- -a -c "$codepage" ;;
++    exfat) CHECKER=$PLUMOS_ROOT/bin/fsck.exfat; set -- -p ;;
+     *)
+-        write_status unsupported 'SD2 is not FAT32; no repair attempted' "$options"
++        write_status unsupported 'Unsupported SD2 filesystem; no repair attempted' "$options"
+         log "sd2_repair=result-refused reason=unsupported-filesystem filesystem=$fstype"
+         exit 1
+         ;;
+@@ -146,17 +147,17 @@
+
+ log "sd2_repair=stage-check device=$device mode=automatic timeout=120 codepage=$codepage"
+ set +e
+-"$TIMEOUT" 120 "$CHECKER" -a -c "$codepage" "$device" \
++"$TIMEOUT" 120 "$CHECKER" "$@" "$device" \
+     >"$CHECK_LOG.new.$$" 2>&1
+ check_rc=$?
+ set -e
+ "$BB" mv "$CHECK_LOG.new.$$" "$CHECK_LOG"
+
+ case "$check_rc" in
+-    0) result=clean; evidence='FAT32 check completed; no repair was needed'; access=rw ;;
+-    1) result=clean; evidence='FAT32 errors were repaired'; access=rw ;;
+-    124|137) result=timeout; evidence='FAT32 repair timed out; remounted read-only'; access=ro ;;
+-    *) result=dirty; evidence="FAT32 repair failed rc=$check_rc; remounted read-only"; access=ro ;;
++    0) result=clean; evidence='Filesystem check completed; no repair was needed'; access=rw ;;
++    1) result=clean; evidence='Filesystem errors were repaired'; access=rw ;;
++    124|137) result=timeout; evidence='Filesystem repair timed out; remounted read-only'; access=ro ;;
++    *) result=dirty; evidence="Filesystem repair failed rc=$check_rc; remounted read-only"; access=ro ;;
+ esac
+
+ log "sd2_repair=stage-remount device=$device access=$access check_rc=$check_rc"

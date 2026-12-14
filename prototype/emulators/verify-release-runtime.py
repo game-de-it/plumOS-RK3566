@@ -221,9 +221,11 @@ for app_id, label, launcher_id in (
             not entries[0].get("visible", True) or entries[0]["display_name"] != label or
             entries[0]["launch_profile"] != profile):
         raise SystemExit(f"Apps must offer its own MaliSX2 launch entry for {label}")
+require("licenses/exfatprogs.copyright")
 internal_tools = {
     "internal:scraping": ("bin/plumos-thumbnail-scraper", "bin/curl", "scraper/lib/plumos-curl"),
-    "internal:sd2-repair": ("bin/plumos-sd2-repair", "bin/plumos-fsck-fat", "storage-tools/fsck.fat"),
+    "internal:sd2-repair": ("bin/plumos-sd2-repair", "bin/plumos-fsck-fat", "storage-tools/fsck.fat",
+                             "bin/fsck.exfat", "bin/plumos-manage-sd2", "bin/plumos-mount-sd2"),
 }
 for app in apps:
     if app["menu"] != "apps" or not app.get("visible", True):
