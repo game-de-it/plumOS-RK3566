@@ -1,8 +1,33 @@
 diff --git a/yabause/src/sh2core.c b/yabause/src/sh2core.c
-index ce7db65..379034a 100644
 --- a/yabause/src/sh2core.c
 +++ b/yabause/src/sh2core.c
-@@ -2741,12 +2741,11 @@ void FASTCALL MSH2InputCaptureWriteWord(UNUSED u32 addr, UNUSED u16 data)
+@@ -1099,7 +1099,13 @@
+ // Onchip specific
+ //////////////////////////////////////////////////////////////////////////////
+-
++
++/* Scheduler hint, like frtIcIntOwed. Reset on state load as well as boot.
++   Keep it outside the emulated registers and the serialized state. */
++static int slavePolledCapture;
++
+ void OnchipReset(SH2_struct *context) {
++   if (context == SSH2)
++      slavePolledCapture = 0;
+    context->onchip.SMR = 0x00;
+    context->onchip.BRR = 0xFF;
+    context->onchip.SCR = 0x00;
+@@ -1454,6 +1460,10 @@
+          }
+          return;
+       case 0x011:
++         /* Only an actual ICF clear without a pending interrupt is evidence
++            of polling. Ignore initialization writes to an already clear flag. */
++         if (CurrentSH2 == SSH2 && (SSH2->onchip.FTCSR & 0x80) && !(val & 0x80))
++            slavePolledCapture = !(SSH2->onchip.TIER & 0x80) && !SSH2->frtIcIntOwed;
+          CurrentSH2->onchip.FTCSR = (CurrentSH2->onchip.FTCSR & (val & 0xFE)) | (val & 0x1);
+          /* If this clear swallows an ICF behind which a banked (newer) edge
+             is hidden, set ICF again and re-raise the interrupt if needed. */
+@@ -2741,12 +2751,11 @@
     if (MSH2->onchip.TIER & 0x80)
        SH2SendInterrupt(MSH2, (MSH2->onchip.VCRC >> 8) & 0x7F, (MSH2->onchip.IPRB >> 8) & 0xF);
  
@@ -12,21 +37,26 @@ index ce7db65..379034a 100644
 -      returns, so a nested run would re-execute the store. The length is the
 -      cycle difference to the calling SH2. */
 -   if (CurrentSH2->depth < 4 && MSH2->depth == 0 && CurrentSH2 != MSH2) {
-+   /* Catch up only when the capture can raise an interrupt. A masked capture
-+      still updates FTCSR and FICR, but must not execute the other CPU here.
++   /* A masked master capture still updates FTCSR and FICR above,
++      but the master can wait for its next normal time slice.
 +      Never re-enter a CPU that is already executing a store. */
 +   if ((MSH2->onchip.TIER & 0x80) && CurrentSH2->depth < 4 &&
 +       MSH2->depth == 0 && CurrentSH2 != MSH2) {
        const int dyn = SyncDynamic();
        int syncCycle;
        if (dyn)
-@@ -2807,7 +2806,8 @@ void FASTCALL SSH2InputCaptureWriteWord(UNUSED u32 addr, UNUSED u16 data)
+@@ -2805,9 +2814,11 @@
+    if (SSH2->onchip.TIER & 0x80)
+       SH2SendInterrupt(SSH2, (SSH2->onchip.VCRC >> 8) & 0x7F, (SSH2->onchip.IPRB >> 8) & 0xF);
  
-    /* Demand-driven catch-up with a re-entrancy guard, as in
-       MSH2InputCaptureWriteWord. */
+-   /* Demand-driven catch-up with a re-entrancy guard, as in
+-      MSH2InputCaptureWriteWord. */
 -   if (CurrentSH2->depth < 4 && SSH2->depth == 0 && CurrentSH2 != SSH2) {
-+   if ((SSH2->onchip.TIER & 0x80) && CurrentSH2->depth < 4 &&
-+       SSH2->depth == 0 && CurrentSH2 != SSH2) {
++   /* Let the first masked capture run on the normal schedule. Once the
++      slave has acknowledged a masked capture, synchronize further ones
++      even without an IRQ. Only the dynarec credits this nested execution. */
++   if (((SSH2->onchip.TIER & 0x80) || (slavePolledCapture && SyncDynamic())) &&
++       CurrentSH2->depth < 4 && SSH2->depth == 0 && CurrentSH2 != SSH2) {
        const int dyn = SyncDynamic();
        int syncCycle;
        if (dyn)

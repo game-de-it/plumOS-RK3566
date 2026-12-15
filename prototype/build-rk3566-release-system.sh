@@ -87,6 +87,9 @@ if [ -n "${PLUMOS_ARMSX2_BUILD:-}" ]; then
 fi
 if [ -n "${PLUMOS_YABASANSHIRO_PIRRY_BUILD:-}" ]; then
     cp -a "$PLUMOS_YABASANSHIRO_PIRRY_BUILD" "$work/yabasanshiro-pirry"
+else
+    # Earlier SYSTEMs can contain the same upstream revision with a different SH-2 patch.
+    bash "$prototype/emulators/build-yabasanshiro-pirry.sh" "$work/yabasanshiro-pirry"
 fi
 if [ -n "${PLUMOS_YABASANSHIRO_BUILD:-}" ]; then
     install -m755 "$PLUMOS_YABASANSHIRO_BUILD" "$work/yabasanshiro"
@@ -215,11 +218,9 @@ if [ -d /build/armsx2 ]; then
     rm -rf "$frontend/emulator/standalone/armsx2"
     cp -a /build/armsx2 "$frontend/emulator/standalone/armsx2"
 fi
-if [ -d /build/yabasanshiro-pirry ]; then
-    mkdir -p "$frontend/emulator/standalone/yabasanshiro-pirry"
-    install -m755 /build/yabasanshiro-pirry/yabasanshiro-pirry "$frontend/emulator/standalone/yabasanshiro-pirry/"
-    install -m644 /build/yabasanshiro-pirry/{COPYING.txt,SOURCE_COMMIT} "$frontend/emulator/standalone/yabasanshiro-pirry/"
-fi
+mkdir -p "$frontend/emulator/standalone/yabasanshiro-pirry"
+install -m755 /build/yabasanshiro-pirry/yabasanshiro-pirry "$frontend/emulator/standalone/yabasanshiro-pirry/"
+install -m644 /build/yabasanshiro-pirry/{COPYING.txt,SOURCE_COMMIT} "$frontend/emulator/standalone/yabasanshiro-pirry/"
 if [ -f /build/yabasanshiro ]; then
     yaba=emulator/standalone/yabasanshiro/yabasanshiro
     install -m755 /build/yabasanshiro "$frontend/$yaba"
