@@ -23,6 +23,7 @@ Paths below are relative to the root of the SD1 **PLUMOS** volume or SD2. If SD2
 
 `saturn_bios.bin` has priority. To select a different dump, move any earlier file outside `BIOS/`.
 
+- **RetroArch Yabanjin** requires a real BIOS. By default it checks `BIOS/sega_101.bin` for Japan or `BIOS/mpr-17933.bin` for North America and Europe, then `BIOS/saturn_bios.bin`, then the other region’s BIOS.
 - **RetroArch YabaSanshiro** searches entries 1–3 in the same order and requires a BIOS.
 - **RetroArch Beetle Saturn** uses `BIOS/sega_101.bin` for Japanese games and `BIOS/mpr-17933.bin` for North American or European games. The King of Fighters '95 and Ultraman: Hikari no Kyojin Densetsu also require `BIOS/mpr-18811-mx.ic1` and `BIOS/mpr-19367-mx.ic1`, respectively. [Beetle Saturn BIOS](https://docs.libretro.com/library/beetle_saturn/#bios)
 

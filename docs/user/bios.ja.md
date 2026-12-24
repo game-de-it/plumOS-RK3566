@@ -23,6 +23,7 @@
 
 `saturn_bios.bin` は最優先の名前です。別の実機BIOSを選びたい場合は、先に見つかるファイルを `BIOS/` の外へ移してください。
 
+- **RetroArch Yabanjin** は実機BIOSが必要です。日本版は `BIOS/sega_101.bin`、北米・欧州版は `BIOS/mpr-17933.bin` を優先し、該当ファイルがない場合は `BIOS/saturn_bios.bin`、次にもう一方の地域のBIOSを探します。
 - **RetroArchのYabaSanshiro**は、上の1〜3を同じ順で検索します。BIOSは必要です。
 - **RetroArchのBeetle Saturn**は、ゲームの地域に応じて `BIOS/sega_101.bin`（日本）または `BIOS/mpr-17933.bin`（北米・欧州）を使います。『KOF '95』と『ウルトラマン 光の巨人伝説』には、それぞれ別途 `BIOS/mpr-18811-mx.ic1` と `BIOS/mpr-19367-mx.ic1` が必要です。[Beetle SaturnのBIOS情報](https://docs.libretro.com/library/beetle_saturn/#bios)
 

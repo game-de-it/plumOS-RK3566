@@ -5,3 +5,12 @@
 *.img.gz
 .DS_Store
 __pycache__/
+
+# Keep local profiling data and measurement exports out of source control.
+*.gcda
+*.gcno
+*.profraw
+*.profdata
+*yabanjin*profile*.tar*
+*yabanjin*pgo*.tar*
+/docs/validation/*yabanjin*.tsv

@@ -138,3 +138,4 @@ retroarch:virtualjaguar	cores/virtualjaguar_libretro.so	GPLv3	licenses/virtualja
 retroarch:x1	cores/x1_libretro.so	BSD	licenses/x1-LICENSE	https://github.com/libretro/xmil-libretro.git	4cb1e4eaab37321904144d1f1a23b2830268e8df
 retroarch:xrick	cores/xrick_libretro.so	GPLv3	licenses/xrick-LICENSE	https://github.com/libretro/xrick-libretro.git	7ee449e12062ea8d7ca0c945c3a4b63ca0c04268
 retroarch:yabasanshiro	cores/yabasanshiro_libretro.so	GPLv2	licenses/yabasanshiro-LICENSE	https://github.com/libretro/yabause.git	8406a5c11d7b6186a44c7fe48f493e6de5f8cb18
+retroarch:yabanjin	cores/yabanjin_libretro.so	GPL-2.0-or-later	licenses/yabanjin-LICENSE	https://github.com/PitiBatou/yabanjin	29de5c8ba1a323a6d8992e70cf6a2d7b9ee06ec2
