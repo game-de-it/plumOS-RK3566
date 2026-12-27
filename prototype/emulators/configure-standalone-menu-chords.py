@@ -4,6 +4,7 @@ import argparse
 import hashlib
 from pathlib import Path
 import re
+import textwrap
 
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -93,6 +94,30 @@ for launcher, (anchor, log) in bindings.items():
         : >"$work/config/.rk3566-frameskip-v1"
     fi
 ''', 1)
+        # Keep the packaged runner and launcher protocol paired, including
+        # when rebuilding from an older SYSTEM with a legacy runner.
+        runner = root / "emulator/standalone/drastic/runner"
+        handshake = b"PLUMOS_DRASTIC_PRESENTED\0" in runner.read_bytes()
+        start = '    "$BB" rm -f /dev/shm/NDS_SHM /tmp/NDS_SHM\n    drastic_debug_level='
+        stop = "    printf 'drastic_exit=rc-%s"
+        supervisor = Path(__file__).with_name("drastic-startup.sh").read_text()
+        if handshake and "    start_drastic_runner() {" not in source:
+            if source.count(start) != 1 or source.count(stop) != 1:
+                raise SystemExit(f"Unexpected DraStic startup in {path}")
+            begin = source.index(start)
+            end = source.index(stop, begin)
+            launch = source[begin:end]
+            def function(name, first, last):
+                body = launch[launch.index(first):launch.index(last)]
+                return f"    {name}() {{\n" + textwrap.indent(body, "    ") + "    }\n"
+            functions = function("start_drastic_runner", "    drastic_debug_level=", "    runner_ready=0")
+            functions += function("start_drastic_core", "    printf 'drastic_start=", "    # A signal")
+            if functions.count('exec "$BB"') != 2:
+                raise SystemExit(f"Unexpected DraStic loader commands in {path}")
+            functions = functions.replace('exec "$BB"', 'exec "$@" "$BB"').replace("        set +e\n", "")
+            source = source[:begin] + functions + supervisor + source[end:]
+        if handshake != (source.count(supervisor) == 1) or (not handshake and start not in source):
+            raise SystemExit(f"Mismatched DraStic launcher and runner in {path}")
     if addition not in source:
         if source.count(anchor) != 1:
             raise SystemExit(f"Menu binding anchor changed in {path}")

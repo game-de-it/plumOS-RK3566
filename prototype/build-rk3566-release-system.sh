@@ -46,6 +46,7 @@ fi
 docker run --rm --platform linux/arm64 -v "$work/drastic-src:/work" -w /work "$drastic_tools" \
     ./scripts/build-drastic-bubble.sh
 install -m644 "$work/drastic-src/output/drastic/bubble/lib/libSDL2-2.0.so.0" "$work/drastic-sdl.so"
+install -m755 "$work/drastic-src/output/drastic/bubble/runner" "$work/drastic-runner"
 rm -rf "$work/drastic-src"
 if [ -n "${PLUMOS_DRASTIC_RUNNER_BUILD:-}" ]; then
     install -m755 "$PLUMOS_DRASTIC_RUNNER_BUILD" "$work/drastic-runner"

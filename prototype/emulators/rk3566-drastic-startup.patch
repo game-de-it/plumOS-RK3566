@@ -1,0 +1,69 @@
+--- a/runner/runner.c
++++ b/runner/runner.c
+@@ -141,7 +141,8 @@
+     }
+
+-    ftruncate(myrunner.shm.fd, sizeof(shm_buf_t));
++    if (ftruncate(myrunner.shm.fd, sizeof(shm_buf_t)) < 0) return -1;
+
+     myrunner.shm.buf = mmap(NULL, sizeof(shm_buf_t), PROT_READ | PROT_WRITE, MAP_SHARED, myrunner.shm.fd, 0);
++    if (myrunner.shm.buf == MAP_FAILED) return -1;
+     trace("shm buf=%p\n", myrunner.shm.buf);
+
+@@ -303,4 +304,12 @@
+     }
+
++    /* Publish readiness only after both GLES and the mapping are usable. */
++    const char *ready = getenv("PLUMOS_DRASTIC_READY");
++    const char *presented = getenv("PLUMOS_DRASTIC_PRESENTED");
++    if (ready) {
++        int fd = open(ready, O_WRONLY | O_CREAT | O_EXCL, 0600);
++        if (fd < 0) return NULL;
++        close(fd);
++    }
+     __atomic_store_n(&running, 1, __ATOMIC_RELEASE);
+     while (__atomic_load_n(&running, __ATOMIC_ACQUIRE)) {
+@@ -443,4 +452,9 @@
+             }
+             SDL_GL_SwapWindow(myrunner.sdl2.win);
++            if (frame_cnt == 1 && presented) {
++                int fd = open(presented, O_WRONLY | O_CREAT | O_EXCL, 0600);
++                if (fd < 0) return NULL;
++                close(fd);
++            }
+
+             glActiveTexture(GL_TEXTURE0);
+@@ -509,30 +523,7 @@
+     trace("log level \"%s\"\n", DEBUG_LEVEL_STR[nds_debug_level]);
+
+-    pthread_create(&id, NULL, runner_handler, NULL);
+-
+-    /* Bubble can need more than one second to acquire DRM and initialize GLES.
+-     * Wait for the ARMHF producer's first frame without racing the launcher's
+-     * shared-memory readiness probe. */
+-    for (int startup_wait = 0; startup_wait < 200 && frame_cnt == 0; startup_wait++) {
+-        usleep(50000);
+-    }
+-
+-    if (frame_cnt == 0) {
+-        __atomic_store_n(&running, 0, __ATOMIC_RELEASE);
+-        error("no receive any frame from emulator\n");
+-
+-#if defined(TRIMUI_BRICK)
+-        system("kill -9 `pidof ld-linux-armhf.so.3`");
+-#endif
+-
+-#if defined(GKD_PIXEL2)
+-        system("kill -9 `pidof drastic`");
+-#endif
+-
+-        error("killed emulator\n");
+-    }
++    /* Only the launcher owns both child PIDs and can safely retry. */
++    if (pthread_create(&id, NULL, runner_handler, NULL) != 0) return 1;
+     pthread_join(id, NULL);
+-
+-    return 0;
++    return frame_cnt == 0;
+ }
+-

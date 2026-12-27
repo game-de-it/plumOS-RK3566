@@ -32,9 +32,13 @@ if digest(runtime / "drastic") != "caecd505c79ebb56701906e64bc9f487d9fcb03c06cb8
 data = library.read_bytes()
 if data[:5] != b"\x7fELF\x01" or data[18:20] != b"\x28\x00" or b"PLUMOS_DRASTIC_RGB30_CHORD\0" not in data:
     raise SystemExit("Expected DraStic's armhf SDL with menu support")
+runner = runtime / "runner"
+if b"PLUMOS_DRASTIC_PRESENTED\0" not in runner.read_bytes():
+    raise SystemExit("DraStic requires a runner with first-frame notification")
 sdl.write_bytes(data)
 meta = json.loads(manifest.read_text())
 meta["source_built_integration"][sdl.name] = digest(sdl)
+meta["source_built_integration"]["runner"] = digest(runner)
 manifest.write_text(json.dumps(meta, indent=2) + "\n")
-refresh(inventory, runtime, [sdl, manifest])
-refresh(root / "components/standalone/checksums.sha256", root, [sdl, manifest, inventory])
+refresh(inventory, runtime, [runner, sdl, manifest])
+refresh(root / "components/standalone/checksums.sha256", root, [runner, sdl, manifest, inventory])
