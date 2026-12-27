@@ -33,6 +33,7 @@ cp "$scripts/rk3566-drastic-os-cpu-policy.patch" "$destination/package/standalon
 cp "$scripts/rk3566-drastic-rgb10max3-panel.patch" "$destination/package/standalone-bubble/patches/drastic/rk3566-rgb10max3-panel.patch"
 cp "$scripts/rk3566-drastic-orientation.patch" "$destination/package/standalone-bubble/patches/drastic/rk3566-orientation.patch"
 cp "$scripts/rk3566-drastic-startup.patch" "$destination/package/standalone-bubble/patches/drastic/rk3566-startup.patch"
+cp "$scripts/rk3566-drastic-background.patch" "$destination/package/standalone-bubble/patches/drastic/rk3566-background.patch"
 cp "$scripts/rg353m-openbor-input.patch" "$destination/package/standalone-bubble/patches/openbor/rg353m-input.patch"
 cp "$scripts/yabasanshiro-fit-drawable.patch" "$destination/package/standalone-bubble/patches/yabasanshiro/"
 cp "$scripts/quicknes-rg353m.patch" "$destination/patches/libretro-cores-bubble/"
@@ -151,7 +152,8 @@ replace("scripts/build-drastic-bubble.sh",
         '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-os-cpu-policy.patch"\n'
         '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-rgb10max3-panel.patch"\n'
         '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-orientation.patch"\n'
-        '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-startup.patch"', 1)
+        '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-startup.patch"\n'
+        '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-background.patch"', 1)
 replace("scripts/build-drastic-bubble.sh",
         '    SDL2_SHA256="$(sha256sum "$SOURCE_LIB_ROOT/libSDL2-2.0.so.0" | awk \'{ print $1 }\')"',
         '    SDL2_SHA256="$(sha256sum "$SOURCE_LIB_ROOT/libSDL2-2.0.so.0" | awk \'{ print $1 }\')"\n'

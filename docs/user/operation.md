@@ -83,6 +83,22 @@ On RG ARC-S and RG ARC-D, `SA: MUPEN64PLUS-GLIDEN64` maps the D-pad to both the 
 
 **Game-specific settings take priority over the defaults.** If a game ignores your new defaults, launch it, select **Change Options → Delete game-specific config**, then restart the game. This removes all custom settings for that game, including settings unrelated to the screen layout.
 
+### Change the DraStic background
+
+On builds with custom background support, the margins in dual-screen layouts are black by default. The public v0.2.6 release does not include this feature.
+
+1. Prepare a **640 × 480 pixel PNG (up to 4 MiB)**. Use the same landscape orientation on every device. The system handles display rotation.
+2. Exit the game. On the **PLUMOS** drive on SD1, create a folder named `DraStic` inside `Images`. Use SD1 even if your games are on SD2. For [SFTP](network.md), use `/storage/user/Images/DraStic/`.
+3. Save your image as `background.png` and launch the game. For different backgrounds in each layout, put the optional files below in the same folder.
+
+| File | Layout | Visible area |
+| --- | --- | --- |
+| `vertical.png` | Stacked screens | 160 pixels on each side |
+| `horizontal.png` | Side-by-side screens | 120 pixels each at the top and bottom |
+| `background.png` | Shared fallback for either layout | Margins of the selected layout |
+
+The game screens cover the center of the image. Single-screen mode covers the entire background. If the layout-specific file cannot be loaded, DraStic tries the shared image, then falls back to black. To restore black margins, move these files out of the folder and relaunch the game.
+
 ## Analog controls for PSP and PS2 on RG ARC
 
 The RG ARC-S and RG ARC-D have no physical analog sticks. In PPSSPP and ARMSX2, the D-pad sends digital directions by default. A game's menus and face buttons can work even when analog-only movement or steering does not respond.

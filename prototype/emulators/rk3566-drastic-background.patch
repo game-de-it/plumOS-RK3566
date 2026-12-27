@@ -1,0 +1,60 @@
+--- a/sdl2/src/video/nds/nds_video.c
++++ b/sdl2/src/video/nds/nds_video.c
+@@ -6034,6 +6034,31 @@
+ }
+ #endif
+
++#if defined(GKD_MINIPLUS)
++/* All RK3566 panels share the 640x480 canvas before runner rotation.
++ * Limit both file size and dimensions before decoding user-supplied PNGs. */
++static SDL_Surface *rk3566_background(const char *name)
++{
++    static const unsigned char header[] = {
++        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 'I', 'H', 'D', 'R',
++        0, 0, 2, 128, 0, 0, 1, 224
++    };
++    unsigned char bytes[sizeof(header)];
++    char path[MAX_PATH];
++    SDL_RWops *src;
++    snprintf(path, sizeof(path), "/storage/user/Images/DraStic/%s.png", name);
++    src = SDL_RWFromFile(path, "rb");
++    if (!src) return NULL;
++    if (SDL_RWsize(src) > 4 * 1024 * 1024 ||
++        SDL_RWread(src, bytes, 1, sizeof(bytes)) != sizeof(bytes) ||
++        memcmp(bytes, header, sizeof(header)) || SDL_RWseek(src, 0, RW_SEEK_SET) != 0) {
++        SDL_RWclose(src);
++        return NULL;
++    }
++    return IMG_Load_RW(src, 1);
++}
++#endif
++
+ static int load_bg_image(void)
+ {
+     int w = 0;
+@@ -6090,6 +6114,17 @@
+             myvideo.layout.mode[cur_mode_sel].bg[cur_bg_sel].path
+         );
+
++#if defined(GKD_MINIPLUS)
++        /* Leave the black fill intact if neither optional image is usable. */
++        if (cur_mode_sel == LAYOUT_MODE_N5 || cur_mode_sel == LAYOUT_MODE_N7) {
++            t = rk3566_background(cur_mode_sel == LAYOUT_MODE_N5 ? "vertical" : "horizontal");
++            if (!t) t = rk3566_background("background");
++            if (t) {
++                SDL_BlitSurface(t, NULL, myvideo.layout.bg, NULL);
++                SDL_FreeSurface(t);
++            }
++        }
++#else
+         if (myvideo.layout.mode[cur_mode_sel].bg[cur_bg_sel].path[0]) {
+ #if defined(MOTO_XT897) || defined(FXTEC_QX1000)
+             SDL_Rect srt = { 0, 0, LAYOUT_BG_W, LAYOUT_BG_H };
+@@ -6158,6 +6193,7 @@
+             }
+ #endif
+         }
++#endif
+     }
+     else {
+         trace("same as previous bg image, do nothing\n");
