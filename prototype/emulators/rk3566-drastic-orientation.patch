@@ -1,0 +1,29 @@
+--- a/sdl2/src/video/nds/nds_video.c
++++ b/sdl2/src/video/nds/nds_video.c
+@@ -2001,2 +2001,18 @@
+-
++
++#if defined(GKD_MINIPLUS)
++    /* The RK3566 build uses this SDL backend on every board. DraStic
++     * r2.5.0.4 stores Screen orientation in the active config at +1100
++     * (ARM build caecd505, verified at packaging). Read the live field
++     * so global, game-specific and unsaved menu changes all work. */
++    if (myhook.var.system.config.base && !myvideo.menu.sdl2.enable) {
++        const volatile uint32_t *orientation = (const volatile uint32_t *)
++            ((const uint8_t *)myhook.var.system.config.base + 1100);
++        switch (*orientation) {
++        case 0: myconfig.layout.mode.sel = LAYOUT_MODE_N5; break; /* stacked */
++        case 1: myconfig.layout.mode.sel = LAYOUT_MODE_N7; break; /* side by side */
++        case 2:
++        case 3: myconfig.layout.mode.sel = LAYOUT_MODE_N3; break; /* full screen */
++        }
++    }
++#endif
+     cur_ff_sel = (myvideo.lcd.status & NDS_STATE_FAST);
+@@ -2158,3 +2174,5 @@
+         }
+-        else {
++        /* The RK3566 runner already displays upright. Keep the upper
++         * LCD above or to the left of the touch LCD in paired layouts. */
++        else if (cur_mode_sel != LAYOUT_MODE_N5 && cur_mode_sel != LAYOUT_MODE_N7) {
+             drt.y = (SCREEN_H - drt.y) - drt.h;

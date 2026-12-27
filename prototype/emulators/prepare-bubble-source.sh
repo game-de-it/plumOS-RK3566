@@ -31,6 +31,7 @@ cp "$scripts/rk3566-drastic-fps-overlay.patch" "$destination/package/standalone-
 cp "$scripts/rk3566-drastic-render-queue.patch" "$destination/package/standalone-bubble/patches/drastic/rk3566-render-queue.patch"
 cp "$scripts/rk3566-drastic-os-cpu-policy.patch" "$destination/package/standalone-bubble/patches/drastic/rk3566-os-cpu-policy.patch"
 cp "$scripts/rk3566-drastic-rgb10max3-panel.patch" "$destination/package/standalone-bubble/patches/drastic/rk3566-rgb10max3-panel.patch"
+cp "$scripts/rk3566-drastic-orientation.patch" "$destination/package/standalone-bubble/patches/drastic/rk3566-orientation.patch"
 cp "$scripts/rg353m-openbor-input.patch" "$destination/package/standalone-bubble/patches/openbor/rg353m-input.patch"
 cp "$scripts/yabasanshiro-fit-drawable.patch" "$destination/package/standalone-bubble/patches/yabasanshiro/"
 cp "$scripts/quicknes-rg353m.patch" "$destination/patches/libretro-cores-bubble/"
@@ -131,6 +132,11 @@ replace(retroarch, clean,
 
 replace("scripts/build-portmaster-bubble.sh",
         'ZIP_VERSION="3.0-13"', 'ZIP_VERSION="3.0-13+deb12u1"', 1)
+# The SDL layout hook depends on the pinned ARM core's config structure.
+replace("scripts/build-drastic-bubble.sh",
+        'if [ -z "$PREBUILT_LIB_ROOT" ]; then',
+        'verify_sha256 caecd505c79ebb56701906e64bc9f487d9fcb03c06cb8b113a9165e2ca7c016d "$RELEASE_DIR/drastic/drastic"\n'
+        'if [ -z "$PREBUILT_LIB_ROOT" ]; then', 1)
 replace("scripts/build-drastic-bubble.sh",
         'git -C "$SOURCE_DIR" apply --ignore-space-change --ignore-whitespace "$PATCH"',
         'git -C "$SOURCE_DIR" apply --ignore-space-change --ignore-whitespace "$PATCH"\n'
@@ -142,7 +148,8 @@ replace("scripts/build-drastic-bubble.sh",
         '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-fps-overlay.patch"\n'
         '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-render-queue.patch"\n'
         '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-os-cpu-policy.patch"\n'
-        '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-rgb10max3-panel.patch"', 1)
+        '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-rgb10max3-panel.patch"\n'
+        '    git -C "$SOURCE_DIR" apply "$ROOT_DIR/package/standalone-bubble/patches/drastic/rk3566-orientation.patch"', 1)
 replace("scripts/build-drastic-bubble.sh",
         '    SDL2_SHA256="$(sha256sum "$SOURCE_LIB_ROOT/libSDL2-2.0.so.0" | awk \'{ print $1 }\')"',
         '    SDL2_SHA256="$(sha256sum "$SOURCE_LIB_ROOT/libSDL2-2.0.so.0" | awk \'{ print $1 }\')"\n'

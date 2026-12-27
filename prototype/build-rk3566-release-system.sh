@@ -37,6 +37,16 @@ fi
 if [ -n "${PLUMOS_PICOARCH_BUILD:-}" ]; then
     install -m755 "$PLUMOS_PICOARCH_BUILD" "$work/picoarch"
 fi
+# Rebuild the ARM32 display integration even when the base predates this layout fix.
+bash "$prototype/emulators/prepare-bubble-source.sh" "$upstream" "$work/drastic-src"
+drastic_tools=${PLUMOS_DRASTIC_TOOLS_IMAGE:-plumos-rk3566-bubble-core-tools:ec81d42}
+if [ -z "${PLUMOS_DRASTIC_TOOLS_IMAGE:-}" ] && ! docker image inspect "$drastic_tools" >/dev/null 2>&1; then
+    docker build --platform linux/arm64 -t "$drastic_tools" "$work/drastic-src/docker/plumos-bubble-core-tools"
+fi
+docker run --rm --platform linux/arm64 -v "$work/drastic-src:/work" -w /work "$drastic_tools" \
+    ./scripts/build-drastic-bubble.sh
+install -m644 "$work/drastic-src/output/drastic/bubble/lib/libSDL2-2.0.so.0" "$work/drastic-sdl.so"
+rm -rf "$work/drastic-src"
 if [ -n "${PLUMOS_DRASTIC_RUNNER_BUILD:-}" ]; then
     install -m755 "$PLUMOS_DRASTIC_RUNNER_BUILD" "$work/drastic-runner"
 fi
@@ -180,6 +190,7 @@ update_binary /build/panel-sdl2.so lib/rgb10max3/libSDL2-2.0.so.0 pyxel
 update_binary /build/panel-rga.so lib/rgb10max3/librga.so.2 pyxel
 update_binary /build/picoarch picoarch/bin/picoarch picoarch
 update_binary /build/drastic-runner emulator/standalone/drastic/runner standalone
+python3 /prototype/emulators/install-drastic-sdl.py "$frontend" /build/drastic-sdl.so
 update_binary /build/NextCommander apps/nextcommander/bin/NextCommander nextcommander
 update_binary /build/music-player apps/music-player/bin/plumos-music-player.bin music-player
 if [ -f /build/plumos-ggfe ]; then
