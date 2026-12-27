@@ -62,6 +62,27 @@ On RG ARC-S and RG ARC-D, the D-pad also drives the left analog stick in RetroAr
 
 On RG ARC-S and RG ARC-D, `SA: MUPEN64PLUS-GLIDEN64` maps the D-pad to both the N64 Control Stick and D-pad. The handheld's `A` and `B` map to the N64 `A` and `B`. `X`, `Z`, `Y`, and `C` map to C-Up, C-Down, C-Left, and C-Right respectively. Press `SELECT + START` to return to the frontend.
 
+## Change and save the DraStic screen layout
+
+> The public v0.2.6 release can stay in single-screen mode even after you change the setting. These steps apply to builds with the layout fix.
+
+1. While playing a Nintendo DS game, open the menu using the DraStic shortcut in the [device table](#emulator-menus-by-device).
+2. Go to **Change Options → Screen orientation** and press left or right on the D-pad to choose a layout.
+
+   | Setting | Layout |
+   | --- | --- |
+   | `vertical` | Stack the two screens vertically. |
+   | `horizontal` | Place the screens side by side, with the upper DS screen on the left by default. |
+   | `single` | Enlarge one screen to fill the display. |
+
+3. Scroll to the bottom of **Change Options** and choose how to save your settings.
+   - **Current game only** — `Exit: save for this game`
+   - **Default for all games** — `Exit: save for all games`
+   - **Try without saving** — `Exit without saving`
+4. Select **Return to game**. During play, press `R2` to swap the two screens or switch to the other screen in single-screen mode.
+
+**Game-specific settings take priority over the defaults.** If a game ignores your new defaults, launch it, select **Change Options → Delete game-specific config**, then restart the game. This removes all custom settings for that game, including settings unrelated to the screen layout.
+
 ## Analog controls for PSP and PS2 on RG ARC
 
 The RG ARC-S and RG ARC-D have no physical analog sticks. In PPSSPP and ARMSX2, the D-pad sends digital directions by default. A game's menus and face buttons can work even when analog-only movement or steering does not respond.

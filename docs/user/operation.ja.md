@@ -62,6 +62,27 @@ RG ARC-S・RG ARC-DでRetroArchのN64コア（Mupen64Plus-Next、ParaLLEl N64、
 
 RG ARC-S・RG ARC-Dの `SA: MUPEN64PLUS-GLIDEN64` では、十字キーをN64のControl Stickと十字キーに割り当てます。本体の `A`・`B` はN64の `A`・`B`、`X`・`Z`・`Y`・`C` は順にCボタンの上・下・左・右です。`SELECT＋START` でフロントエンドに戻ります。
 
+## DraSticの画面レイアウトを変更して保存する
+
+> v0.2.6の公開版では、設定を変更しても1画面のままになる問題があります。以下は修正版での手順です。
+
+1. Nintendo DSのゲーム中に、[機種別の操作表](#機種別のエミュレータメニュー)の「DraStic」欄にあるボタンでメニューを開きます。
+2. **Change Options → Screen orientation** にカーソルを合わせ、十字キーの左右で表示を選びます。
+
+   | 設定値 | 表示 |
+   | --- | --- |
+   | `vertical` | 上下に2画面を並べます。 |
+   | `horizontal` | 左右に2画面を並べます。通常は左がDSの上画面です。 |
+   | `single` | 片方の画面を大きく表示します。 |
+
+3. **Change Options** の一番下まで移動し、保存範囲に合わせて次の項目を選びます。
+   - **このゲームだけ** — `Exit: save for this game`
+   - **全ゲーム共通の初期設定** — `Exit: save for all games`
+   - **保存せずに試す** — `Exit without saving`
+4. **Return to game** でゲームに戻ります。プレイ中に `R2` を押すと、2画面表示では配置が入れ替わり、1画面表示ではもう一方の画面に切り替わります。
+
+**ゲーム別の設定が共通設定より優先されます。** 特定のゲームだけ共通設定が反映されない場合は、そのゲームを起動し、**Change Options → Delete game-specific config** で個別設定を削除してからゲームを起動し直してください。画面配置以外の個別設定も削除されます。
+
 ## RG ARCのPSP・PS2でアナログ操作を使う
 
 RG ARC-S・RG ARC-Dには物理アナログスティックがありません。PPSSPPとARMSX2では、既定の十字キーはゲーム機の十字キーとして動作します。メニューや決定ボタンが効いていても、アナログ入力を使うゲームではキャラクターの移動や車の操舵に反応しないことがあります。
