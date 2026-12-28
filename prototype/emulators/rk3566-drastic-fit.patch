@@ -1,0 +1,86 @@
+--- a/runner/runner.c
++++ b/runner/runner.c
+@@ -165,9 +165,30 @@
+ }
+
++/* The SDL backend places both LCDs inside 640x480. Fit only the
++ * active rectangle; menus, overlays and artwork retain the full canvas. */
++static SDL_Rect canvas_view, stacked_view, paired_view;
++
++static SDL_Rect fit_view(int w, int h, int rotation, int src_w, int src_h)
++{
++    int x = rotation ? src_h : src_w;
++    int y = rotation ? src_w : src_h;
++    int vw = w, vh = h;
++    if (w * y > h * x)
++        vw = (h * x + y / 2) / y;
++    else
++        vh = (w * y + x / 2) / x;
++    return (SDL_Rect){ (w - vw) / 2, (h - vh) / 2, vw, vh };
++}
++
++static void use_view(SDL_Rect view)
++{
++    glViewport(view.x, view.y, view.w, view.h);
++}
++
+ static int init_gles(void)
+ {
+     int r = 0;
+-    int drawable_w, drawable_h, view_w, view_h;
+-    int rotation, canvas_w, canvas_h;
++    int drawable_w, drawable_h;
++    int rotation;
+
+     trace("call %s()\n", __func__);
+@@ -252,15 +273,10 @@
+     SDL_GL_GetDrawableSize(myrunner.sdl2.win, &drawable_w, &drawable_h);
+     rotation = drawable_w < drawable_h ? portrait_rotation() : 0;
+-    canvas_w = rotation ? R_LCD_H : R_LCD_W;
+-    canvas_h = rotation ? R_LCD_W : R_LCD_H;
+     glUniform1i(glGetUniformLocation(myrunner.gles.object, "panel_rotation"),
+                rotation);
+-    view_w = drawable_w;
+-    view_h = view_w * canvas_h / canvas_w;
+-    if (view_h > drawable_h) {
+-        view_h = drawable_h;
+-        view_w = view_h * canvas_w / canvas_h;
+-    }
+-    glViewport((drawable_w - view_w) / 2, (drawable_h - view_h) / 2, view_w, view_h);
++    canvas_view = fit_view(drawable_w, drawable_h, rotation, R_LCD_W, R_LCD_H);
++    stacked_view = fit_view(drawable_w, drawable_h, rotation, R_LCD_W / 2, R_LCD_H);
++    paired_view = fit_view(drawable_w, drawable_h, rotation, R_LCD_W, R_LCD_H / 2);
++    use_view(canvas_view);
+     glClear(GL_COLOR_BUFFER_BIT);
+     glVertexAttribPointer(myrunner.gles.vert.tex_pos, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(GLfloat), fg_vertices);
+@@ -399,4 +415,17 @@
+             }
+
++            if (myrunner.shm.buf->tex == TEXTURE_LCD0 ||
++                myrunner.shm.buf->tex == TEXTURE_LCD1) {
++                /* Undo the half-width/height padding before panel rotation.
++                 * The two LCDs share an edge at clip coordinate zero. */
++                if (myrunner.shm.buf->layout == LAYOUT_MODE_N5) {
++                    use_view(stacked_view);
++                    for (int v = 0; v < 4; ++v) fg_vertices[v * 5] *= 2.0f;
++                } else if (myrunner.shm.buf->layout == LAYOUT_MODE_N7) {
++                    use_view(paired_view);
++                    for (int v = 0; v < 4; ++v) fg_vertices[v * 5 + 1] *= 2.0f;
++                }
++            }
++
+             if (((myrunner.shm.buf->layout == LAYOUT_MODE_N0) ||
+                 (myrunner.shm.buf->layout == LAYOUT_MODE_N1)) &&
+@@ -424,4 +453,5 @@
+             glVertexAttribPointer(myrunner.gles.vert.tex_coord, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(GLfloat), &fg_vertices[3]);
+             glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, vert_indices);
++            use_view(canvas_view);
+
+             if (((myrunner.shm.buf->layout == LAYOUT_MODE_N0) ||
+@@ -458,4 +488,6 @@
+             }
+
++            /* A previous layout can extend beyond the menu/background. */
++            glClear(GL_COLOR_BUFFER_BIT);
+             glActiveTexture(GL_TEXTURE0);
+             glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
