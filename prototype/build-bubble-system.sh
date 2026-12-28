@@ -57,6 +57,7 @@ cp -R "$frontend"/{config,factory-defaults,fonts,share,themes} "$payload/fronten
 install -m 755 "$stage/compiled/"{plumos-controller-ui,plumos-library-scan,plumos-text-ui,plumos-frontend} "$payload/frontend/bin/"
 bash "$prototype/update/build-display.sh" "$payload/frontend/bin"
 install -m 644 "$prototype/backup/sd2.py" "$payload/frontend/bin/sd2.py"
+install -m 644 "$prototype/update/online.py" "$payload/frontend/bin/online.py"
 install -m 755 "$prototype/system/usr/lib/plumos-353m/"{start-frontend,start-adb,mount-frontend,runtime-quiesce} "$payload/"
 install -m 755 "$prototype/boot-system/manage-sd2" "$payload/"
 install -m 755 "$frontend/bin/"{plumos-bubble-mount-sd2,plumos-library-index-media,plumos-factory-reset,plumos-time-sync,plumos-display-control} \

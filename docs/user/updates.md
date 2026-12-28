@@ -8,17 +8,30 @@ Open **START → System Settings → INFORMATION**. **plumOS** shows the version
 
 | Current version or goal | What to do |
 | --- | --- |
-| Update game-related features on a device already running `0.2.3` | Apply the `0.2.4` package below. |
+| Online Update is available and the device has internet access | Check the next version with **Online Update**. |
+| No Wi-Fi or no Online Update menu | Use **System Update** with a file on SD1. |
 | Move saves to the new common image | Update the old SD1 on a supported device first. [Back up to SD2](storage.md#saves-and-backups), boot the new SD1 and restore from the same SD2. |
 | Start a device that cannot boot the old card, or get new hardware detection and boot support | [Write the common image](install.md) to a spare card. Runtime updates leave the boot area, kernel and hardware definitions in place. |
 | Running `0.2.0` through `0.2.2` | Start with the next version in `0.2.0 → 0.2.1 → 0.2.2 → 0.2.3 → 0.2.4`. Check each version after reboot before continuing. |
 | Running `0.1.x` | [Back up your data](storage.md#saves-and-backups) and install the common image. |
-| **plumOS** already shows `0.2.4` | No need to reapply the same version. |
 
-## From v0.2.3 to v0.2.4
+## Update over the internet (Online Update)
+
+Public releases through v0.2.7 do not include this menu. To get started, use **System Update** one release at a time or boot a common image that includes Online Update. Both methods reject reinstalls of the same version and downgrades.
+
+1. Save and exit the game. Back up important data, connect power and check Wi-Fi and the system clock.
+2. Choose **START → System Settings → Online Update**. The device checks stable GitHub releases and shows the installed version, next version and download size. **Up to date** means no update is needed.
+3. **Back** is selected first. Press B to leave without downloading. To proceed, choose **Download and restart** and press A.
+4. The device checks the SHA-256 digest, signature and source version before restarting automatically. Keep power on and leave the cards inserted until the frontend returns. Check **plumOS** in **INFORMATION**. Repeat for each subsequent version.
+
+For connection errors, check the network and clock. For space errors, free space on SD1. Failed verification prevents installation. Check the [release instructions](https://github.com/game-de-it/plumOS-RK3566/releases) before retrying. Online downloads use a separate `updates/.online/` folder on SD1. Place manual updates directly in `updates/` as before.
+
+## Update from SD1 (System Update)
+
+This example updates v0.2.3 to v0.2.4. For other versions use the filename specified in the target release.
 
 1. Save in-game and quit the emulator. To safeguard important files before updating, [copy them to a computer manually](storage.md#saves-and-backups). The SD2 backup menu becomes available after updating to v0.2.4.
-2. Once published, open **v0.2.4 → Assets** on [GitHub Releases](https://github.com/game-de-it/plumOS-RK3566/releases). Save `plumos-rk3566-runtime-0.2.4.tar.gz` and its matching `.sha256` file together. **Keep the archive compressed and its filename unchanged.**
+2. Open **v0.2.4 → Assets** on [GitHub Releases](https://github.com/game-de-it/plumOS-RK3566/releases). Save `plumos-rk3566-runtime-0.2.4.tar.gz` and its matching `.sha256` file together. **Keep the archive compressed and its filename unchanged.**
 3. Run the command below in your download folder. On Windows, compare the 64 characters in `Hash` with the first 64 in the checksum file, ignoring case. On macOS or Linux, look for `OK`. Download both files again if they differ.
 
 | OS | Command |

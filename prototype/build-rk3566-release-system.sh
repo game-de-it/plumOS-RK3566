@@ -157,6 +157,7 @@ for program in plumos-controller-ui plumos-library-scan plumos-text-ui plumos-fr
 done
 install -m755 /build/plumos-update-display "$frontend/bin/"
 install -m644 /prototype/backup/sd2.py "$frontend/bin/sd2.py"
+install -m644 /prototype/update/online.py "$frontend/bin/online.py"
 install -m644 /build/source/package/frontend-bubble/plumos/share/frontend/lang/*.lang \
     "$frontend/share/frontend/lang/"
 if [ -f /build/retroarch ]; then

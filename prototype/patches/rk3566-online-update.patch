@@ -1,0 +1,162 @@
+--- a/src/frontend/plumos_controller_ui.c
++++ b/src/frontend/plumos_controller_ui.c
+@@ -640,4 +640,5 @@
+   SETTINGS_CATEGORY_SYSTEM_TIME_MANUAL,
+   SETTINGS_CATEGORY_SYSTEM_INFORMATION,
++  SETTINGS_CATEGORY_ONLINE,
+   SETTINGS_CATEGORY_BACKUP,
+   SETTINGS_CATEGORY_BACKUP_CREATE,
+@@ -724,4 +725,6 @@
+   char uv_active[8];
+   enum settings_category settings_category;
++  char online_from[24], online_to[24], online_notice[80];
++  unsigned long online_size;
+   int backup_mask;
+   char backup_stamp[16], backup_notice[96];
+@@ -6252,4 +6255,6 @@
+     return SETTING_CONTROL_READONLY;
+   }
++  if (!strcmp(id, "online_update") || !strcmp(id, "ota_back") || !strcmp(id, "ota_install"))
++    return SETTING_CONTROL_ACTION;
+   if (!strcmp(id, "bk_create_page") || !strcmp(id, "bk_restore_page") ||
+       !strcmp(id, "bk_save") || !strcmp(id, "bk_load") || !strcmp(id, "bk_delete"))
+@@ -6392,4 +6397,6 @@
+     return tr(ui, "settings.category.system_information",
+               "System Settings - INFORMATION");
++  case SETTINGS_CATEGORY_ONLINE:
++    return "Online Update";
+   case SETTINGS_CATEGORY_BACKUP:
+     return "Backup & Restore";
+@@ -6744,4 +6751,5 @@
+            runtime_version, system_version);
+   add_setting_entry(ui, "system_update", "System Update", value);
++  add_setting_entry(ui, "online_update", "Online Update", "");
+   add_setting_entry(ui, "system_backup", "Backup & Restore", "");
+   add_setting_entry(ui, "system_factory_reset", "Factory Reset", "");
+@@ -7330,4 +7338,16 @@
+   case SETTINGS_CATEGORY_SYSTEM_FACTORY_RESET:
+     add_system_factory_reset_entries(ui);
++    break;
++  case SETTINGS_CATEGORY_ONLINE:
++    add_setting_entry(ui, "ota_back", "Back", "");
++    if (ui->online_size) {
++      char summary[80];
++      snprintf(summary, sizeof(summary), "%s -> %s (%.1f MiB)",
++               ui->online_from, ui->online_to, ui->online_size / 1048576.0);
++      add_setting_entry(ui, "ota_install", "Download and restart", "");
++      add_setting_entry(ui, "ota_info", summary, "");
++    } else {
++      add_setting_entry(ui, "ota_info", ui->online_notice, "");
++    }
+     break;
+   case SETTINGS_CATEGORY_BACKUP:
+@@ -10189,4 +10209,8 @@
+   out[0] = '\0';
+   if (!entry) {
++    return;
++  }
++  if (ui->settings_category == SETTINGS_CATEGORY_ONLINE) {
++    snprintf(out, out_size, "%s%s", control == SETTING_CONTROL_ACTION ? "[A] " : "", entry->display_name);
+     return;
+   }
+@@ -10486,4 +10510,7 @@
+       copy_string(line1, line1_size, "Transfer saves, states and FE settings.");
+       copy_string(line2, line2_size, "Requires a second SD card.");
++    } else if (strcmp(id, "online_update") == 0) {
++      copy_string(line1, line1_size, "Check GitHub for the next update.");
++      copy_string(line2, line2_size, "Requires internet. SD: System Update.");
+     } else if (strcmp(id, "system_update") == 0) {
+       copy_string(line1, line1_size, "Install a signed RK3566 runtime update.");
+@@ -10684,4 +10711,8 @@
+       copy_string(help2, sizeof(help2), keys);
+     }
++    if (ui->settings_category == SETTINGS_CATEGORY_ONLINE) {
++      copy_string(help1, sizeof(help1), ui->online_size ? "Back up saves before updating." : ui->online_notice);
++      copy_string(help2, sizeof(help2), ui->online_size ? "Keep power on during update." : "B: back");
++    }
+     ui_printf(ui, "footer1=%s\n", help1);
+     ui_printf(ui, "footer2=%s\n", help2);
+@@ -12787,4 +12818,58 @@
+   set_status(ui, "power action returned non-zero; see frontend-power-action.log");
+   return 0;
++}
++
++static void online_update(struct ui_state *ui, int install) {
++  char command[512], args[100] = "check", line[128];
++  int verified = 0;
++  if (install) {
++    if (!ui->online_size) return;
++    snprintf(args, sizeof(args), "install %s %s %lu",
++             ui->online_from, ui->online_to, ui->online_size);
++  }
++  ui->online_size = 0;
++  copy_string(ui->online_notice, sizeof(ui->online_notice),
++              install ? "Preparing download..." : "Checking GitHub...");
++  open_settings_screen(ui, SETTINGS_CATEGORY_ONLINE);
++  render_ui(ui);
++  snprintf(command, sizeof(command),
++           "cd /storage/plumos-rk3566/frontend && PLUMOS_ROOT=$PWD "
++           "PLUMOS_USERDATA_ROOT=/storage/user bin/plumos-python bin/online.py %s "
++           "2>logs/frontend-online-update.log", args);
++  FILE *job = popen(command, "r");
++  if (!job) {
++    copy_string(ui->online_notice, sizeof(ui->online_notice), "Cannot start updater");
++  } else {
++    while (fgets(line, sizeof(line), job)) {
++      line[strcspn(line, "\r\n")] = 0;
++      unsigned long size;
++      if (!install && sscanf(line, "READY %23[0-9.] %23[0-9.] %lu",
++                             ui->online_from, ui->online_to, &size) == 3 && size > 0) {
++        ui->online_size = size;
++        continue;
++      }
++      if (install && !strcmp(line, "VERIFIED")) {
++        verified = 1;
++        continue;
++      }
++      copy_string(ui->online_notice, sizeof(ui->online_notice), line);
++      load_settings_entries(ui);
++      render_ui(ui);
++    }
++    if (pclose(job) != 0) {
++      ui->online_size = 0;
++      verified = 0;
++      if (strstr(ui->online_notice, "...") || !strncmp(ui->online_notice, "Downloading ", 12))
++        copy_string(ui->online_notice, sizeof(ui->online_notice), "Update failed. Check log");
++    }
++  }
++  if (verified) {
++    copy_string(ui->online_notice, sizeof(ui->online_notice), "Verified. Restarting...");
++    load_settings_entries(ui);
++    render_ui(ui);
++    run_power_action(ui, "reboot", 0);
++    return;
++  }
++  load_settings_entries(ui);
+ }
+
+@@ -15480,4 +15565,15 @@
+
+   if (ui->screen == SCREEN_SETTINGS) {
++    if (ui->settings_category == SETTINGS_CATEGORY_ONLINE) {
++      if (action == ACTION_B || (action == ACTION_A && !ui->settings_cursor)) {
++        open_settings_screen(ui, SETTINGS_CATEGORY_SYSTEM);
++        select_setting_entry_by_id(ui, "online_update");
++      } else if (ui->online_size) {
++        if (action == ACTION_UP) ui->settings_cursor = 0;
++        if (action == ACTION_DOWN) ui->settings_cursor = 1;
++        if (action == ACTION_A && ui->settings_cursor == 1) online_update(ui, 1);
++      }
++      return;
++    }
+     if (backup_page(ui->settings_category)) {
+       if (action == ACTION_B) {
+@@ -15661,4 +15757,8 @@
+         ui->backup_notice[0] = 0;
+         open_settings_screen(ui, SETTINGS_CATEGORY_BACKUP);
++        return;
++      }
++      if (!strcmp(entry->id, "online_update")) {
++        online_update(ui, 0);
+         return;
+       }
