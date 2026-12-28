@@ -1,6 +1,10 @@
 --- a/sdl2/src/video/nds/nds_video.c
 +++ b/sdl2/src/video/nds/nds_video.c
-@@ -2001,2 +2001,18 @@
+@@ -1980,2 +1980,3 @@
+ {
++    int single_from_lcd0 = 0;
+     int idx = 0;
+@@ -2001,2 +2002,23 @@
 -
 +
 +#if defined(GKD_MINIPLUS)
@@ -15,12 +19,35 @@
 +        case 0: myconfig.layout.mode.sel = LAYOUT_MODE_N5; break; /* stacked */
 +        case 1: myconfig.layout.mode.sel = LAYOUT_MODE_N7; break; /* side by side */
 +        case 2:
++            /* Orientation 2 writes LCD0, but N3 presents destination 1.
++             * Keep the queued frame slot and destination unchanged. */
++            single_from_lcd0 = 1;
++            myconfig.layout.mode.sel = LAYOUT_MODE_N3;
++            break;
 +        case 3: myconfig.layout.mode.sel = LAYOUT_MODE_N3; break; /* full screen */
 +        }
 +    }
 +#endif
      cur_ff_sel = (myvideo.lcd.status & NDS_STATE_FAST);
-@@ -2158,3 +2174,5 @@
+@@ -2114,2 +2136,3 @@
+         int need_update = 1;
++        int src_idx = single_from_lcd0 ? 0 : idx;
+         void *pixels = NULL;
+@@ -2118,3 +2141,4 @@
+
+-        if (*myhook.var.sdl.screen[idx].hires_mode) {
++        if (single_from_lcd0 && idx == 0) continue;
++        if (*myhook.var.sdl.screen[src_idx].hires_mode) {
+             srt.w = NDS_Wx2;
+@@ -2123,5 +2147,5 @@
+
+-        show_pen = *myhook.var.sdl.swap_screens == idx ? 0 : 1;
++        show_pen = *myhook.var.sdl.swap_screens == src_idx ? 0 : 1;
+         pitch = *myhook.var.sdl.bytes_per_pixel * srt.w;
+-        pixels = myvideo.lcd.virt_addr[slot][idx];
++        pixels = myvideo.lcd.virt_addr[slot][src_idx];
+         drt.x = myvideo.layout.mode[cur_mode_sel].screen[idx].x;
+@@ -2158,3 +2182,5 @@
          }
 -        else {
 +        /* The RK3566 runner already displays upright. Keep the upper
