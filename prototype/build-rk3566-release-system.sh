@@ -258,6 +258,7 @@ for file in "$frontend/VERSION" "$root/etc/plumos-system-version"; do
     printf '%s\n' "$1" > "$file"
 done
 python3 /prototype/emulators/verify-release-runtime.py "$frontend"
+sh /prototype/emulators/test-emulator-logging.sh "$frontend"
 chroot "$root" /bin/sh -n /usr/lib/plumos-353m/init
 chroot "$root" /usr/lib/plumos-353m/frontend/bin/plumos-controller-ui --help >/dev/null
 chroot "$root" /usr/lib/plumos-353m/frontend/bin/plumos-library-scan --help >/dev/null

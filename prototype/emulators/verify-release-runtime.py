@@ -105,7 +105,32 @@ for row in Path(__file__).with_name("core-updates.tsv").read_text().splitlines()
         if require("cores/" + alias).read_bytes() != require("cores/" + record["binary"]).read_bytes():
             raise SystemExit(f"Stale core alias: {alias}")
 
+# These upgrades failed ROM/state compatibility or still need platform
+# patches. Check the staged result, including SYSTEM repacks where a newer
+# base could otherwise silently replace a core absent from core-updates.tsv.
+retained = {
+    "gpsp": "8da094d7e04a08e5e2b9f916174d962071f91bf0",
+    "chimerasnes": "0542329f32ab524ce8606c2c859bcd49905a3c98",
+    "tgbdual": "a6f3018e6a23030afc1873845ee54d4b2d8ec9d3",
+    "gearsystem": "5d6fedacb3ef2a9481fa52aac67fefb47aaf72c0",
+    "quicknes": "058d66516ed3f1260b69e5b71cd454eb7e9234a3",
+    "mame2003_plus": "4bf97d5a4954c2fcb4b9dc19c864357f94e2fbf1",
+    "fbneo": "bce2754588b17ce7a69acc5faf4ce15bc1a4b80e",
+}
+for name, revision in retained.items():
+    if installed.get(name, {}).get("source_commit") != revision:
+        raise SystemExit(f"Unapproved change to retained core: {name}")
+if installed["quicknes"].get("patch_sha256") in (None, "", "none"):
+    raise SystemExit("QuickNES requires the RK3566 compatibility patch")
+
 for system_id in ("arcade", "mame2003plus"):
+    system = next(item for item in catalog["systems"] if item["id"] == system_id)
+    covered = next(item for item in coverage["systems"] if item["system_id"] == system_id)
+    default = "retroarch:mame2003_plus"
+    if (system["default_launch_profile"] != default or
+            covered["default_launch_profile"] != default or
+            routes.get((system_id, default), {}).get("binary") != "cores/mame2003_plus_libretro.so"):
+        raise SystemExit(f"MAME 2003-Plus must remain the default for {system_id}")
     mame2010 = routes.get((system_id, "retroarch:mame2010"))
     if not mame2010 or mame2010["binary"] != "cores/mame2010_libretro.so":
         raise SystemExit(f"MAME 2010 is missing from {system_id}")
