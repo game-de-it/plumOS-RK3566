@@ -2,9 +2,10 @@ diff --git a/Common/GPU/Vulkan/VulkanContext.cpp b/Common/GPU/Vulkan/VulkanConte
 index 054700e..aa74ef9 100644
 --- a/Common/GPU/Vulkan/VulkanContext.cpp
 +++ b/Common/GPU/Vulkan/VulkanContext.cpp
-@@ -1,6 +1,7 @@
+@@ -1,7 +1,8 @@
  #define __STDC_LIMIT_MACROS
 
+ #include <algorithm>
  #include <cstdlib>
 +#include <cstdio>
  #include <cstdint>

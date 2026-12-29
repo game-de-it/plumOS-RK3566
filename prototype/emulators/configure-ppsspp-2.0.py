@@ -67,7 +67,7 @@ def configure_manifest(data):
     emulators.append({
         **original,
         "id": "ppsspp20",
-        "version": "2.0",
+        "version": "2.0.2",
         "binary": binary,
         "source_commit": (root / runtime / "SOURCE_COMMIT").read_text().strip(),
     })

@@ -13,6 +13,7 @@ destination=$2
 revision=ec81d42c0c2c39e7a32973bfe4df9b3027512a5d
 mkdir "$destination"
 git -C "$source" archive "$revision" | tar -xf - -C "$destination"
+python3 "$scripts/core-updates.py" full "$destination/docker/plumos-bubble-core-tools/libretro-core-recipes.tsv"
 git -C "$source" show -s --format=%ct "$revision" > "$destination/source-date-epoch"
 patch -s -d "$destination" -p1 < "$scripts/../patches/rk3566-rgb10max3-panel.patch"
 cp "$scripts/rg353m-retroarch-drm.patch" "$destination/patches/retroarch/021-rg353m-drm.patch"

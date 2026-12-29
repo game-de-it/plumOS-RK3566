@@ -57,6 +57,7 @@ fi
 install -m755 "$work/vulkan/retroarch-vulkan" "$work/runtime/bin/"
 bash "$prototype/emulators/build-yabanjin.sh" "$work/yabanjin"
 cp -R "$work/yabanjin/." "$work/runtime/"
+python3 "$prototype/emulators/core-updates.py" stage "$work/runtime"
 bash "$prototype/emulators/build-swanstation-malisx2.sh" "$work/swanstation"
 install -m644 "$work/swanstation/swanstation_malisx2_libretro.so" "$work/runtime/cores/"
 install -m644 "$work/swanstation/SwanStation-MaliSX2-LICENSE" "$work/runtime/licenses/"

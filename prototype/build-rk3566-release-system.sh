@@ -70,6 +70,7 @@ if [ -n "${PLUMOS_RETROARCH_VULKAN_BUILD:-}" ]; then
     install -m755 "$PLUMOS_RETROARCH_VULKAN_BUILD" "$work/retroarch-vulkan"
 fi
 bash "$prototype/emulators/build-yabanjin.sh" "$work/yabanjin"
+"$prototype/emulators/build-core-updates.sh" "$upstream" "$work/core-updates"
 if [ -n "${PLUMOS_SWANSTATION_MALISX2_BUILD:-}" ]; then
     install -m644 "$PLUMOS_SWANSTATION_MALISX2_BUILD/swanstation_malisx2_libretro.so" "$work/"
     install -m644 "$PLUMOS_SWANSTATION_MALISX2_BUILD/SwanStation-MaliSX2-LICENSE" "$work/"
@@ -202,6 +203,7 @@ if [ -f /build/retroarch-vulkan ]; then
     install -m755 /build/retroarch-vulkan "$frontend/bin/"
 fi
 cp -R /build/yabanjin/. "$frontend/"
+python3 /prototype/emulators/core-updates.py stage "$frontend" /build/core-updates
 if [ -f /build/swanstation_malisx2_libretro.so ]; then
     install -m644 /build/swanstation_malisx2_libretro.so "$frontend/cores/"
     install -m644 /build/SwanStation-MaliSX2-LICENSE "$frontend/licenses/"

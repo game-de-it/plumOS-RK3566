@@ -20,6 +20,13 @@ export HOME="$profile/home" XDG_CONFIG_HOME="$profile/config"
 export XDG_DATA_HOME="$profile/data" XDG_CACHE_HOME="$profile/cache"
 export PLUMOS_PPSSPP_BACKEND=$backend
 export SDL_VIDEO_DRIVER=kmsdrm SDL_KMSDRM_DEVICE_INDEX=0 SDL_KMSDRM_ATOMIC=0
+# The 256-frame factory setting can underrun with SDL3 on RK3566.
+# Keep explicit environment hints and non-default PPSSPP buffer sizes.
+audio_ini="$XDG_CONFIG_HOME/ppsspp/PSP/SYSTEM/ppsspp.ini"
+if [ -z "${SDL_AUDIO_DEVICE_SAMPLE_FRAMES:-}" ] && [ -r "$audio_ini" ] &&
+    grep -Eq '^AudioBufferSize[[:space:]]*=[[:space:]]*256[[:space:]]*$' "$audio_ini"; then
+    export SDL_AUDIO_DEVICE_SAMPLE_FRAMES=512
+fi
 export SDL_AUDIO_DRIVER=alsa SDL_AUDIO_ALSA_DEFAULT_PLAYBACK_DEVICE="$alsa_device"
 export ALSA_CONFIG_PATH="$run_root/audio/asound.conf" ALSA_PLUGIN_DIR="$root/lib/alsa-lib"
 export SDL_GAMECONTROLLERCONFIG='190000004b4800000111000000010000,retrogame_joypad,a:b1,b:b0,x:b2,y:b3,leftshoulder:b4,rightshoulder:b5,lefttrigger:b6,righttrigger:b7,back:b8,start:b9,guide:b10,leftstick:b11,rightstick:b12,dpup:b13,dpdown:b14,dpleft:b15,dpright:b16,leftx:a0,lefty:a1,rightx:a2,righty:a3,platform:Linux,'

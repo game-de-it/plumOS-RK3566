@@ -14,7 +14,7 @@ docker run --rm -i --platform linux/arm64 -v "$destination:/out" -v "$recipe:/re
     plumos-rk3566-bubble-tools:ec81d42 bash -s <<'BUILD'
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
-revision=30ac244e064748164c2ea4a135a597761aa1ab63
+revision=facf1f401c5fe1cf56c66463352c80ec1f2f7419
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"
@@ -28,8 +28,8 @@ apt-get install -y --no-install-recommends libasound2-dev libdrm-dev libgbm-dev 
 
 git init -q ppsspp
 git -C ppsspp remote add origin https://github.com/hrydgard/ppsspp.git
-git -C ppsspp fetch --depth 1 origin refs/tags/v2.0:refs/tags/v2.0
-git -C ppsspp checkout -q --detach v2.0
+git -C ppsspp fetch --depth 1 origin refs/tags/v2.0.2:refs/tags/v2.0.2
+git -C ppsspp checkout -q --detach v2.0.2
 test "$(git -C ppsspp rev-parse HEAD)" = "$revision"
 git -C ppsspp submodule update --init --recursive --depth 1 --jobs "$jobs" -- \
     assets/debugger ext/OpenXR-SDK ext/SPIRV-Cross ext/aemu_postoffice ext/armips ext/cpu_features \

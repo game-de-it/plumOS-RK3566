@@ -80,8 +80,8 @@ require(ppsspp20 / "bin/assets/ppge_atlas.zim")
 require(ppsspp20 / "bin/assets/ui_images/icon.png")
 if (ppsspp20 / "bin/assets").is_symlink():
     raise SystemExit("PPSSPP 2.0 assets must be bundled directly for signed runtime updates")
-if require(ppsspp20 / "SOURCE_COMMIT").read_text().strip() != "30ac244e064748164c2ea4a135a597761aa1ab63":
-    raise SystemExit("Unexpected PPSSPP 2.0 source revision")
+if require(ppsspp20 / "SOURCE_COMMIT").read_text().strip() != "facf1f401c5fe1cf56c66463352c80ec1f2f7419":
+    raise SystemExit("Unexpected PPSSPP 2.0.2 source revision")
 for dependency in ("libmali.so.1", "libEGL.so.1", "libGLESv2.so.2", "libgbm.so.1"):
     require(Path("emulator/lib") / dependency)
 ppsspp_driver = Path("emulator/standalone/ppsspp/vulkan")
@@ -91,6 +91,19 @@ for dependency in (
 ):
     require(ppsspp_driver / dependency)
 require("frontend/lib/libplumos-malisx2-legacy-kms.so")
+
+core_manifest = json.loads(require("components/libretro-cores/manifest.json").read_text())
+installed = {c["id"]: c for c in core_manifest["cores"]}
+for row in Path(__file__).with_name("core-updates.tsv").read_text().splitlines():
+    if not row or row.startswith("#"):
+        continue
+    name, revision, _ = row.split("\t")
+    record = installed.get(name)
+    if not record or record["source_commit"] != revision:
+        raise SystemExit(f"Unexpected {name} source revision")
+    for alias in record["binary_aliases"]:
+        if require("cores/" + alias).read_bytes() != require("cores/" + record["binary"]).read_bytes():
+            raise SystemExit(f"Stale core alias: {alias}")
 
 for system_id in ("arcade", "mame2003plus"):
     mame2010 = routes.get((system_id, "retroarch:mame2010"))
