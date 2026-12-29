@@ -39,11 +39,11 @@ retroarch:dosbox_pure_0.9.7	cores/dosbox_pure_0.9.7_libretro.so	GPLv2	licenses/d
 retroarch:easyrpg	cores/easyrpg_libretro.so	GPLv3	licenses/easyrpg-LICENSE	https://github.com/EasyRPG/Player.git	084e67ff3f07a3c196573759414cced5ff966d9d
 retroarch:ecwolf	cores/ecwolf_libretro.so	BSD|LGPL	licenses/ecwolf-LICENSE	https://github.com/libretro/ecwolf.git	f098da0d003c4780adf6a9503801081f1f25cc27
 retroarch:fake08	cores/fake08_libretro.so	MIT	licenses/fake08-LICENSE	https://github.com/jtothebell/fake-08.git	aebd6b9648d1c450910ad79c78f9280dfbd20b25
-retroarch:fbalpha2012	cores/fbalpha2012_libretro.so	Non-commercial	licenses/fbalpha2012-LICENSE	https://github.com/libretro/fbalpha2012.git	7f8860543a81ba79c0e1ce1aa219af44568c628a
-retroarch:fbalpha2012_cps1	cores/fbalpha2012_cps1_libretro.so	Non-commercial	licenses/fbalpha2012_cps1-LICENSE	https://github.com/libretro/fbalpha2012_cps1.git	8bfb264ecf977c14efe762f0951dfdce76077f97
-retroarch:fbalpha2012_cps2	cores/fbalpha2012_cps2_libretro.so	Non-commercial	licenses/fbalpha2012_cps2-LICENSE	https://github.com/libretro/fbalpha2012_cps2.git	33191f1b463b6dcf9a36d7a6ca660f63ddd7e08e
-retroarch:fbalpha2012_cps3	cores/fbalpha2012_cps3_libretro.so	Non-commercial	licenses/fbalpha2012_cps3-LICENSE	https://github.com/libretro/fbalpha2012_cps3.git	da45f665a85a4546fd8dda6b876083d2647eee7e
-retroarch:fbalpha2012_neogeo	cores/fbalpha2012_neogeo_libretro.so	Non-commercial	licenses/fbalpha2012_neogeo-LICENSE	https://github.com/libretro/fbalpha2012_neogeo.git	dc973ec25c6929e3ac47a0aac54fcde75b4b9bd4
+retroarch:fbalpha2012	cores/fbalpha2012_libretro.so	Non-commercial	licenses/fbalpha2012-LICENSE	https://github.com/libretro/fbalpha2012.git	0ce31536bef3162fe7e69ff5f555334ec4913cef
+retroarch:fbalpha2012_cps1	cores/fbalpha2012_cps1_libretro.so	Non-commercial	licenses/fbalpha2012_cps1-LICENSE	https://github.com/libretro/fbalpha2012_cps1.git	5542c1848ef81e92db311193b01dc349bc29d7cc
+retroarch:fbalpha2012_cps2	cores/fbalpha2012_cps2_libretro.so	Non-commercial	licenses/fbalpha2012_cps2-LICENSE	https://github.com/libretro/fbalpha2012_cps2.git	e3f3ae46f120228b74d41e2b2862f1fbf1d7eb5b
+retroarch:fbalpha2012_cps3	cores/fbalpha2012_cps3_libretro.so	Non-commercial	licenses/fbalpha2012_cps3-LICENSE	https://github.com/libretro/fbalpha2012_cps3.git	57f8015c2e0cdebcf42d3add2c314bb7448f9421
+retroarch:fbalpha2012_neogeo	cores/fbalpha2012_neogeo_libretro.so	Non-commercial	licenses/fbalpha2012_neogeo-LICENSE	https://github.com/libretro/fbalpha2012_neogeo.git	e092097037d494c50d17c5144a2758d68538061b
 retroarch:fbneo	cores/fbneo_libretro.so	Non-commercial	licenses/fbneo-LICENSE	https://github.com/libretro/FBNeo.git	bce2754588b17ce7a69acc5faf4ce15bc1a4b80e
 retroarch:fceumm	cores/fceumm_libretro.so	GPLv2	licenses/fceumm-LICENSE	https://github.com/libretro/libretro-fceumm.git	61d40c753596cea0895701c3a8d27c50714b21b3
 retroarch:flycast	cores/flycast_libretro.so	GPLv2	licenses/flycast-LICENSE	https://github.com/libretro/flycast.git	2ff10303554f9ab310bd4a71252d4b2519a6b523
@@ -66,12 +66,12 @@ retroarch:gw	cores/gw_libretro.so	zlib	licenses/gw-LICENSE	https://github.com/li
 retroarch:handy	cores/handy_libretro.so	Zlib	licenses/handy-LICENSE	https://github.com/libretro/libretro-handy.git	517bb2d02909271836604c01c8f09a79ad605297
 retroarch:hatari	cores/hatari_libretro.so	GPLv2	licenses/hatari-LICENSE	https://github.com/libretro/hatari.git	245e1a126f8920cc7f6fbb582fdc9fd110de7a30
 retroarch:km_duckswanstation_xtreme_amped	cores/km_duckswanstation_xtreme_amped_libretro.so	GPLv3	licenses/km_duckswanstation_xtreme_amped-LICENSE	https://github.com/KMFDManic/swanstation.git	be16ead371a6403c92cf196d80bee75356027670
-retroarch:km_mame2003_xtreme	cores/km_mame2003_xtreme_libretro.so	MAME Noncommercial	licenses/km_mame2003_xtreme-LICENSE	https://github.com/KMFDManic/mame2003-xtreme.git	cbfe109a7e1bd48dac4c5ce609ee0c3b747d4088
+retroarch:km_mame2003_xtreme	cores/km_mame2003_xtreme_libretro.so	MAME Noncommercial	licenses/km_mame2003_xtreme-LICENSE	https://github.com/KMFDManic/mame2003-xtreme.git	9c034c4b704baca5d4c41c4a74147ff60d6314ce
 retroarch:km_puae_xtreme_amped	cores/km_puae_xtreme_amped_libretro.so	GPLv2	licenses/puae-LICENSE	https://github.com/libretro/libretro-uae.git	0b883572b3d67cdfa2ac4a05d0d22202b641d6d2
 retroarch:km_superbroswar	cores/km_superbroswar_libretro.so	GPLv2	licenses/km_superbroswar-LICENSE	https://github.com/libretro/superbroswar-libretro.git	ae824f626ad80c8b7ee848698b3d1dcebe9a5ccb
 retroarch:lowresnx	cores/lowresnx_libretro.so	zlib	licenses/lowresnx-LICENSE	https://github.com/timoinutilis/lowres-nx.git	12aeb1690108c5fe3f404475d59f86a12a21949d
 retroarch:lutro	cores/lutro_libretro.so	MIT	licenses/lutro-LICENSE	https://github.com/libretro/libretro-lutro.git	09a134eccad87127ec757503f736d6e4f9d06d4c
-retroarch:mame2000	cores/mame2000_libretro.so	MAME	licenses/mame2000-LICENSE	https://github.com/libretro/mame2000-libretro.git	0208517404e841fce0c094f1a2776a0e1c6c101d
+retroarch:mame2000	cores/mame2000_libretro.so	MAME	licenses/mame2000-LICENSE	https://github.com/libretro/mame2000-libretro.git	181b42e5da0d2f0c7a2e59244f23633ed594de2e
 retroarch:mame2003_plus	cores/mame2003_plus_libretro.so	MAME Noncommercial	licenses/mame2003_plus-LICENSE	https://github.com/libretro/mame2003-plus-libretro.git	4bf97d5a4954c2fcb4b9dc19c864357f94e2fbf1
 retroarch:mame2010	cores/mame2010_libretro.so	MAME Noncommercial	licenses/MAME2010-LICENSE	https://github.com/libretro/mame2010-libretro.git	16a9093cf0fded4895c035e7fb01e88f38eaf08d
 retroarch:mba_mini	cores/mba_mini_libretro.so	MAME	licenses/mba_mini-LICENSE	https://github.com/wonder199999/MBA.mini-libretro.git	705854e6be548c68b4ab42c961f87dc19ba2309b

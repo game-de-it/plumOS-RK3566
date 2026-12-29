@@ -1005,6 +1005,22 @@ if parallel_audio + parallel_session not in future:
     future = future.replace(arc_session_test, parallel_audio + parallel_session, 1)
 if "sx_parallel_audio" in future or future.count(parallel_audio + parallel_session) != 1:
     raise SystemExit("Invalid ParaLLEl N64 audio hook")
+mame_anchor = 'if [ "$core_id" = flycast2021 ]; then\n'
+mame_log = r'''# MAME 2003-Plus logs individual CPU cycles at DEBUG. Keep normal diagnostics
+# without writing the per-session minimum back into the shared RetroArch cfg.
+if [ "$core_id" = mame2003_plus ] && [ "$(get_config_string libretro_log_level)" = 0 ]; then
+    if [ -z "$session_config" ]; then
+        session_config=$($BB mktemp "${config%/*}/.mame2003_plus-session.cfg.XXXXXX")
+        $BB cp "$config" "$session_config"
+        config=$session_config
+    fi
+    echo 'libretro_log_level = "1"' >>"$append_config"
+fi
+'''
+if future.count(mame_anchor) != 1:
+    raise SystemExit("Unexpected RetroArch session setup for MAME 2003-Plus")
+if mame_log not in future:
+    future = future.replace(mame_anchor, mame_log + mame_anchor, 1)
 write(arc_retroarch, future, text)
 
 if vulkan_retroarch:

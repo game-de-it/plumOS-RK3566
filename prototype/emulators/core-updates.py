@@ -63,14 +63,28 @@ def stage(root, package):
             # These cores report only the build revision.
             "gearboy": revision[:7],
         }.get(name)
-        if version:
+        metadata = {"display_version": version} if version else {}
+        if name == "mame2000":
+            # 0.37b5 reports a zero state size and rejects both operations.
+            metadata.update(savestate="false", savestate_features=None)
+        elif name == "km_mame2003_xtreme":
+            # The upstream recipe supplies the 2003-Plus .info for both cores.
+            metadata.update(display_name="Arcade (MAME 2003-Xtreme)",
+                            corename="MAME 2003-Xtreme", display_version="2K25 Amped",
+                            description="MAME 2003-Xtreme (Amped). Use matching arcade ROM sets.")
+        if metadata:
             info = root / "info" / (name + "_libretro.info")
             lines = info.read_text().splitlines()
-            field = "display_version = "
-            if sum(line.startswith(field) for line in lines) != 1:
-                raise SystemExit(f"Unexpected version metadata for {name}")
-            info.write_text("".join((field + json.dumps(version) if line.startswith(field) else line)
-                                    + "\n" for line in lines))
+            for key, value in metadata.items():
+                field = key + " = "
+                if value is None:
+                    lines = [line for line in lines if not line.startswith(field)]
+                    continue
+                if sum(line.startswith(field) for line in lines) != 1:
+                    raise SystemExit(f"Unexpected {key} metadata for {name}")
+                lines = [field + json.dumps(value) if line.startswith(field) else line
+                         for line in lines]
+            info.write_text("\n".join(lines) + "\n")
             files.append(info)
         for alias in entry["binary_aliases"]:
             target = root / "cores" / alias

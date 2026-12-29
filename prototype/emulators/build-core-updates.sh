@@ -37,7 +37,12 @@ while IFS='|' read -r id class repo ref subdir makefile opts binary license_file
         source_binary="$id/build-libretro/$binary"
     else
         make -C "$id/$subdir" -j4 -f "$makefile" "${flags[@]}" GIT_VERSION="-${ref:0:7}"
-        source_binary="$id/${subdir:+$subdir/}$binary"
+        # The full build also normalizes the upstream Amped filename.
+        output_name=$binary
+        if [[ $id == km_mame2003_xtreme ]]; then
+            output_name=km_mame2003_xtreme_amped_libretro.so
+        fi
+        source_binary="$id/${subdir:+$subdir/}$output_name"
     fi
     strip -o "/out/cores/$binary" "$source_binary"
     install -m644 "$id/$license_file" "/out/licenses/$id-LICENSE"
