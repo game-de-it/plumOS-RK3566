@@ -193,7 +193,15 @@ if (saturn["default_launch_profile"] != saturn_default or
         ("saturn", saturn_default) not in routes):
     raise SystemExit("Saturn requires YabaSanshiro-Pirry as its default launcher")
 require("bin/plumos-yabasanshiro-pirry-launch", executable=True)
-require("emulator/standalone/yabasanshiro-pirry/SOURCE_COMMIT")
+pirry_source = require("emulator/standalone/yabasanshiro-pirry/SOURCE_COMMIT")
+if pirry_source.read_text().strip() != "381d4ad9e7118c928231513413318fe18fae138b":
+    raise SystemExit("Expected Pirry 1.6.4 with frame register snapshot fix")
+yabanjin = routes.get(("saturn", "retroarch:yabanjin"))
+if not yabanjin or yabanjin["binary"] != "cores/yabanjin_libretro.so":
+    raise SystemExit("Saturn requires the optional Yabanjin core")
+if 'display_version = "0.8.0"' not in require("info/yabanjin_libretro.info").read_text().splitlines():
+    raise SystemExit("Expected Yabanjin 0.8.0")
+require("licenses/yabanjin-NOTICES.txt")
 require("apps/pyxel/lib/libSDL2-2.0.so.0")
 require("factory-defaults/standalone/yabasanshiro/keymapv2.json")
 require("share/runtime/dmc-floor.sh")

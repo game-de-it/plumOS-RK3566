@@ -11,7 +11,7 @@ patch_dir=$(cd "$(dirname "$0")" && pwd)
 docker run --rm -i --platform linux/arm64 -v "$destination:/out" \
     -v "$patch_dir:/patches:ro" "$image" bash -s <<'BUILD'
 set -euo pipefail
-revision=b50948b36ebe3f89e938a4bc05e2e9ff27a11565
+revision=381d4ad9e7118c928231513413318fe18fae138b
 patches=https://raw.githubusercontent.com/ROCKNIX/distribution/e1ccfe503e722df800d8d5cc47280d4f9916739b/projects/ROCKNIX/packages/emulators/standalone/yabasanshiro-pirry-sa/patches
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq

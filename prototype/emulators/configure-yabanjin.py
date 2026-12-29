@@ -53,9 +53,9 @@ manifest = load(manifest_path)
 manifest['cores'] = [x for x in manifest['cores'] if x['id'] != core]
 manifest['cores'].append(dict(
     id=core, source='https://github.com/PitiBatou/yabanjin',
-    source_commit='29de5c8ba1a323a6d8992e70cf6a2d7b9ee06ec2',
+    source_commit='c81388582cbb2e25e7f704514a7e7db377347072',
     binary=Path(binary).name, binary_aliases=[], rendering='software',
-    package_revision='rk3566-yabanjin-v0.7.0-ccd1-cdstate1-history1', system_asset_root='', runtime_libraries=[]))
+    package_revision='rk3566-yabanjin-v0.8.0-ccd1-cdstate1-history1', system_asset_root='', runtime_libraries=[]))
 
 checksums = component / 'checksums.sha256'
 entries = dict(line.split('  ', 1)[::-1] for line in checksums.read_text().splitlines())

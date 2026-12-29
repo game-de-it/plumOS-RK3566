@@ -4,7 +4,7 @@ set -euo pipefail
 out=${1:?output directory}
 mkdir "$out"
 out=$(cd "$out" && pwd)
-revision=29de5c8ba1a323a6d8992e70cf6a2d7b9ee06ec2
+revision=c81388582cbb2e25e7f704514a7e7db377347072
 here=$(cd "$(dirname "$0")" && pwd)
 # Optional external optimization input. A clean checkout builds without it.
 profile=${YABANJIN_PROFILE-$(git -C "$here" config --local --get plumos.yabanjinProfile 2>/dev/null || true)}
@@ -66,7 +66,8 @@ insert_after(drc, b'static int drc_compiling, drc_bogus;', b'\n#include "../yaba
 insert_after('memory.c', b'invalidate_all_pages();', b'\n      extern int yh_pending; yh_pending=1;')
 insert_after(ra, b'void retro_run(void)\n{', b'\n   extern void yh_tick(void); yh_tick();')
 insert_after(ra, b'void retro_unload_game(void)\n{', b'\n   extern void yh_close(void); yh_close();')
-insert_after(ra, b'crash_log_install();', b'\n   extern void yh_open(const char *); yh_open(yinit.sh2coretype == SH2CORE_DYNAREC ? info->path : NULL);')
+# 0.8.0 always uses the SH-2 recompiler and no longer exposes sh2coretype.
+insert_after(ra, b'crash_log_install();', b'\n   extern void yh_open(const char *); yh_open(info->path);')
 # Only the entry points with changed control flow lack matching counters.
 for file, signature in [(drc,b'int sh2_recompile_block(int addr)\n{'),
                         (ra,b'bool retro_load_game('), (ra,b'void retro_unload_game('),
