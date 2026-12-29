@@ -97,37 +97,56 @@ def poll_state(task, proc, memory):
     return result
 
 
+STOP_SIGNALS = (signal.SIGHUP, signal.SIGINT, signal.SIGTERM)
+
+
+@contextmanager
+def defer_stop():
+    # A signal handler raises SystemExit. Deliver it after the mount ownership
+    # flag has been set, or after all of the resources have been released.
+    previous = signal.pthread_sigmask(signal.SIG_BLOCK, STOP_SIGNALS)
+    try:
+        yield
+    finally:
+        signal.pthread_sigmask(signal.SIG_SETMASK, previous)
+
+
 @contextmanager
 def trace_pipe(runtime):
-    # Use a private mount and trace instance so other tracing consumers keep
-    # their buffers and settings when the recorder exits.
-    with tempfile.TemporaryDirectory(prefix="mrboom-trace.", dir=runtime) as temporary:
-        mountpoint = Path(temporary)
-        instance = mountpoint / "instances" / f"mrboom-{os.getpid()}"
-        mounted = False
-        pipe = None
-        error = None
+    # Never recursively clean up a path that might still be a tracefs mount.
+    mountpoint = None
+    mounted = False
+    pipe = None
+    error = None
+    try:
         try:
-            try:
+            with defer_stop():
+                mountpoint = Path(tempfile.mkdtemp(prefix="mrboom-trace.", dir=runtime))
+                instance = mountpoint / "instances" / f"mrboom-{os.getpid()}"
                 subprocess.run(
-                    ["mount", "-t", "tracefs", "tracefs", temporary],
+                    ["mount", "-t", "tracefs", "tracefs", mountpoint],
                     check=True, capture_output=True, text=True,
                 )
                 mounted = True
-                instance.mkdir()
-                (instance / "trace_clock").write_text("mono\n")
-                (instance / "events/drm/drm_vblank_event_delivered/enable").write_text("1\n")
-                pipe = os.open(instance / "trace_pipe", os.O_RDONLY | os.O_NONBLOCK)
-            except (OSError, subprocess.CalledProcessError) as exc:
-                error = (getattr(exc, "stderr", "") or str(exc)).strip()
-            yield pipe, error
-        finally:
-            if pipe is not None:
-                os.close(pipe)
-            if mounted:
-                if instance.is_dir():
+            instance.mkdir()
+            (instance / "trace_clock").write_text("mono\n")
+            (instance / "events/drm/drm_vblank_event_delivered/enable").write_text("1\n")
+            pipe = os.open(instance / "trace_pipe", os.O_RDONLY | os.O_NONBLOCK)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            error = (getattr(exc, "stderr", "") or str(exc)).strip()
+        yield pipe, error
+    finally:
+        with defer_stop():
+            try:
+                if pipe is not None:
+                    os.close(pipe)
+                if mounted and instance.is_dir():
                     instance.rmdir()
-                subprocess.run(["umount", temporary], check=True)
+            finally:
+                if mounted:
+                    subprocess.run(["umount", mountpoint], check=True)
+                if mountpoint is not None:
+                    mountpoint.rmdir()
 
 
 def read_frames(pipe, tail):
@@ -276,6 +295,6 @@ def stop(_signal, _frame):
 
 
 if __name__ == "__main__":
-    for handled_signal in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+    for handled_signal in STOP_SIGNALS:
         signal.signal(handled_signal, stop)
     main()

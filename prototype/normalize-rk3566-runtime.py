@@ -829,7 +829,13 @@ if text.count(old_filtering) + text.count(new_filtering) != 1:
 defaults = text.replace(old_filtering, new_filtering)
 if vulkan_retroarch:
     defaults = defaults.replace('video_shader_enable = "false"', 'video_shader_enable = "true"')
-write(retroarch_factory, defaults, text)
+# Avoid formatting per-frame debug messages in the cores. Keep RetroArch
+# diagnostics and the core's INFO, WARN and ERROR callbacks available.
+old_log_level = 'libretro_log_level = "0"\n'
+new_log_level = 'libretro_log_level = "1"\n'
+if defaults.count(old_log_level) + defaults.count(new_log_level) != 1:
+    raise SystemExit("Unexpected RetroArch core logging default")
+write(retroarch_factory, defaults.replace(old_log_level, new_log_level), text)
 
 retroarch_merge = root / "bin/plumos-retroarch-config-merge"
 text = retroarch_merge.read_text()
@@ -855,7 +861,41 @@ if [ ! -e "$filtering_marker" ] &&
 fi
 
 '''
-write(retroarch_merge, text.replace(legacy_filtering_migration, "", 1), text)
+merge = text.replace(legacy_filtering_migration, "", 1)
+log_migration = r'''# Replace the old factory DEBUG setting once. Leave subsequent edits,
+# custom configs and users with other log levels alone.
+log_marker=$state_dir/rk3566-core-log-v1
+if [ ! -e "$log_marker" ] &&
+   [ "$config" = "$PLUMOS_ROOT/config/retroarch/retroarch-rk3566.cfg" ] &&
+   $BB grep -qx 'libretro_log_level = "1"' "$factory"; then
+    if $BB grep -qx 'libretro_log_level = "0"' "$config" &&
+       $BB grep -qx 'log_verbosity = "true"' "$config"; then
+        log_backup=$state_dir/pre-rk3566-core-log.cfg
+        [ -e "$log_backup" ] || atomic_copy "$config" "$log_backup"
+        log_next=${config}.next.$$
+        $BB sed 's/^libretro_log_level = "0"$/libretro_log_level = "1"/' \
+            "$config" >"$log_next"
+        $BB mv "$log_next" "$config"
+    fi
+    : >"$log_marker"
+fi
+
+'''
+marker_write = r'''printf '%s\n' "$factory_sha256" >"$marker.next"'''
+if merge.count(marker_write) != 1:
+    raise SystemExit("Unexpected RetroArch config merge marker")
+if log_migration not in merge:
+    merge = merge.replace(marker_write, log_migration + marker_write)
+write(retroarch_merge, merge, text)
+
+# DraStic uses separate ready/presented markers, independent of stderr.
+standalone = root / "bin/plumos-standalone-launch"
+text = standalone.read_text()
+quiet = text.replace("PLUMOS_DRASTIC_DEBUG_LEVEL:-DEBUG", "PLUMOS_DRASTIC_DEBUG_LEVEL:-ERROR")
+quiet = quiet.replace("*) drastic_debug_level=DEBUG ;;", "*) drastic_debug_level=ERROR ;;")
+if quiet.count("PLUMOS_DRASTIC_DEBUG_LEVEL:-ERROR") != 1 or quiet.count("*) drastic_debug_level=ERROR ;;") != 1:
+    raise SystemExit("Unexpected DraStic debug level handling")
+write(standalone, quiet, text)
 
 arc_retroarch = root / "bin/plumos-retroarch-launch"
 text = arc_retroarch.read_text()
@@ -1022,6 +1062,13 @@ if future.count(mame_anchor) != 1:
 if mame_log not in future:
     future = future.replace(mame_anchor, mame_log + mame_anchor, 1)
 write(arc_retroarch, future, text)
+
+# A cached SYSTEM may predate the recorder's signal-safe cleanup.
+if 'share/diagnostics/mrboom-startup.py' in future:
+    recorder = root / "share/diagnostics/mrboom-startup.py"
+    recorder.parent.mkdir(parents=True, exist_ok=True)
+    source = prototype / "emulators/diagnostics/mrboom-startup.py"
+    write(recorder, source.read_text(), recorder.read_text() if recorder.exists() else "")
 
 if vulkan_retroarch:
     browser = prototype / "emulators/retroarch-shader-browser.sh"
