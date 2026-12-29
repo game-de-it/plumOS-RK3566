@@ -45,7 +45,7 @@ The emulator inventory comes from the tested RG353V `SYSTEM` with SHA-256 `4c3a4
 | FreeJ2ME-Plus and Java | GPL-3.0 for the FreeJ2ME code, with separate terms for ObjectWeb ASM and other bundled code. OpenJDK uses GPL-2.0 with the Classpath Exception and per-module notices under `share/libretro-system/freej2me-plus/freej2me_plus_runtime/linux-arm64/legal/`. See `licenses/freej2me_plus-LICENSE`. |
 | PortMaster | MIT for the pinned GUI. Helper programs, fonts, libraries and each downloaded port retain their own terms. See `apps/portmaster/upstream/PortMaster/licenses/`. [Pinned GUI license](https://github.com/PortsMaster/PortMaster-GUI/blob/2026.06.23-0015/LICENSE) |
 | NextCommander | Verify the program's license for the [pinned source](https://github.com/LoveRetro/NextCommander/tree/49c24bb67c12aea8078f48c833815f9ef2dcc5e2). The root of that revision has no standalone license document. Source Code Pro is SIL OFL 1.1. Verify the other bundled font independently. |
-| Music Player and audio routing | Original plumOS code uses MIT. miniaudio offers public-domain or MIT-0 terms. ALSA and other dependencies retain their respective terms. See `licenses/plumos-audio-router-MIT.txt` and `components/music-player/manifest.json`. [miniaudio](https://github.com/mackron/miniaudio) |
+| Music Player and audio routing | The player adapted from plumOS-A133P and the plumOS audio router use MIT. [FFmpeg](https://ffmpeg.org/) 5.1.9 shared libraries use LGPL-2.1-or-later. See `share/doc/music-player/` for M+ fonts, supplemental glyphs (SIL OFL 1.1), ALSA, libgme, libopenmpt and other library notices, and `licenses/plumos-audio-router-MIT.txt` for the router. [Build configuration](prototype/music/Dockerfile) |
 
 ## System tools and libraries
 

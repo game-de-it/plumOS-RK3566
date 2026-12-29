@@ -13,6 +13,7 @@ The **frontend (FE)** is the game selection screen. **TOP** lists systems. A **c
 - [Install and first boot](install.md) — verify and write the SD image, then finish setup
 - [Devices](devices.md) — Supported devices and hardware test coverage
 - [Controls and audio](operation.md) — Frontend, emulator menus, power, volume and USB DAC
+- [Music Player](music.md) — Music folders, playback controls, themes and lyrics
 - [Games and saves](storage.md) — SD1 and SD2, ROMs, BIOS, artwork and backups
 - [BIOS filenames and locations](bios.md) — Required or recognized firmware by emulator
 - [Supported systems](supported-systems.md) — ROM folders, extensions, default emulators and alternative cores

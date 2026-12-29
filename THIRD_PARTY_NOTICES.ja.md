@@ -45,7 +45,7 @@ plumOS-RK3566が独自に作成したソフトウェアと文書には[MITライ
 | FreeJ2ME-PlusとJava | FreeJ2MEのコードはGPL-3.0です。ObjectWeb ASMなどには個別の条件があります。OpenJDKはGPL-2.0とClasspath例外を適用し、モジュール別文書を `share/libretro-system/freej2me-plus/freej2me_plus_runtime/linux-arm64/legal/` に収録しています。同梱の `licenses/freej2me_plus-LICENSE` も参照してください。 |
 | PortMaster | 採用したGUIはMITです。補助ツール、フォント、ライブラリ、取得した各ポートには個別の条件があります。`apps/portmaster/upstream/PortMaster/licenses/` を参照してください。[採用したGUIのライセンス](https://github.com/PortsMaster/PortMaster-GUI/blob/2026.06.23-0015/LICENSE) |
 | NextCommander | [採用したリビジョン](https://github.com/LoveRetro/NextCommander/tree/49c24bb67c12aea8078f48c833815f9ef2dcc5e2)のルートに独立したライセンス文書がなく、本体の条件を確認します。Source Code ProはSIL OFL 1.1です。その他の同梱フォントは個別に確認します。 |
-| Music Playerと音声ルーティング | plumOS独自コードはMITです。miniaudioはパブリックドメインまたはMIT-0を選択できます。ALSAなどの依存関係には個別の条件があります。`licenses/plumos-audio-router-MIT.txt` と `components/music-player/manifest.json` を参照してください。[miniaudio](https://github.com/mackron/miniaudio) |
+| Music Playerと音声ルーティング | plumOS-A133P由来のプレイヤーとplumOSの音声ルーターはMITです。[FFmpeg](https://ffmpeg.org/) 5.1.9の共有ライブラリはLGPL-2.1以降です。M+フォント、補完文字（SIL OFL 1.1）、ALSA、libgme、libopenmptなどの配布条件は `share/doc/music-player/`、音声ルーターは `licenses/plumos-audio-router-MIT.txt` を参照してください。[ビルド構成](prototype/music/Dockerfile) |
 
 ## システムツールとライブラリ
 

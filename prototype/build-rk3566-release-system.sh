@@ -56,10 +56,13 @@ if [ -n "${PLUMOS_E5PLUS_BOOT:-}" ] && [ -z "${PLUMOS_APPS_BUILD:-}" ]; then
     PLUMOS_APPS_BUILD="$work/e5-apps"
     bash "$prototype/stage-bubble-apps.sh" "$upstream" "$revision" \
         plumos-rk3566-bubble-tools:ec81d42 "$work/e5-apps-source" "$PLUMOS_APPS_BUILD"
+    mv "$work/e5-apps-source/music" "$work/music"
+else
+    # Cached app bundles may contain the old player and its incompatible ABI.
+    bash "$prototype/music/build.sh" "$work/music" "$upstream"
 fi
 if [ -n "${PLUMOS_APPS_BUILD:-}" ]; then
     install -m755 "$PLUMOS_APPS_BUILD/apps/nextcommander/bin/NextCommander" "$work/NextCommander"
-    install -m755 "$PLUMOS_APPS_BUILD/apps/music-player/bin/plumos-music-player.bin" "$work/music-player"
     install -m755 "$PLUMOS_APPS_BUILD/bin/plumos-ggfe" "$work/plumos-ggfe"
 fi
 if [ -n "${PLUMOS_FLYCAST_MALISX2_BUILD:-}" ]; then
@@ -195,7 +198,7 @@ update_binary /build/picoarch picoarch/bin/picoarch picoarch
 update_binary /build/drastic-runner emulator/standalone/drastic/runner standalone
 python3 /prototype/emulators/install-drastic-sdl.py "$frontend" /build/drastic-sdl.so
 update_binary /build/NextCommander apps/nextcommander/bin/NextCommander nextcommander
-update_binary /build/music-player apps/music-player/bin/plumos-music-player.bin music-player
+bash /prototype/music/install.sh /build/music "$frontend"
 if [ -f /build/plumos-ggfe ]; then
     install -m755 /build/plumos-ggfe "$frontend/bin/"
 fi

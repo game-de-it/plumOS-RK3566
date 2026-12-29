@@ -33,26 +33,13 @@ text = text.replace(anchor, '''sed -i 's@$(NEXTUI_SYSTEM_PATH)/res/font1.ttf@fon
 ''' + anchor)
 path.write_text(text)
 
-path = scripts / "build-music-player-bubble.sh"
-text = path.read_text()
-anchor = 'gcc -std=c11'
-assert text.count(anchor) == 1
-text = text.replace(anchor, r'''sed -i 's/getenv("PLUMOS_ROOT")/getenv("PLUMOS_SDCARD_ROOT")/;
-    /const char \*relative_roots\[\] = {/a\      "Music",' "$build_root/apps/plumos_music_player.c"
-
-''' + anchor)
-old = '${ALSA_CONFIG_PATH:-/run/plumos/audio/asound.conf}'
-new = '${ALSA_CONFIG_PATH:-${PLUMOS_RUNTIME_ROOT:-/run/plumos}/audio/asound.conf}'
-assert text.count(old) == 1
-path.write_text(text.replace(old, new))
 PY
 
 "$work/scripts/build-nextcommander-bubble.sh"
-"$work/scripts/build-music-player-bubble.sh"
+bash "$prototype/music/build.sh" "$work/music" "$bubble"
 "$work/scripts/build-bubble-frontend.sh"
-for component in nextcommander music-player; do
-    cp -R "$work/output/$component/bubble/plumos/." "$target/"
-done
+cp -R "$work/output/nextcommander/bubble/plumos/." "$target/"
+bash "$prototype/music/install.sh" "$work/music" "$target"
 
 frontend=$work/output/frontend/bubble/plumos
 for tool in curl plumos-ggfe plumos-ggfe-launch plumos-thumbnail-scraper \

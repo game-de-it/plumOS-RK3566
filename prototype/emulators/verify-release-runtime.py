@@ -330,6 +330,14 @@ for dependency in (
 ):
     require(dependency)
 
+music = json.loads(require("components/music-player/manifest.json").read_text())
+if music.get("themes") != 8 or music.get("display") != "DRM/KMS":
+    raise SystemExit("Stale music player in SYSTEM")
+require("bin/plumos-music-player-launch", executable=True)
+for lib in ("libavformat.so.59", "libavcodec.so.59", "libswresample.so.4",
+            "libgme.so.0", "libopenmpt.so.0", "libdrm.so.2"):
+    require(f"apps/music-player/lib/{lib}")
+
 for component in ("retroarch", "libretro-cores", "picoarch", "standalone", "pyxel",
                   "portmaster", "freej2me-plus", "nextcommander", "music-player"):
     checksums = require(f"components/{component}/checksums.sha256").read_text().splitlines()

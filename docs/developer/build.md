@@ -68,7 +68,9 @@ On p3, RN bootflow uses `/boot/extlinux/extlinux.conf` and JELOS U-Boot uses `/p
 
 For the experimental E5 Plus common boot path, use a SYSTEM with the E5 Plus display fixes. Set `PLUMOS_E5PLUS_BOOT` for both `build-rk3566-release-system.sh` and `build-bubble-sd.sh` to the directory containing `KERNEL`, `rk3566-evb2-lp4x-v10-linux.dtb`, and `8733bs.ko`. Keep the GKD and RN inputs above and rebuild the JELOS FIT. The current selector only targets the tested eMMC model (manufacturer 0x70, TB2816). An unmatched or unavailable eMMC on the same ADC branch leaves the RG503 path selected. See the [test record](../validation/2026-12-12-e5plus-common.md).
 
-For E5 Plus, the SYSTEM repack rebuilds File Manager, Music Player and Game Gear FE. To reuse a build with the current panel fixes, set `PLUMOS_APPS_BUILD` to the target directory of `stage-bubble-apps.sh`. The SD build checks the packaged binaries for E5 Plus support.
+When building for E5 Plus, the SYSTEM repack rebuilds File Manager and Game Gear FE. To reuse those two apps, set `PLUMOS_APPS_BUILD` to the output directory of `stage-bubble-apps.sh` with the current panel fixes.
+
+Both fresh builds and SYSTEM repacks build Music Player from [prototype/music](../../prototype/music). To build just the component, run `bash prototype/music/build.sh NEW_DIRECTORY "$BUBBLE_GIT"` at the repository root. The build tests panel rotation and scaling, private library resolution and checksums. The new player has different dependencies, so the build installs the launcher, executable, libraries, licenses and manifest together. User settings live in `state/apps/music-player/music-v2`.
 
 ## Verify and package
 
