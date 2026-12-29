@@ -22,8 +22,24 @@ while IFS='|' read -r id class repo ref subdir makefile opts binary license_file
         git -C "$id" submodule update --init --recursive --depth=1
     fi
     read -r -a flags <<<"$opts"
-    make -C "$id/$subdir" -j4 -f "$makefile" "${flags[@]}" GIT_VERSION="-${ref:0:7}"
-    strip -o "/out/cores/$binary" "$id/${subdir:+$subdir/}$binary"
+    if [[ $makefile == CMakeLists.txt ]]; then
+        # Same recipe syntax and Release profile as the full core build.
+        cmake_args=()
+        target=()
+        for flag in "${flags[@]}"; do
+            case "$flag" in
+                target=*) target=(--target "${flag#target=}") ;;
+                *) cmake_args+=("$flag") ;;
+            esac
+        done
+        cmake -S "$id/$subdir" -B "$id/build-libretro" -DCMAKE_BUILD_TYPE=Release "${cmake_args[@]}"
+        cmake --build "$id/build-libretro" --parallel 4 "${target[@]}"
+        source_binary="$id/build-libretro/$binary"
+    else
+        make -C "$id/$subdir" -j4 -f "$makefile" "${flags[@]}" GIT_VERSION="-${ref:0:7}"
+        source_binary="$id/${subdir:+$subdir/}$binary"
+    fi
+    strip -o "/out/cores/$binary" "$source_binary"
     install -m644 "$id/$license_file" "/out/licenses/$id-LICENSE"
     printf '%s %s\n' "$repo" "$ref" >"/out/$id.source"
 done </out/recipes

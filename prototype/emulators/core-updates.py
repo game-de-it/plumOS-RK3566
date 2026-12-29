@@ -51,7 +51,18 @@ def stage(root, package):
         elif entry["source_commit"] != revision:
             raise SystemExit(f"Stale {name} in full build")
         files.extend((binary, license_path))
-        version = {"beetle_saturn": "v1.32.1", "snes9x": "1.63"}.get(name)
+        version = {
+            "beetle_saturn": "v1.32.1",
+            "snes9x": "1.63",
+            "pcsx_rearmed": "r26",
+            "mgba": "0.11-1",
+            "nestopia": "2.0.0",
+            "picodrive": "2.05",
+            "vba_next": "v1.0.2",
+            "vbam": "2.1.3",
+            # These cores report only the build revision.
+            "gearboy": revision[:7],
+        }.get(name)
         if version:
             info = root / "info" / (name + "_libretro.info")
             lines = info.read_text().splitlines()

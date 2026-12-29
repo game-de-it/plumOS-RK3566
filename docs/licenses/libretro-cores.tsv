@@ -2,23 +2,23 @@ profile	binary	declared_license	packaged_notice	source	source_commit
 picoarch:chimerasnes	cores/chimerasnes_libretro.so	Non-commercial	licenses/chimerasnes-LICENSE	https://github.com/jamsilva/chimerasnes.git	0542329f32ab524ce8606c2c859bcd49905a3c98
 picoarch:fceumm	cores/fceumm_libretro.so	GPLv2	licenses/fceumm-LICENSE	https://github.com/libretro/libretro-fceumm.git	61d40c753596cea0895701c3a8d27c50714b21b3
 picoarch:gambatte	cores/gambatte_libretro.so	GPLv2	licenses/gambatte-LICENSE	https://github.com/libretro/gambatte-libretro.git	5ab5012179b54dd2f8c142f324d3e714c98cecac
-picoarch:gearboy	cores/gearboy_libretro.so	GPLv3	licenses/gearboy-LICENSE	https://github.com/drhelius/Gearboy.git	8762faf754a84891078d4b2597c557a828631c9e
+picoarch:gearboy	cores/gearboy_libretro.so	GPLv3	licenses/gearboy-LICENSE	https://github.com/drhelius/Gearboy.git	cb251628146d40d4c493c61ef8ad21dd9826ddda
 picoarch:gearsystem	cores/gearsystem_libretro.so	GPLv3	licenses/gearsystem-LICENSE	https://github.com/drhelius/Gearsystem.git	5d6fedacb3ef2a9481fa52aac67fefb47aaf72c0
 picoarch:genesis_plus_gx	cores/genesis_plus_gx_libretro.so	Non-commercial	licenses/genesis_plus_gx-LICENSE	https://github.com/libretro/Genesis-Plus-GX.git	5d0164bc3f6795c84bc1f0035554743d14604acc
 picoarch:gpsp	cores/gpsp_libretro.so	GPLv2	licenses/gpsp-LICENSE	https://github.com/libretro/gpsp.git	8da094d7e04a08e5e2b9f916174d962071f91bf0
 picoarch:mednafen_pce_fast	cores/mednafen_pce_fast_libretro.so	GPLv2	licenses/mednafen_pce_fast-LICENSE	https://github.com/libretro/beetle-pce-fast-libretro.git	cc248db4d2f47d0f255fbc1a3c651df4beb3d835
 picoarch:mednafen_supafaust	cores/mednafen_supafaust_libretro.so	GPLv2+	licenses/mednafen_supafaust-LICENSE	https://github.com/libretro/supafaust.git	75c658cce454e58ae04ea252f53a31c60d61548e
 picoarch:mednafen_supergrafx	cores/mednafen_supergrafx_libretro.so	GPLv2	licenses/mednafen_supergrafx-LICENSE	https://github.com/libretro/beetle-supergrafx-libretro.git	3cfafe8c684a2f4f4532bcf18e25d2f8760ca45d
-picoarch:mgba	cores/mgba_libretro.so	MPLv2.0	licenses/mgba-LICENSE	https://github.com/libretro/mgba.git	4f70b313fcf82b043bee232dd5af231a7755e1d8
-picoarch:nestopia	cores/nestopia_libretro.so	GPLv2	licenses/nestopia-LICENSE	https://github.com/libretro/nestopia.git	a9ee6ca84f04990e209880fe47144e62b14253db
-picoarch:picodrive	cores/picodrive_libretro.so	MAME	licenses/picodrive-LICENSE	https://github.com/libretro/picodrive.git	13ceea4ceb5f1b3a7d56baf67ec55247c1dfd154
+picoarch:mgba	cores/mgba_libretro.so	MPLv2.0	licenses/mgba-LICENSE	https://github.com/libretro/mgba.git	0756cfb071bf1031b60777cfa02efa360a015c32
+picoarch:nestopia	cores/nestopia_libretro.so	GPLv2	licenses/nestopia-LICENSE	https://github.com/libretro/nestopia.git	f7f5868259ded630f4d6a6cb5837d11425b37864
+picoarch:picodrive	cores/picodrive_libretro.so	MAME	licenses/picodrive-LICENSE	https://github.com/libretro/picodrive.git	dbdec263599e9aed2a845899ee7e2c32ee74ef0c
 picoarch:quicknes	cores/quicknes_libretro.so	LGPLv2.1+	licenses/quicknes-LICENSE	https://github.com/libretro/QuickNES_Core.git	058d66516ed3f1260b69e5b71cd454eb7e9234a3
 picoarch:snes9x	cores/snes9x_libretro.so	Non-commercial	licenses/snes9x-LICENSE	https://github.com/libretro/snes9x.git	af870e0e46e02c64818d02db221040cc06d4aafc
-picoarch:snes9x2002	cores/snes9x2002_libretro.so	Non-commercial	licenses/snes9x2002-LICENSE	https://github.com/libretro/snes9x2002.git	540baad622d9833bba7e0696193cb06f5f02f564
-picoarch:snes9x2005	cores/snes9x2005_libretro.so	Non-commercial	licenses/snes9x2005-LICENSE	https://github.com/libretro/snes9x2005.git	fd45b0e055bce6cff3acde77414558784e93e7d0
-picoarch:snes9x2005_plus	cores/snes9x2005_plus_libretro.so	Non-commercial	licenses/snes9x2005_plus-LICENSE	https://github.com/libretro/snes9x2005.git	fd45b0e055bce6cff3acde77414558784e93e7d0
-picoarch:snes9x2010	cores/snes9x2010_libretro.so	Non-commercial	licenses/snes9x2010-LICENSE	https://github.com/libretro/snes9x2010.git	e86e54624a7910a64a9a744e3734d4067c48d240
-picoarch:vbam	cores/vbam_libretro.so	GPLv2	licenses/vbam-LICENSE	https://github.com/libretro/vbam-libretro.git	254f6effebe882b7d3d29d9e417c6aeeabc08026
+picoarch:snes9x2002	cores/snes9x2002_libretro.so	Non-commercial	licenses/snes9x2002-LICENSE	https://github.com/libretro/snes9x2002.git	42779d0fae5da7cb66a5fef21f504a079078d91a
+picoarch:snes9x2005	cores/snes9x2005_libretro.so	Non-commercial	licenses/snes9x2005-LICENSE	https://github.com/libretro/snes9x2005.git	a79dfe9047e7fec58808aefe48ad2bf499c7af11
+picoarch:snes9x2005_plus	cores/snes9x2005_plus_libretro.so	Non-commercial	licenses/snes9x2005_plus-LICENSE	https://github.com/libretro/snes9x2005.git	a79dfe9047e7fec58808aefe48ad2bf499c7af11
+picoarch:snes9x2010	cores/snes9x2010_libretro.so	Non-commercial	licenses/snes9x2010-LICENSE	https://github.com/libretro/snes9x2010.git	f62b525451679d686b8b02523152cdfcba19e76e
+picoarch:vbam	cores/vbam_libretro.so	GPLv2	licenses/vbam-LICENSE	https://github.com/libretro/vbam-libretro.git	115defb3a318258ab84746d45258a1aec19d0b4b
 retroarch:2048	cores/2048_libretro.so	Public Domain	licenses/2048-LICENSE	https://github.com/libretro/libretro-2048.git	03631fcdfdff1280116006043ccc4977c0bd4384
 retroarch:81	cores/81_libretro.so	GPLv3	licenses/81-LICENSE	https://github.com/libretro/81-libretro.git	2e34567a320cba27b9162b1776db4de3cdb7cf03
 retroarch:a5200	cores/a5200_libretro.so	GPLv2	licenses/a5200-LICENSE	https://github.com/libretro/a5200.git	23c1ea482afb08656ec507e9ce98ed242a20bdfa
@@ -57,7 +57,7 @@ retroarch:freej2me_plus	cores/freej2me_plus_libretro.so	GPLv3	licenses/freej2me_
 retroarch:frodo	cores/frodo_libretro.so	GPLv2	licenses/frodo-LICENSE	https://github.com/libretro/frodo-libretro.git	77d2f2d1572fca4331e5449d7c3e636574e6735c
 retroarch:fuse	cores/fuse_libretro.so	GPLv3	licenses/fuse-LICENSE	https://github.com/libretro/fuse-libretro.git	c0262040008a7efba04dd01f8cc7a8f96102f83b
 retroarch:gambatte	cores/gambatte_libretro.so	GPLv2	licenses/gambatte-LICENSE	https://github.com/libretro/gambatte-libretro.git	5ab5012179b54dd2f8c142f324d3e714c98cecac
-retroarch:gearboy	cores/gearboy_libretro.so	GPLv3	licenses/gearboy-LICENSE	https://github.com/drhelius/Gearboy.git	8762faf754a84891078d4b2597c557a828631c9e
+retroarch:gearboy	cores/gearboy_libretro.so	GPLv3	licenses/gearboy-LICENSE	https://github.com/drhelius/Gearboy.git	cb251628146d40d4c493c61ef8ad21dd9826ddda
 retroarch:gearsystem	cores/gearsystem_libretro.so	GPLv3	licenses/gearsystem-LICENSE	https://github.com/drhelius/Gearsystem.git	5d6fedacb3ef2a9481fa52aac67fefb47aaf72c0
 retroarch:genesis_plus_gx	cores/genesis_plus_gx_libretro.so	Non-commercial	licenses/genesis_plus_gx-LICENSE	https://github.com/libretro/Genesis-Plus-GX.git	5d0164bc3f6795c84bc1f0035554743d14604acc
 retroarch:gme	cores/gme_libretro.so	GPLv3	licenses/gme-LICENSE	https://github.com/libretro/libretro-gme.git	635b1e9124195eeb44d8a865f258cc2c92846694
@@ -86,21 +86,21 @@ retroarch:mednafen_supergrafx	cores/mednafen_supergrafx_libretro.so	GPLv2	licens
 retroarch:mednafen_vb	cores/mednafen_vb_libretro.so	GPLv2	licenses/mednafen_vb-LICENSE	https://github.com/libretro/beetle-vb-libretro.git	162918f06d9a705330b2ba128e0d3b65fd1a1bcc
 retroarch:mednafen_wswan	cores/mednafen_wswan_libretro.so	GPLv2	licenses/mednafen_wswan-LICENSE	https://github.com/libretro/beetle-wswan-libretro.git	16d96f64a32cbe1fa89c40b142298dbd007f2f4d
 retroarch:meteor	cores/meteor_libretro.so	GPLv3	licenses/meteor-LICENSE	https://github.com/libretro/meteor-libretro.git	e533d300d0561564451bde55a2b73119c768453c
-retroarch:mgba	cores/mgba_libretro.so	MPLv2.0	licenses/mgba-LICENSE	https://github.com/libretro/mgba.git	4f70b313fcf82b043bee232dd5af231a7755e1d8
+retroarch:mgba	cores/mgba_libretro.so	MPLv2.0	licenses/mgba-LICENSE	https://github.com/libretro/mgba.git	0756cfb071bf1031b60777cfa02efa360a015c32
 retroarch:mrboom	cores/mrboom_libretro.so	MIT	licenses/mrboom-LICENSE	https://github.com/libretro/mrboom-libretro.git	1bc0933b71051411404cdc092b14ade17efb2027
 retroarch:mu	cores/mu_libretro.so	CC BY-NC 3.0 US (Non-commercial)	licenses/mu-LICENSE	https://github.com/libretro/Mu.git	1361da04014d77b8bec13e050a71bf7bf8ce5543
 retroarch:mupen64plus_next	cores/mupen64plus_next_libretro.so	GPLv2	licenses/mupen64plus_next-LICENSE	https://github.com/libretro/mupen64plus-libretro-nx.git	98c1b0d877542b01314b3b04272282ba223b65b3
 retroarch:nekop2	cores/nekop2_libretro.so	MIT	licenses/nekop2-LICENSE	https://github.com/libretro/libretro-meowPC98.git	cd389b3490d5048873c40edd949a1b0631e0606d
 retroarch:neocd	cores/neocd_libretro.so	LGPLv3	licenses/neocd-LICENSE	https://github.com/libretro/neocd_libretro.git	b7d96e794f2dfa500cba46c78cbc3c28349cfd05
-retroarch:nestopia	cores/nestopia_libretro.so	GPLv2	licenses/nestopia-LICENSE	https://github.com/libretro/nestopia.git	a9ee6ca84f04990e209880fe47144e62b14253db
+retroarch:nestopia	cores/nestopia_libretro.so	GPLv2	licenses/nestopia-LICENSE	https://github.com/libretro/nestopia.git	f7f5868259ded630f4d6a6cb5837d11425b37864
 retroarch:np2kai	cores/np2kai_libretro.so	MIT	licenses/np2kai-LICENSE	https://github.com/libretro/NP2kai.git	23919257aa59ca33eaa97ccf76f4d89f16a0c7c5
 retroarch:numero	cores/numero_libretro.so	GPLv2	licenses/numero-LICENSE	https://github.com/nbarkhina/numero.git	19354c9bfe06a3e4fd936961ee8414b040a3d1c6
 retroarch:nxengine	cores/nxengine_libretro.so	GPLv3	licenses/nxengine-LICENSE	https://github.com/libretro/nxengine-libretro.git	aa32afb8df8461920037bdbbddbff00bf465c6de
 retroarch:o2em	cores/o2em_libretro.so	Artistic License	licenses/o2em-LICENSE	https://github.com/libretro/libretro-o2em.git	3303cc15e4323280084471f694f6d34c78199725
 retroarch:opera	cores/opera_libretro.so	LGPL/Non-commercial	licenses/opera-LICENSE	https://github.com/libretro/opera-libretro.git	8a49bb8877611037438aeb857cb182f41ee0e3a1
 retroarch:parallel_n64	cores/parallel_n64_libretro.so	GPLv2	licenses/parallel_n64-LICENSE	https://github.com/libretro/parallel-n64.git	1b57f9199b1f8a4510f7f89f14afa9cabf9b3bdd
-retroarch:pcsx_rearmed	cores/pcsx_rearmed_libretro.so	GPLv2	licenses/pcsx_rearmed-LICENSE	https://github.com/libretro/pcsx_rearmed.git	d26eaee5c8fb47c1832b8bf32c1358d625da8a02
-retroarch:picodrive	cores/picodrive_libretro.so	MAME	licenses/picodrive-LICENSE	https://github.com/libretro/picodrive.git	13ceea4ceb5f1b3a7d56baf67ec55247c1dfd154
+retroarch:pcsx_rearmed	cores/pcsx_rearmed_libretro.so	GPLv2	licenses/pcsx_rearmed-LICENSE	https://github.com/libretro/pcsx_rearmed.git	e18c57469424764a191275868fa292da5899cb42
+retroarch:picodrive	cores/picodrive_libretro.so	MAME	licenses/picodrive-LICENSE	https://github.com/libretro/picodrive.git	dbdec263599e9aed2a845899ee7e2c32ee74ef0c
 retroarch:pokemini	cores/pokemini_libretro.so	GPLv3	licenses/pokemini-LICENSE	https://github.com/libretro/PokeMini.git	9ba2c2d98bef98794095f3ef50e22f1a3cbc6166
 retroarch:potator	cores/potator_libretro.so	Public Domain	licenses/potator-LICENSE	https://github.com/libretro/potator.git	06ec3b724b6fccda6805e3baa76c00c3bc024f23
 retroarch:prboom	cores/prboom_libretro.so	GPLv2	licenses/prboom-LICENSE	https://github.com/libretro/libretro-prboom.git	4e671fa0a4b7b892e17ac4e1803c9d627653a4c1
@@ -116,10 +116,10 @@ retroarch:retro8	cores/retro8_libretro.so	GPLv3	licenses/retro8-LICENSE	https://
 retroarch:sameduck	cores/sameduck_libretro.so	MIT	licenses/sameduck-LICENSE	https://github.com/libretro/sameduck.git	f0286ee9d6c44950d9a442463ffdb1ff014a5d5b
 retroarch:scummvm	cores/scummvm_libretro.so	GPLv3	licenses/scummvm-LICENSE	https://github.com/libretro/scummvm.git	660e13b0764fe2be39b6d723345ecabfbb318cc5
 retroarch:snes9x	cores/snes9x_libretro.so	Non-commercial	licenses/snes9x-LICENSE	https://github.com/libretro/snes9x.git	af870e0e46e02c64818d02db221040cc06d4aafc
-retroarch:snes9x2002	cores/snes9x2002_libretro.so	Non-commercial	licenses/snes9x2002-LICENSE	https://github.com/libretro/snes9x2002.git	540baad622d9833bba7e0696193cb06f5f02f564
-retroarch:snes9x2005	cores/snes9x2005_libretro.so	Non-commercial	licenses/snes9x2005-LICENSE	https://github.com/libretro/snes9x2005.git	fd45b0e055bce6cff3acde77414558784e93e7d0
-retroarch:snes9x2005_plus	cores/snes9x2005_plus_libretro.so	Non-commercial	licenses/snes9x2005_plus-LICENSE	https://github.com/libretro/snes9x2005.git	fd45b0e055bce6cff3acde77414558784e93e7d0
-retroarch:snes9x2010	cores/snes9x2010_libretro.so	Non-commercial	licenses/snes9x2010-LICENSE	https://github.com/libretro/snes9x2010.git	e86e54624a7910a64a9a744e3734d4067c48d240
+retroarch:snes9x2002	cores/snes9x2002_libretro.so	Non-commercial	licenses/snes9x2002-LICENSE	https://github.com/libretro/snes9x2002.git	42779d0fae5da7cb66a5fef21f504a079078d91a
+retroarch:snes9x2005	cores/snes9x2005_libretro.so	Non-commercial	licenses/snes9x2005-LICENSE	https://github.com/libretro/snes9x2005.git	a79dfe9047e7fec58808aefe48ad2bf499c7af11
+retroarch:snes9x2005_plus	cores/snes9x2005_plus_libretro.so	Non-commercial	licenses/snes9x2005_plus-LICENSE	https://github.com/libretro/snes9x2005.git	a79dfe9047e7fec58808aefe48ad2bf499c7af11
+retroarch:snes9x2010	cores/snes9x2010_libretro.so	Non-commercial	licenses/snes9x2010-LICENSE	https://github.com/libretro/snes9x2010.git	f62b525451679d686b8b02523152cdfcba19e76e
 retroarch:stella2014	cores/stella2014_libretro.so	GPLv2	licenses/stella2014-LICENSE	https://github.com/libretro/stella2014-libretro.git	1351a4fe2ca6b1f3a66c7db0df2ec268ab002d41
 retroarch:tgbdual	cores/tgbdual_libretro.so	GPLv2	licenses/tgbdual-LICENSE	https://github.com/libretro/tgbdual-libretro.git	a6f3018e6a23030afc1873845ee54d4b2d8ec9d3
 retroarch:theodore	cores/theodore_libretro.so	GPLv3	licenses/theodore-LICENSE	https://github.com/Zlika/theodore.git	563fb989f12c7176824b34bbc726bf24d933e86c
@@ -128,8 +128,8 @@ retroarch:tyrquake	cores/tyrquake_libretro.so	GPLv2	licenses/tyrquake-LICENSE	ht
 retroarch:uae4arm	cores/uae4arm_libretro.so	GPLv2	licenses/puae2021-LICENSE	https://github.com/libretro/libretro-uae.git	2c9b693a954281daf6b2768a471e603e59dac24a
 retroarch:uw8	cores/uw8_libretro.so	The Unlicense	licenses/uw8-LICENSE	https://github.com/libretro/uw8-libretro.git	92e0f7a7678de9955002ecce8501eb1be5e46d35
 retroarch:uzem	cores/uzem_libretro.so	MIT	licenses/uzem-LICENSE	https://github.com/libretro/libretro-uzem.git	08e39e19167727c89fb995e3fa70dde252e6aab0
-retroarch:vba_next	cores/vba_next_libretro.so	GPLv2	licenses/vba_next-LICENSE	https://github.com/libretro/vba-next.git	4191e09e2b0fcf175a15348c1fa8a12bbc6320dd
-retroarch:vbam	cores/vbam_libretro.so	GPLv2	licenses/vbam-LICENSE	https://github.com/libretro/vbam-libretro.git	254f6effebe882b7d3d29d9e417c6aeeabc08026
+retroarch:vba_next	cores/vba_next_libretro.so	GPLv2	licenses/vba_next-LICENSE	https://github.com/libretro/vba-next.git	3bab02be00131526142149e9267e720576ef186b
+retroarch:vbam	cores/vbam_libretro.so	GPLv2	licenses/vbam-LICENSE	https://github.com/libretro/vbam-libretro.git	115defb3a318258ab84746d45258a1aec19d0b4b
 retroarch:vecx	cores/vecx_libretro.so	GPLv3	licenses/vecx-LICENSE	https://github.com/libretro/libretro-vecx.git	b5c17bb7fd4a704f58160bc699322a16d0643396
 retroarch:vemulator	cores/vemulator_libretro.so	GPL v3	licenses/vemulator-LICENSE	https://github.com/libretro/vemulator-libretro.git	e3466f8c4682bdcc11d0d5fba316fefd580c65ef
 retroarch:vice_x64	cores/vice_x64_libretro.so	GPLv2	licenses/vice_x64-LICENSE	https://github.com/libretro/vice-libretro.git	c9cd6773e4fd1e4e318fc5188125dcee885362bd

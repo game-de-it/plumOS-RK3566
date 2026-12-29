@@ -13,6 +13,7 @@ destination=$2
 revision=ec81d42c0c2c39e7a32973bfe4df9b3027512a5d
 mkdir "$destination"
 git -C "$source" archive "$revision" | tar -xf - -C "$destination"
+cp "$scripts/core-updates.tsv" "$destination/docker/plumos-bubble-core-tools/core-updates.tsv"
 python3 "$scripts/core-updates.py" full "$destination/docker/plumos-bubble-core-tools/libretro-core-recipes.tsv"
 git -C "$source" show -s --format=%ct "$revision" > "$destination/source-date-epoch"
 patch -s -d "$destination" -p1 < "$scripts/../patches/rk3566-rgb10max3-panel.patch"
@@ -181,6 +182,16 @@ replace(openbor_patch, '+\tsavedata.stretch = 1;\n',
         '+\tSDL_DisplayMode mode;\n'
         '+\tsavedata.stretch = SDL_GetCurrentDisplayMode(0, &mode) != 0 ||\n'
         '+\t                  mode.w != mode.h;\n', 1)
+# Use the same license file as the repack builder, even when a dependency
+# also ships its own COPYING or LICENSE inside the core repository.
+replace("scripts/build-libretro-cores-bubble.sh",
+        '    license_source="$(find_core_license "$id" "$work_dir")"',
+        r"""    license_name=$(awk -F '\t' -v id="$id" '$1 == id {print $3}' "$(dirname "$RECIPES")/core-updates.tsv")
+    if [ -n "$license_name" ]; then
+        license_source="$work_dir/$license_name"
+    else
+        license_source="$(find_core_license "$id" "$work_dir")"
+    fi""", 1)
 replace("scripts/build-libretro-cores-bubble.sh",
         '    build_dir="$work_dir"\n',
         '    case "$id" in\n'
