@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleExecutable</key><string>MuseSetup</string>
+<key>CFBundleIdentifier</key><string>org.plumos.musesetup</string>
+<key>CFBundleName</key><string>Muse Setup</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleShortVersionString</key><string>0.1.5</string>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>NSBluetoothAlwaysUsageDescription</key><string>初回登録中だけスマートフォンの Muse と通信します。</string>
+<key>NSLocalNetworkUsageDescription</key><string>同じネットワーク内のゲーム機を見つけ、初期登録を行います。</string>
+</dict></plist>

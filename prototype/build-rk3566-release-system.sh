@@ -131,6 +131,7 @@ sed -f "$prototype/update/configure-rk3566-update.sed" \
 chmod 755 "$out/build-runtime-update.py"
 install -m644 "$prototype/update/wrap-023.py" "$prototype/update/handoff.py" "$out/"
 
+bash "$prototype/muse/prepare.sh" "$work/muse" "$upstream"
 bash "$prototype/storage/stage-exfat.sh" "$work/exfat"
 docker run --rm -i --platform linux/arm64 \
     -v "$base:/base:ro" -v "$prototype:/prototype:ro" \
@@ -255,12 +256,14 @@ install -m755 /prototype/system/usr/lib/plumos-353m/{mount-frontend,start-fronte
 install -m755 /prototype/boot-system/init "$payload/init"
 cc -static -O2 -Wall -Wextra -o "$payload/standalone-menu-chord" /prototype/emulators/standalone-menu-chord.c
 bash /prototype/emulators/stage-malisx2-kms.sh "$frontend"
+python3 /prototype/muse/stage.py /build/muse "$frontend"
 python3 /prototype/normalize-rk3566-runtime.py "$payload"
 python3 /prototype/emulators/configure-standalone-menu-chords.py "$frontend"
 for file in "$frontend/VERSION" "$root/etc/plumos-system-version"; do
     printf '%s\n' "$1" > "$file"
 done
 python3 /prototype/emulators/verify-release-runtime.py "$frontend"
+bash /prototype/muse/verify.sh "$root"
 sh /prototype/emulators/test-emulator-logging.sh "$frontend"
 chroot "$root" /bin/sh -n /usr/lib/plumos-353m/init
 chroot "$root" /usr/lib/plumos-353m/frontend/bin/plumos-controller-ui --help >/dev/null

@@ -14,6 +14,7 @@ The **frontend (FE)** is the game selection screen. **TOP** lists systems. A **c
 - [Devices](devices.md) — Supported devices and hardware test coverage
 - [Controls and audio](operation.md) — Frontend, emulator menus, power, volume and USB DAC
 - [Music Player](music.md) — Music folders, playback controls, themes and lyrics
+- Muse — [First-time setup on Mac or Windows](muse-setup.md) · [Conversations, microphone, themes and unpairing](muse.md)
 - [Games and saves](storage.md) — SD1 and SD2, ROMs, BIOS, artwork and backups
 - [BIOS filenames and locations](bios.md) — Required or recognized firmware by emulator
 - [Supported systems](supported-systems.md) — ROM folders, extensions, default emulators and alternative cores

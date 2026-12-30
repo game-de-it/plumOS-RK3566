@@ -106,17 +106,37 @@ static int read_volume_file(const char *path, int json)
     return clamp_volume((int)value);
 }
 
+#ifdef PLUMOS_INTERNAL_ONLY
+/* Standalone clients inherit both directories from the running frontend. */
+static const char *runtime_file(char *path, const char *suffix)
+{
+    const char *root = getenv("PLUMOS_RUNTIME_ROOT");
+    if (!root || root[0] != '/')
+        return "";
+    int n = snprintf(path, PATH_MAX, "%s%s", root, suffix);
+    return n >= 0 && n < PATH_MAX ? path : "";
+}
+#define RUNTIME_FILE(suffix) runtime_file((char[PATH_MAX]){0}, suffix)
+#else
+#define RUNTIME_FILE(suffix) "/run/plumos-353m" suffix
+#endif
+
 static int read_system_volume(void)
 {
     const char *root;
     char settings[PATH_MAX];
-    int volume = read_volume_file("/run/plumos-353m/volume/current", 0);
+    int volume = read_volume_file(RUNTIME_FILE("/volume/current"), 0);
 
     if (volume >= 0)
         return volume;
     root = getenv("PLUMOS_ROOT");
-    if (!root || !root[0])
+    if (!root || !root[0]) {
+#ifdef PLUMOS_INTERNAL_ONLY
+        return VOLUME_DEFAULT;
+#else
         root = "/storage/plumos-rk3566/frontend";
+#endif
+    }
     if (snprintf(settings, sizeof(settings), "%s/config/system/settings.json",
                  root) >= (int)sizeof(settings))
         return VOLUME_DEFAULT;
@@ -144,8 +164,13 @@ static int usb_route_allowed(plumos_pcm_t *pcm)
     const char *selection;
 
     pcm->headphones_only = 0;
-    if (!root || !root[0])
+    if (!root || !root[0]) {
+#ifdef PLUMOS_INTERNAL_ONLY
+        return 1;
+#else
         root = "/storage/plumos-rk3566/frontend";
+#endif
+    }
     if (snprintf(path, sizeof(path), "%s/config/system/settings.json", root) >=
         (int)sizeof(path))
         return 1;
@@ -162,10 +187,10 @@ static int usb_route_allowed(plumos_pcm_t *pcm)
     while (*selection == ' ' || *selection == '\t')
         selection++;
     if (!strncmp(selection, "\"speaker_headphone\"", sizeof("\"speaker_headphone\"") - 1))
-        return access("/run/plumos-353m/audio/dual-capable", F_OK) != 0;
+        return access(RUNTIME_FILE("/audio/dual-capable"), F_OK) != 0;
     struct stat st;
     pcm->headphones_only = !strncmp(selection, "\"headphone\"", 11) &&
-        lstat("/run/plumos-353m/audio/headphone-state", &st) == 0 && S_ISLNK(st.st_mode);
+        lstat(RUNTIME_FILE("/audio/headphone-state"), &st) == 0 && S_ISLNK(st.st_mode);
     return !pcm->headphones_only;
 }
 
@@ -175,7 +200,7 @@ static int playback_volume(const plumos_pcm_t *pcm)
 {
     if (!pcm->headphones_only)
         return pcm->volume_level;
-    FILE *fp = fopen("/run/plumos-353m/audio/headphone-state", "r");
+    FILE *fp = fopen(RUNTIME_FILE("/audio/headphone-state"), "r");
     if (!fp)
         return 0;
     char line[96];
@@ -258,6 +283,11 @@ static int find_usb_card(plumos_pcm_t *pcm)
     int card;
     if (!usb_route_allowed(pcm))
         return -1;
+#ifdef PLUMOS_INTERNAL_ONLY
+    /* Private build for clients using a duplex USB device only for capture.
+     * Keep the volume curve, jack policy and mute handling above. */
+    return -1;
+#endif
     for (card = 0; card <= MAX_CARD_INDEX; card++) {
         if (card_has_playback(card) && card_has_usb_id(card))
             return card;
@@ -267,12 +297,14 @@ static int find_usb_card(plumos_pcm_t *pcm)
 
 static void write_route_status(int card, int is_usb, int uses_plug)
 {
-    const char *status = "/run/plumos-353m/audio/output.status";
+    const char *status = RUNTIME_FILE("/audio/output.status");
     const char *config = getenv("ALSA_CONFIG_PATH");
     char temporary[PATH_MAX];
     char card_id[64] = "unknown";
     FILE *fp;
 
+    if (!*status || strlen(status) + 32 >= sizeof(temporary))
+        return;
     read_card_id(card, card_id, sizeof(card_id));
     snprintf(temporary, sizeof(temporary), "%s.tmp.%ld", status, (long)getpid());
     fp = fopen(temporary, "w");
@@ -288,7 +320,7 @@ static void write_route_status(int card, int is_usb, int uses_plug)
             "alsa_config_path=%s\n",
             is_usb ? "usb_dac" : "internal_stereo", card, card_id,
             uses_plug ? "plughw" : "hw", card,
-            config && *config ? config : "/run/plumos-353m/audio/asound.conf");
+            config && *config ? config : RUNTIME_FILE("/audio/asound.conf"));
     if (fclose(fp) == 0)
         rename(temporary, status);
     else
@@ -399,7 +431,7 @@ static int switch_route(plumos_pcm_t *pcm, int force)
     int internal_card = find_internal_card();
     int target_card = usb_card >= 0 ? usb_card : internal_card;
     int target_is_usb = usb_card >= 0;
-    int dual_jack = !target_is_usb && access("/run/plumos-353m/audio/dual-jack", F_OK) == 0;
+    int dual_jack = !target_is_usb && access(RUNTIME_FILE("/audio/dual-jack"), F_OK) == 0;
 
     if (target_card < 0)
         return -ENODEV;
@@ -1190,10 +1222,11 @@ SND_PCM_PLUGIN_DEFINE_FUNC(plumos_hotplug)
     short_period = getenv("PLUMOS_AUDIO_SHORT_PERIOD");
     pcm->short_period = short_period && !strcmp(short_period, "1");
     poll_proxy = getenv("PLUMOS_AUDIO_POLL_PROXY");
-    if (pcm->allow_fast_drop &&
+    const char *audio_dir = RUNTIME_FILE("/audio/");
+    if (pcm->allow_fast_drop && *audio_dir &&
         getenv("PLUMOS_AUDIO_FAST_FORWARD_STATE") &&
         !strncmp(getenv("PLUMOS_AUDIO_FAST_FORWARD_STATE"),
-                 "/run/plumos-353m/audio/", 23) &&
+                 audio_dir, strlen(audio_dir)) &&
         !strstr(getenv("PLUMOS_AUDIO_FAST_FORWARD_STATE"), ".."))
         snprintf(pcm->fast_forward_state, sizeof(pcm->fast_forward_state),
                  "%s", getenv("PLUMOS_AUDIO_FAST_FORWARD_STATE"));
@@ -1214,7 +1247,7 @@ SND_PCM_PLUGIN_DEFINE_FUNC(plumos_hotplug)
             return err;
         }
     }
-    pcm->debug_enabled = access("/run/plumos-353m/audio/debug", F_OK) == 0;
+    pcm->debug_enabled = access(RUNTIME_FILE("/audio/debug"), F_OK) == 0;
 
     pcm->io.version = SND_PCM_IOPLUG_VERSION;
     pcm->io.name = "plumOS MF hotplug audio";

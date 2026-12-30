@@ -72,6 +72,10 @@ When building for E5 Plus, the SYSTEM repack rebuilds File Manager and Game Gear
 
 Both fresh builds and SYSTEM repacks build Music Player from [prototype/music](../../prototype/music). To build just the component, run `bash prototype/music/build.sh NEW_DIRECTORY "$BUBBLE_GIT"` at the repository root. The build tests panel rotation and scaling, private library resolution and checksums. The new player has different dependencies, so the build installs the launcher, executable, libraries, licenses and manifest together. User settings live in `state/apps/music-player/music-v2`.
 
+## Muse
+
+Fresh builds and SYSTEM repacks include [Muse](../../prototype/muse). The preparation script fetches the SDK commit in `SDK_REVISION`. To reuse a checkout at that commit, set `MUSE_SDK_CHECKOUT` to its absolute path. No account or token is needed. The build registers Muse in Apps with `stage.py` and runs `verify.sh` against the packaged Python, shared libraries, translations and checksums. Distribute the desktop Muse Setup archives separately.
+
 ## Verify and package
 
 ```sh

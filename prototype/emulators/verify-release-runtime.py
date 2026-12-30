@@ -267,6 +267,14 @@ for app_id, label, launcher_id in (
             not entries[0].get("visible", True) or entries[0]["display_name"] != label or
             entries[0]["launch_profile"] != profile):
         raise SystemExit(f"Apps must offer its own MaliSX2 launch entry for {label}")
+muse = [a for a in apps if a['id']=='muse']
+if (len(muse)!=1 or muse[0].get('launch_profile')!='shell:$PLUMOS_ROOT/apps/muse/app/launch'
+        or muse[0].get('menu')!='apps' or not muse[0].get('visible')):
+    raise SystemExit("Missing or duplicate Muse entry in Apps")
+require("apps/muse/app/native", executable=True)
+require("apps/muse/app/internal.so")
+require("apps/muse/lib/musegadget/__init__.py")
+require("components/muse/manifest.json")
 require("licenses/exfatprogs.copyright")
 internal_tools = {
     "internal:scraping": ("bin/plumos-thumbnail-scraper", "bin/curl", "scraper/lib/plumos-curl"),
@@ -339,7 +347,7 @@ for lib in ("libavformat.so.59", "libavcodec.so.59", "libswresample.so.4",
     require(f"apps/music-player/lib/{lib}")
 
 for component in ("retroarch", "libretro-cores", "picoarch", "standalone", "pyxel",
-                  "portmaster", "freej2me-plus", "nextcommander", "music-player"):
+                  "portmaster", "freej2me-plus", "nextcommander", "music-player", "muse"):
     checksums = require(f"components/{component}/checksums.sha256").read_text().splitlines()
     if not checksums:
         raise SystemExit(f"Empty release checksums for {component}")
@@ -352,4 +360,4 @@ for component in ("retroarch", "libretro-cores", "picoarch", "standalone", "pyxe
         if digest.hexdigest() != expected_hash:
             raise SystemExit(f"Release runtime checksum mismatch: {relative}")
 
-print(f"Verified {len(routes)} FE profiles, visible Apps entries and nine packaged components")
+print(f"Verified {len(routes)} FE profiles, visible Apps entries and ten packaged components")

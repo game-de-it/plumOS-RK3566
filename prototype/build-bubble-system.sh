@@ -194,6 +194,8 @@ printf '%s\n' rk3566-plumos-r1 > "$payload/frontend/COMPAT_VENDOR"
 printf '%s\n' 1 > "$payload/frontend/RUNTIME_ABI"
 install -m 644 "$stage/source/LICENSE" "$payload/frontend/LICENSE"
 printf 'plumOS-Bubble %s\n' "$revision" > "$payload/frontend-source"
+bash "$prototype/muse/prepare.sh" "$stage/muse" "$bubble"
+python3 "$prototype/muse/stage.py" "$stage/muse" "$payload/frontend"
 "$prototype/build-runtime-system.sh" "$stock" "$layer" "$out/SYSTEM" \
     "$stage/source/rootfs/bubble-minimal/etc/shadow"
 

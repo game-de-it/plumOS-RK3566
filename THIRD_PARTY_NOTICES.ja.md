@@ -46,6 +46,7 @@ plumOS-RK3566が独自に作成したソフトウェアと文書には[MITライ
 | PortMaster | 採用したGUIはMITです。補助ツール、フォント、ライブラリ、取得した各ポートには個別の条件があります。`apps/portmaster/upstream/PortMaster/licenses/` を参照してください。[採用したGUIのライセンス](https://github.com/PortsMaster/PortMaster-GUI/blob/2026.06.23-0015/LICENSE) |
 | NextCommander | [採用したリビジョン](https://github.com/LoveRetro/NextCommander/tree/49c24bb67c12aea8078f48c833815f9ef2dcc5e2)のルートに独立したライセンス文書がなく、本体の条件を確認します。Source Code ProはSIL OFL 1.1です。その他の同梱フォントは個別に確認します。 |
 | Music Playerと音声ルーティング | plumOS-A133P由来のプレイヤーとplumOSの音声ルーターはMITです。[FFmpeg](https://ffmpeg.org/) 5.1.9の共有ライブラリはLGPL-2.1以降です。M+フォント、補完文字（SIL OFL 1.1）、ALSA、libgme、libopenmptなどの配布条件は `share/doc/music-player/`、音声ルーターは `licenses/plumos-audio-router-MIT.txt` を参照してください。[ビルド構成](prototype/music/Dockerfile) |
+| Muse | [Muse Gadget SDK](https://github.com/meta/muse-gadget-sdk/tree/decedeb4bfef030e7a7cfdef6bbefaf470697944) (Apache-2.0), [FFmpeg 5.1.9](prototype/muse/build-ffmpeg.sh) (LGPL-2.1-or-later), M+ (LICENSE_E), GNU Unifont (OFL-1.1). SDKとフォントのライセンスは `apps/muse/app/`、Python依存パッケージのライセンスは `apps/muse/lib/*.dist-info/`、FFmpegのライセンスは `share/doc/music-player/COPYING.LGPLv2.1` に収録。 |
 
 ## システムツールとライブラリ
 

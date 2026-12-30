@@ -142,6 +142,7 @@ bash /prototype/emulators/stage-malisx2-kms.sh "$payload/frontend"
 install -m755 /out/plumos-update-display "$payload/frontend/bin/"
 python3 /prototype/normalize-rk3566-runtime.py "$payload"
 python3 /prototype/emulators/verify-release-runtime.py "$payload/frontend"
+bash /prototype/muse/verify.sh "$root"
 sh /prototype/emulators/test-emulator-logging.sh "$payload/frontend"
 # The preserved initramfs requires this pathname at check and switch_root.
 ln -s ../plumos-353m/init "$root/usr/lib/systemd/systemd"

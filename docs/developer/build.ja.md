@@ -72,6 +72,10 @@ E5 Plusを含む場合、SYSTEMの再構成時にFile ManagerとGame Gear FEを�
 
 Music Playerは共通の新規ビルドとSYSTEM再構成のどちらでも [prototype/music](../../prototype/music) からビルドします。単体ビルドはリポジトリ直下で `bash prototype/music/build.sh NEW_DIRECTORY "$BUBBLE_GIT"` を実行します。ビルド時に画面の回転・拡大処理、専用ライブラリの解決、チェックサムを検査します。旧版とは依存関係が異なるため、ランチャー、実行ファイル、ライブラリ、ライセンス、マニフェストを一緒に組み込みます。利用者の設定は `state/apps/music-player/music-v2` に保存します。
 
+## Muse
+
+新規ビルドとSYSTEM再構成のどちらも [Muse](../../prototype/muse) を標準で組み込みます。`prepare.sh` は `SDK_REVISION` で固定したSDKを取得します。既存の同一リビジョンを使う場合は `MUSE_SDK_CHECKOUT` にチェックアウトの絶対パスを指定します。アカウントや個人用トークンは不要です。`stage.py` でAppsに登録し、`verify.sh` でSYSTEM内のPython、ライブラリ、言語ファイルとチェックサムを検査します。PC用のMuse Setupは別配布です。
+
 ## 検証と配布ファイル
 
 ```sh

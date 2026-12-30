@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+umask 077
+: "${PLUMOS_ROOT:?Start Muse from the plumOS frontend}"
+: "${PLUMOS_RUNTIME_ROOT:?Missing plumOS runtime directory}"
+bundle=$(cd "$(dirname "$0")/.." && pwd)
+export PLUMOS_MUSE_DATA=/storage/.muse-rgb30 PLUMOS_MUSE_PLUGIN="$bundle/app/internal.so"
+mkdir -p "$PLUMOS_MUSE_DATA"
+chmod 700 "$PLUMOS_MUSE_DATA"
+cd "$PLUMOS_MUSE_DATA"
+export PLUMOS_PYTHON_EXTRA_PATH="$bundle/lib" MUSEGADGET_STATE_DIR="$PWD/state"
+export SSL_CERT_FILE="$bundle/lib/certifi/cacert.pem"
+export ALSA_CONFIG_PATH="$PLUMOS_RUNTIME_ROOT/audio/asound.conf" ALSA_PLUGIN_DIR="$PLUMOS_ROOT/lib/alsa-lib"
+/bin/busybox sh "$PLUMOS_ROOT/bin/plumos-audio-output" prepare >/dev/null 2>&1 || :
+/bin/busybox sh "$PLUMOS_ROOT/bin/plumos-volume-control" apply >/dev/null 2>&1 || :
+exec "$PLUMOS_ROOT/bin/plumos-python" -B "$bundle/app/ui.py"
