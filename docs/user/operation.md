@@ -53,7 +53,10 @@ These are the default controls for opening an emulator's menu during gameplay. F
 
 - **PPSSPP** uses the same shortcuts in 2.0 and 1.20.4, with both MaliSX2 and OpenGL ES. To open PPSSPP before loading a game, choose a version under `START → Apps` in the frontend.
 - **YabaSanshiro-Pirry** on RGB30, RK2023 and RGB20 Pro opens the menu when you press `SELECT + START` and release both buttons, in either order. If the game itself pauses, press `START` after closing the menu to resume.
-  - On RGB20 Pro, automatic frame skipping is enabled and sound DSP defaults to off to prioritize game speed and audio continuity. Choose `Sound Settings → DSP On` to restore reverb. Manual DSP settings carry over to other devices using the same card.
+  - The FPS counter is on by default to help you check whether the game runs at normal speed. In the current version of Pirry, changes to FPS visibility and frame skipping made in the menu last only until you exit the game.
+  - Automatic frame skipping defaults to on for RGB20 Pro and off for other models. It can skip drawing some frames to keep the game running at normal speed. The FPS counter can read 60 even when fewer than 60 frames reach the screen each second.
+  - To change the startup setting, exit Pirry and edit the game's JSON file in `/storage/plumos-rk3566/frontend/config/standalone/yabasanshiro-pirry/home/.yabasanshiro/` on SD1 (for example, `Game.config` for `Game.cue`). Set `"frame skip": true` for automatic skipping or `"frame skip": false` to disable it. Leave the value unquoted. Remove the entry to restore the device default. Pirry ignores this key in `default.config`.
+  - On RGB20 Pro, sound DSP defaults to off to prioritize game speed and audio continuity. Choose `Sound Settings → DSP On` to restore reverb. Manual DSP settings carry over to other devices using the same card.
 - **ARMSX2 (PS2)** opens the pause menu with `SELECT + START`. Handhelds with an FN button can also use `FN`.
 - **Standalone Mupen64Plus (`SA: MUPEN64PLUS-GLIDEN64`)** exits to the frontend with `SELECT + START`. It has no in-game emulator menu.
 

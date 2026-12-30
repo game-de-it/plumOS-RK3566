@@ -34,6 +34,7 @@ if [ -f "$legacy_backup" ] && [ ! -e "$config/backup.bin" ] && [ ! -L "$config/b
 fi
 PLUMOS_YABA_KEYMAP_CRC=1 "$root/share/runtime/yabasanshiro-keymap.sh" \
     "$model" "$defaults" "$config/keymapv2.json"
+# Show game speed on first use. Never reset an existing FPS preference.
 if [ ! -e "$config/default.config" ]; then
     printf '%s\n' '{"Aspect rate":1,"Resolution":3,"Use compute shader":false,"show fps":1}' \
         >"$config/default.config.next"
@@ -69,9 +70,25 @@ if cfg != original:
 PY
 fi
 
+# -r and -a are fallbacks in Pirry. -nf, however, overrides even an
+# explicit per-game boolean. Only use it for the historical board default.
+has_frame_skip() {
+    name=${rom##*/}
+    stem=${name%.*}
+    file=$config/${stem:-$name}.config
+    [ -f "$file" ] || return 1
+    "$root/bin/plumos-python" - "$file" <<'PY'
+import json, sys
+try:
+    with open(sys.argv[1], encoding="utf-8") as f:
+        cfg = json.load(f)
+except (OSError, ValueError, RecursionError):
+    sys.exit(1)
+sys.exit(0 if isinstance(cfg, dict) and isinstance(cfg.get("frame skip"), bool) else 1)
+PY
+}
 set -- -r 3 -a -i "$rom"
-# On RGB20 Pro allow Pirry's automatic skip and explicit frame skip setting.
-if [ "$model" != 'Powkiddy RGB20 Pro' ]; then
+if [ "$model" != 'Powkiddy RGB20 Pro' ] && ! has_frame_skip; then
     set -- -nf "$@"
 fi
 for bios in "${PLUMOS_BIOS_ROOT:?}"/saturn_bios.bin "$PLUMOS_BIOS_ROOT"/sega_101.bin \

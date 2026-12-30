@@ -53,7 +53,10 @@ OFFにすると2048とMr.Boomは非表示になり、Pyxelはゲームがある�
 
 - **PPSSPP**では、2.0と1.20.4の両方で表の操作を使います。MaliSX2とOpenGL ESで共通です。ゲームを開く前にPPSSPP本体を表示するには、フロントエンドの `START → Apps` で起動するバージョンを選びます。
 - **YabaSanshiro-Pirry** はRGB30、RK2023、RGB20 Proで `SELECT＋START` を押し、両方を離すとメニューが開きます。押す順番と離す順番は問いません。ゲーム内で一時停止した場合は、メニューを閉じてから `START` で再開してください。
-  - RGB20 Proではゲームの進行速度と音声を優先し、自動フレームスキップを有効にし、音声DSPを既定でオフにします。残響効果を使うにはメニューの `Sound Settings → DSP On` を選びます。DSPの手動設定はSDを共有する他機種にも引き継がれます。
+  - ゲームが正常な速度で動作しているか確認できるように、FPS表示の初期値はオンです。現在のPirryでは、メニューで変更したFPS表示とフレームスキップはゲームを終了すると元に戻ります。
+  - 自動フレームスキップは、ゲーム別の指定がない場合、RGB20 Proではオン、ほかの機種ではオフです。オンにするとゲームの進行速度を保つために一部の描画を省くことがあります。画面上のFPSが60でも、毎秒60枚表示されるとは限りません。
+  - 起動時の設定を変える場合はPirryを終了し、SD1の `/storage/plumos-rk3566/frontend/config/standalone/yabasanshiro-pirry/home/.yabasanshiro/` にあるゲーム別の設定ファイル（例：`Game.cue` なら `Game.config`）のJSONに `"frame skip": true`（自動）または `"frame skip": false`（オフ）を指定します。値に引用符は付けません。項目を削除すると機種の初期値に戻ります。`default.config` の同名項目は参照されません。
+  - RGB20 Proではゲームの進行速度と音声を優先し、音声DSPを既定でオフにします。残響効果を使うにはメニューの `Sound Settings → DSP On` を選びます。DSPの手動設定はSDを共有する他機種にも引き継がれます。
 - **ARMSX2（PS2）**のポーズメニューは `SELECT＋START` で開きます。FN搭載機では `FN` でも開きます。
 - **単体版Mupen64Plus（`SA: MUPEN64PLUS-GLIDEN64`）**では `SELECT＋START` でフロントエンドに戻ります。ゲーム中のエミュレータメニューはありません。
 
