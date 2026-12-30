@@ -1,0 +1,62 @@
+--- a/src/frontend/plumos_controller_ui.c
++++ b/src/frontend/plumos_controller_ui.c
+@@ -937,9 +937,14 @@
+     {"reboot", "Reboot", "sync and restart OS"},
+     {"shutdown", "Shutdown", "sync and power off"},
+     {"cancel", "Cancel", "return without changing state"},
++    {"muse", "Ask Muse", "preview game screenshot"},
+ };
+
+-static const size_t POWER_ENTRY_COUNT = sizeof(POWER_ENTRIES) / sizeof(POWER_ENTRIES[0]);
++static size_t power_entry_count(const struct ui_state *ui) {
++  const char *target = getenv("PLUMOS_MUSE_GAME_PID");
++  size_t count = sizeof(POWER_ENTRIES) / sizeof(POWER_ENTRIES[0]);
++  return ui->power_overlay && target && target[0] ? count : count - 1;
++}
+
+ static const struct performance_cpu_preset PERFORMANCE_CPU_PRESETS[] = {
+     {"Interactive", "interactive", 0},
+@@ -10756,10 +10761,10 @@
+   } else {
+     ui_printf(ui, "target=(no active ROM target)\n");
+   }
+-  ui_printf(ui, "entries=%zu cursor=%zu\n", POWER_ENTRY_COUNT,
+-            POWER_ENTRY_COUNT ? ui->power_cursor + 1 : 0);
++  ui_printf(ui, "entries=%zu cursor=%zu\n", power_entry_count(ui),
++            power_entry_count(ui) ? ui->power_cursor + 1 : 0);
+   ui_printf(ui, "\n");
+-  for (i = 0; i < POWER_ENTRY_COUNT; i++) {
++  for (i = 0; i < power_entry_count(ui); i++) {
+     const struct power_entry *entry = &POWER_ENTRIES[i];
+     ui_printf(ui, "%c %3zu  %-12s %s\n",
+               i == ui->power_cursor ? '>' : ' ', i + 1, entry->display_name, entry->detail);
+@@ -11669,7 +11674,10 @@
+
+ static void open_power_menu(struct ui_state *ui) {
+   ui->power_back_screen = ui->screen;
+-  ui->power_cursor = POWER_ENTRY_COUNT > 0 ? POWER_ENTRY_COUNT - 1 : 0;
++  ui->power_cursor = 0;
++  for (size_t i = 0; i < power_entry_count(ui); i++) {
++    if (!strcmp(POWER_ENTRIES[i].id, "cancel")) ui->power_cursor = i;
++  }
+   capture_power_target(ui);
+   ui->screen = SCREEN_POWER_MENU;
+   set_status(ui, "power menu ready");
+@@ -15138,7 +15146,7 @@
+       return;
+     }
+     if (action == ACTION_DOWN) {
+-      if (ui->power_cursor + 1 < POWER_ENTRY_COUNT) {
++      if (ui->power_cursor + 1 < power_entry_count(ui)) {
+         ui->power_cursor++;
+       }
+       return;
+@@ -15150,7 +15158,7 @@
+       close_power_menu(ui, "power menu cancelled");
+       return;
+     }
+-    if (action == ACTION_A && ui->power_cursor < POWER_ENTRY_COUNT) {
++    if (action == ACTION_A && ui->power_cursor < power_entry_count(ui)) {
+       const struct power_entry *entry = &POWER_ENTRIES[ui->power_cursor];
+       if (strcmp(entry->id, "cancel") == 0) {
+         if (ui->power_overlay) {

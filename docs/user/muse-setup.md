@@ -2,7 +2,7 @@
 
 [日本語](muse-setup.ja.md) · [Guide index](README.md) · [Using Muse](muse.md)
 
-**You need a phone, a computer and your handheld for pairing.** The computer handles Bluetooth communication with the phone. The handheld uses Wi-Fi and saves its registration on SD1. If you already see the conversation menu, skip to [Using Muse](muse.md).
+**You need a phone, a computer and your handheld for pairing.** The computer handles Bluetooth communication with the phone. The handheld uses Wi-Fi and saves its registration on SD1. If you already see the Home screen with Talk, Play, Make and Media, skip to [Using Muse](muse.md).
 
 ## 1. Sign in before you start
 
@@ -43,7 +43,7 @@ Setup temporarily changes the Bluetooth name. The computer name stays the same. 
 
 ### Check the result
 
-On the phone, choose **Use current connection** when asked about Wi-Fi. The pairing window lasts ten minutes. Once Setup reports completion, close it and wait for the avatar and conversation menu on the handheld. [Start a conversation](muse.md)
+On the phone, choose **Use current connection** when asked about Wi-Fi. The pairing window lasts ten minutes. Once Setup reports completion, close it and wait for the avatar and Home screen with Talk, Play, Make and Media on the handheld. [Start a conversation](muse.md)
 
 ## If setup stalls
 

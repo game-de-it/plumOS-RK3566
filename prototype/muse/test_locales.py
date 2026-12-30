@@ -36,11 +36,35 @@ class Localization(unittest.TestCase):
             t=json.loads((ROOT/'lang'/(code+'.json')).read_text())
             latin=code not in ('ja','ch')
             for key in ('pair','offline','wake_error','wake_request','wake_phone','wake_limit','wake_wait'):
-                line=t[key]+(' ' if latin else '　')+'1/5'
+                line=t[key]+(' ' if latin else '　')+'1/6'
                 self.assertLessEqual(len(line),dialog.width(line,latin),(code,key,line))
-            for key in ('topic_title','theme_title','settings'):
+            for key in ('file_saved','saved_empty','audio_playing','audio_stop','media_hint','picture_hint','wall_confirm','wall_keys','wall_saved','wall_connect'):
+                self.assertLessEqual(len(t[key]),dialog.width(t[key],latin),(code,key))
+            for sound in t['scene_voice']:
+                for line in [t['game_keys']+'  '+sound,'10/10  '+t['scene_continue']+'  '+sound]:
+                    self.assertLessEqual(len(line),dialog.width(line,latin),(code,line))
+            for topic in t['scene_questions']:
+                line=t['scene_confirm'].format(topic=topic)
+                self.assertLessEqual(len(line),dialog.width(line,latin),(code,line))
+            for line in t['scene_more']+[t['scene_send'],t['game_keys'],t['game_return'],
+                                        '10/10  '+t['scene_buffer'],'10/10  '+t['scene_continue']]:
+                self.assertLessEqual(len(line),dialog.width(line,latin),(code,line))
+            for topic in t['guide']:
+                line=t['guide_send'].format(topic=topic)
+                self.assertLessEqual(len(line),dialog.width(line,latin),(code,line))
+            for key in ('guide_keys','guide_retry','desk_keys','desk_stop','desk_only','desk_send','desk_try','desk_quiet'):
+                self.assertLessEqual(len(t[key]),dialog.width(t[key],latin),(code,key))
+            for line in (t['disconnected']+'  '+t['desk_keys'],
+                         t['desk_hours']+'  08:00 - 22:00',
+                         t['desk_talk']+'  '+t['desk_minutes'].format(n=30),
+                         t['desk_minutes'].format(n=60)+'  /  '+t['desk_hour'],
+                         t['desk_hour']+'  '+t['desk_voice']):
+                self.assertLessEqual(len(line),dialog.width(line,latin),(code,line))
+            for key in ('topic_title','theme_title','settings','saved_title'):
                 line=t[key]+(' ' if latin else '　')+'16/16'
                 self.assertLessEqual(len(line),dialog.width(line,latin),(code,key,line))
+            self.assertEqual(t['options'][6], t['saved_title'])
+            self.assertEqual(t['offline_options'][2], t['saved_title'])
             for row in t['options']:
                 text=row.format(output=t['auto'],theme=max(t['theme_names'].values(),key=len))
                 self.assertLessEqual(len(text),dialog.width(text,latin),(code,text))

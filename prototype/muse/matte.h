@@ -163,6 +163,24 @@ static inline Color over(Color top,Color bottom){
     return out;
 }
 
+static bool readStill(const string &path,vector<Color> &pixels,int &w,int &h,bool pngOnly=false){
+        File file(fopen(path.c_str(),"rb"),fclose);
+        if(!file) return false;
+        if(path.size()>=4 && !strcasecmp(path.c_str()+path.size()-4,".png")){
+            png_image im{};
+            im.version=PNG_IMAGE_VERSION;
+            if(!png_image_begin_read_from_stdio(&im,file.get())) return false;
+            if(!dimensions(im.width,im.height)){png_image_free(&im);return false;}
+            im.format=PNG_FORMAT_BGRA;
+            w=im.width;h=im.height;
+            pixels.resize(w*h);
+            bool ok=png_image_finish_read(&im,nullptr,pixels.data(),0,nullptr);
+            png_image_free(&im);
+            if(!ok)return false;
+        }else if(pngOnly || !readJpeg(file.get(),pixels,w,h))return false;
+        return true;
+}
+
 struct Wallpaper {
     const bool foreground;
     explicit Wallpaper(bool front=false):foreground(front){}
@@ -177,10 +195,15 @@ struct Wallpaper {
             if(load(base+".png")) return true;
             return !foreground && (load(base+".jpg") || load(base+".jpeg"));
         }
-        if(token.size()>510 || (token.size()%2))return false;
+        // @ previews one filename from the local gallery. Never accept a path.
+        const bool gallery=!foreground && token[0]=='@';
+        if(gallery) base="/storage/user/Roms/MUSE/Downloads/Images";
+        size_t start=gallery ? 1 : 0;
+        size_t length=token.size()-start;
+        if(!length || length>510 || length%2)return false;
         string name;
         const string digits="0123456789abcdef";
-        for(size_t i=0;i<token.size();i+=2) {
+        for(size_t i=start;i<token.size();i+=2) {
             auto hi=digits.find(token[i]),lo=digits.find(token[i+1]);
             if(hi==string::npos || lo==string::npos)return false;
             char c=char(hi*16+lo);
@@ -202,22 +225,9 @@ struct Wallpaper {
            st.st_size>16*1024*1024) return false;
         if(source==path && modified.tv_sec==st.st_mtim.tv_sec &&
            modified.tv_nsec==st.st_mtim.tv_nsec && size==st.st_size) return true;
-        File file(fopen(path.c_str(),"rb"),fclose);
-        if(!file) return false;
         vector<Color> pixels;
         int w,h;
-        if(path.size()>=4 && !strcasecmp(path.c_str()+path.size()-4,".png")){
-            png_image im{};
-            im.version=PNG_IMAGE_VERSION;
-            if(!png_image_begin_read_from_stdio(&im,file.get())) return false;
-            if(!dimensions(im.width,im.height)){png_image_free(&im);return false;}
-            im.format=PNG_FORMAT_BGRA;
-            w=im.width;h=im.height;
-            pixels.resize(w*h);
-            bool ok=png_image_finish_read(&im,nullptr,pixels.data(),0,nullptr);
-            png_image_free(&im);
-            if(!ok)return false;
-        }else if(foreground || !readJpeg(file.get(),pixels,w,h))return false;
+        if(!readStill(path,pixels,w,h,foreground))return false;
         if(foreground && !prepareFront(pixels)) return false;
         int cw=min(w,max(1,h*W/SIDE)), ch=min(h,max(1,w*SIDE/W));
         auto scale=sws_getContext(cw,ch,AV_PIX_FMT_BGRA,W,SIDE,AV_PIX_FMT_BGRA,

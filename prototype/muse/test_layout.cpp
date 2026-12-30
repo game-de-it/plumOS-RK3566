@@ -75,7 +75,54 @@ static void verify(const View &view,int w,int h,const char *model,int angle,cons
     }
     for(int y=0;y<h;y++) for(int x=w;x<w+13;x++) assert(!test[y*(w+13)+x]);
 }
+static void verifyFilename() {
+    View v;
+    v.selected=0;
+    v.rows[2]=string(27*39,'0');
+    v.trackFilename(0);
+    assert(v.scrollRow==-1);
+    v.rows[2]+=string(3*39,'f');
+    v.trackFilename(0);
+    assert(v.scrollRow==2 && v.scrollOffset(900000)==0);
+    assert(v.scrollOffset(1400000)==36);
+    v.trackFilename(1600000);
+    assert(v.scrollOffset(1900000)==72 && v.scrollOffset(3300000)==72);
+    assert(v.scrollOffset(3400000)==0);
+    int y=SIDE+78+39/2;
+    for(int offset=0;offset<=72;offset++) {
+        v.draw(H-SIDE,offset);
+        auto line=screen+y*W;
+        for(int i=24;i<W-24;i++) {
+            bool lit=i>=W-36-offset && i<W-36;
+            // At odd offsets a two-pixel dot can straddle the clipping edge.
+            if(i!=W-37 || offset%2==0)
+                assert(line[i]==(lit?v.palette.focusInk:v.palette.focus));
+        }
+    }
+    v.rows[2]=string(255*39,'f');
+    v.trackFilename(3000000);
+    assert(v.scrollOffset(3000000)==0);
+    v.draw(270,17);
+    auto line=screen+(SIDE+68+35/2)*W;
+    assert(line[35]==v.palette.focus && line[37]==v.palette.focusInk);
+    v.selected=1;
+    v.rows[3]=v.rows[2];
+    v.trackFilename(4000000);
+    assert(v.scrollRow==3 && v.scrollOffset(4000000)==0);
+    v.selected=-1;
+    v.rows[1]=v.rows[3];
+    v.trackFilename(5000000);
+    assert(v.scrollRow==1 && v.scrollOffset(5000000)==0);
+}
+
 int main(int argc,char **argv) {
+    verifyFilename();
+    for (auto id : {AV_CODEC_ID_AAC,AV_CODEC_ID_ALAC,AV_CODEC_ID_MP3,AV_CODEC_ID_PCM_S16LE,
+                    AV_CODEC_ID_PCM_S16BE,AV_CODEC_ID_FLAC,AV_CODEC_ID_OPUS,AV_CODEC_ID_VORBIS,
+                    AV_CODEC_ID_WMAV2,AV_CODEC_ID_AMR_NB,AV_CODEC_ID_AMR_WB})
+        assert(avcodec_find_decoder(id));
+    for (auto name : {"mov","wav","mp3","aac","flac","ogg","aiff","asf","amr"})
+        assert(av_find_input_format(name));
     Scale scale;
     vector<Color> src(2*W);
     src[1]=0xff0000; src[W]=0x00ff00; src[W+1]=0xffffff;
@@ -105,6 +152,20 @@ int main(int argc,char **argv) {
     verify(view,720,1280,"Powkiddy RGB10 Max 3",270,nullptr);
     verify(view,720,1280,"Powkiddy RGB10MAX3",270,nullptr);
     verify(view,1280,720,"GameMT E5 Plus",0,nullptr);
+    if(argc!=3) {
+        for(auto &row:view.rows) row.assign(6*39,'f');
+        for(char mode:{'h','d'}) {
+            view.dashboardMode=mode;
+            for(int i=0;i<4;i++){
+                view.connected=i%2;
+                view.selected=i;
+                ++view.serial;
+                verify(view,480,640,"Anbernic RG ARC",90,nullptr);
+                verify(view,720,720,"Powkiddy RGB30",0,nullptr);
+                verify(view,960,544,"Anbernic RG503",0,nullptr);
+            }
+        }
+    }
     Display unknown;
     assert(!unknown.configure(720,1280,"unknown"));
     puts("Display checks passed");

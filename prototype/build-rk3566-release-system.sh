@@ -160,6 +160,7 @@ cc -O2 -Wall -Wextra -o "$frontend/bin/plumos-volume-keys" /build/source/src/ser
 for program in plumos-controller-ui plumos-library-scan plumos-text-ui plumos-frontend; do
     install -m755 "/build/compiled/$program" "$frontend/bin/$program"
 done
+install -m755 /prototype/system/usr/lib/plumos-353m/frontend/bin/plumos-power-menu-overlay "$frontend/bin/"
 install -m755 /build/plumos-update-display "$frontend/bin/"
 install -m644 /prototype/backup/sd2.py "$frontend/bin/sd2.py"
 install -m644 /prototype/update/online.py "$frontend/bin/online.py"

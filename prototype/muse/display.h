@@ -114,6 +114,7 @@ struct Layout {
     bool split=false;
     Scale picture, controls;
     uint64_t menuSerial=UINT64_MAX;
+    int menuOffset=0, menuMinute=-1;
 
     void arrange(int w, int h) {
         menuSerial=UINT64_MAX;

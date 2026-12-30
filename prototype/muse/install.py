@@ -15,9 +15,9 @@ for item in ('config/frontend/apps.json', 'bin/plumos-python',
         raise SystemExit(f'Missing plumOS component: {item}')
 # Keep the existing private data directory when moving a shared SD.
 base = Path('/storage/.muse-rgb30')
-for item in ('app/launch','app/native','app/ui.py','app/bridge.py','app/device.py',
+for item in ('app/launch','app/game.py','app/native','app/ui.py','app/bridge.py','app/device.py','app/downloads.py',
              'app/onboarding.py','app/provision.py','lib/OpenSSL/SSL.py',
-             'app/dialog.py','app/layers.py','app/themes.py','app/fallback.z',*(f'app/lang/{code}.json' for code in dialog.LANGUAGES),'app/internal.conf','app/internal.so','lib/musegadget/__init__.py'):
+             'app/dialog.py','app/activities.py','app/desk.py','app/layers.py','app/themes.py','app/fallback.z',*(f'app/lang/{code}.json' for code in dialog.LANGUAGES),'app/internal.conf','app/internal.so','lib/musegadget/__init__.py'):
     if not (base/item).is_file():
         raise SystemExit('Install the complete bundle first')
 path = root/'config/frontend/apps.json'

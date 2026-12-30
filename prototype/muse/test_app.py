@@ -8,11 +8,15 @@ from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 from contextlib import asynccontextmanager
 import device
+import desk
+import time
+import downloads
 import dialog
 import bridge
 import ui
 import layers
 import themes
+import game as scene
 
 
 class Session:
@@ -41,6 +45,226 @@ class Session:
 
 
 class Tests(unittest.IsolatedAsyncioTestCase):
+    async def test_scene(self):
+        info=scene.game_info(['/bin/plumos-text-ui','launch','saturn',
+                              'private/dir/Title (JP).cue','--execute'])
+        self.assertEqual(info,('Sega Saturn','Title'))
+        self.assertNotIn('private',scene.question(info,0))
+        with self.assertRaises(ValueError):
+            scene.game_info(['sh','launch','saturn','file.cue','--execute'])
+        guide=scene.Guide(Mock())
+        guide.show=Mock()
+        guide.request=AsyncMock(return_value='ok')
+        guide.press=AsyncMock(side_effect=[ui.A,ui.A,ui.A,ui.DOWN,ui.B,ui.B])
+        await guide.run_guide(info,b'png')
+        guide.request.assert_not_awaited()
+        guide.press=AsyncMock(side_effect=[ui.A,ui.DOWN,ui.A,ui.RIGHT,ui.A,ui.B])
+        await guide.run_guide(info,b'png')
+        self.assertEqual(guide.request.await_count,2)
+        first,second=guide.request.await_args_list
+        self.assertEqual(first.args,(scene.question(info,0),b'png'))
+        self.assertEqual(second.args,(ui.T['scene_more'][0],None))
+
+    async def test_guide_voice_preference(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(device,'DATA',Path(directory)):
+            self.assertTrue(scene.voice_enabled())
+            for value in [False,True]:
+                guide=scene.Guide(Mock())
+                guide.show=Mock()
+                guide.press=AsyncMock(side_effect=[ui.X,ui.B])
+                await guide.run_guide(('GB','Test'),b'png')
+                self.assertEqual(scene.voice_enabled(),value)
+
+    async def test_guide_voice_modes(self):
+        session=Mock(run=AsyncMock(),wait_registered=AsyncMock())
+        msg=Mock(text='Hint',message_id='turn')
+        channel=Mock(ask=AsyncMock(return_value=msg))
+        with patch.object(bridge,'connect',return_value=session), patch.object(ui,'stream_voice',new_callable=AsyncMock) as play:
+            reply=asyncio.get_running_loop().create_future()
+            await scene.ask(channel,'question',b'img',False,reply)
+            self.assertEqual(reply.result(),'Hint')
+            self.assertFalse(channel.ask.await_args.kwargs['voice'])
+            play.assert_not_awaited()
+            reply=asyncio.get_running_loop().create_future()
+            await scene.ask(channel,'follow-up',None,True,reply)
+            play.assert_awaited_once_with(session,'turn',primed=None,source='scene',first_limit=90)
+            self.assertTrue(channel.ask.await_args.kwargs['voice'])
+            self.assertIsNone(channel.ask.await_args.kwargs['image'])
+            play.side_effect=ConnectionError()
+            reply=asyncio.get_running_loop().create_future()
+            with self.assertRaises(ConnectionError):
+                await scene.ask(channel,'question',b'img',True,reply)
+            self.assertEqual(reply.result(),'Hint')
+
+    async def test_guide_audio_starts_before_end_of_stream(self):
+        primed=asyncio.get_running_loop().create_future()
+        reader=asyncio.StreamReader()
+        data=bytearray()
+        async def chunks(mid):
+            self.assertEqual(mid,'turn')
+            yield b''
+            yield b'first'
+            await primed  # EOS must not be required to start playback.
+            yield b'last'
+
+        def write(chunk):
+            data.extend(chunk)
+            if chunk==b'first':
+                reader.feed_data(b'primed\n')
+
+        @asynccontextmanager
+        async def fake_player(mode,**kwargs):
+            self.assertEqual(mode,'speech')
+            writer=Mock(write=write,drain=AsyncMock(),
+                        close=lambda:reader.feed_data(b'48000 0\n'))
+            yield Mock(stdin=writer,stdout=reader,wait=AsyncMock(return_value=0))
+
+        with patch.object(device,'process',fake_player):
+            await asyncio.wait_for(ui.stream_voice(Mock(stream_tts=chunks),'turn',primed=primed),2)
+        self.assertEqual(data,b'firstlast')
+
+    async def test_mic_uses_same_voice_and_output_as_choices(self):
+        app = ui.App(Mock())
+        app.microphone = AsyncMock(return_value=b'fake')
+        app.propose = AsyncMock(return_value=list('abcd'))
+        app.conversation.ask = AsyncMock(return_value=Mock(message_id='mic',text='Hello'))
+        session = Mock()
+        with patch.object(ui,'stream_voice',new_callable=AsyncMock) as play:
+            for internal in (False,True):
+                app.internal = internal
+                await app.handle(session,ui.Y)
+                self.assertEqual(app.conversation.ask.await_args.kwargs['wav'],b'fake')
+                play.assert_awaited_with(session,'mic',internal=internal,present=app.show_speaker)
+            self.assertEqual(play.await_count,2)
+
+    @unittest.skipUnless((device.HOME/'native').is_file() and Path('/lib/ld-linux-aarch64.so.1').exists(),
+                         'Requires the ARM64 app bundle in the build container')
+    async def test_native_stream_before_eof(self):
+        # Silent MPEG-2 Layer III frames at 24 kHz, 128 kb/s. Deliberately
+        # withhold the last part until the real decoder reports PCM output.
+        frame = bytes.fromhex('fff3c4c0') + bytes(380)
+        primed = asyncio.get_running_loop().create_future()
+        async def chunks(mid):
+            yield frame*10
+            await primed
+            yield frame*4
+        command = ['/lib/ld-linux-aarch64.so.1','--library-path',device.HOME/'av',device.HOME/'native']
+        with tempfile.TemporaryDirectory() as tmp, patch.object(device,'COMMAND',command):
+            cfg = Path(tmp)/'alsa.conf'
+            cfg.write_text('pcm.plumos_output { type null }\n')
+            with patch.dict(device.os.environ,ALSA_CONFIG_PATH=str(cfg)):
+                await asyncio.wait_for(ui.stream_voice(Mock(stream_tts=chunks),'test',
+                        primed=primed,present=AsyncMock(return_value=True)),5)
+        self.assertTrue(primed.result())
+
+    async def test_voice_short_empty_and_too_large(self):
+        reader = asyncio.StreamReader()
+        writer = Mock(drain=AsyncMock(), close=lambda:reader.feed_data(b'2400 0\n'))
+        @asynccontextmanager
+        async def player(*args,**kwargs):
+            yield Mock(stdin=writer,stdout=reader,wait=AsyncMock(return_value=0))
+        async def chunks(data):
+            yield data
+        session = Mock(stream_tts=chunks)
+        present = AsyncMock(return_value=True)
+        with patch.object(device,'process',player):
+            for data in (b'',bytes((4<<20)+1)):
+                with self.assertRaises(ValueError):
+                    await ui.stream_voice(session,data,present=present)
+            present.assert_not_awaited()
+            await ui.stream_voice(session,b'short',present=present)
+            present.assert_awaited_once()
+            writer.write.assert_called_once_with(b'short')
+
+    async def test_guide_stop_on_resume(self):
+        session=Mock(run=AsyncMock(),wait_registered=AsyncMock())
+        guide=scene.Guide(Mock())
+        guide.show=Mock()
+        guide.conversation=Mock(ask=AsyncMock(return_value=Mock(text='Hint',message_id='turn')))
+        started=asyncio.Event()
+        stopped=asyncio.Event()
+        async def speak(session,mid,primed,**kwargs):
+            started.set()
+            try:
+                await asyncio.Future()
+            finally:
+                stopped.set()
+        commands=iter([ui.A,ui.DOWN,ui.A])
+        async def press():
+            key=next(commands,None)
+            if key: return key
+            if not guide.reading:
+                await asyncio.Future()
+            await started.wait()
+            return ui.B
+        guide.press=press
+        with patch.object(bridge,'connect',return_value=session), patch.object(ui,'stream_voice',speak), patch.object(scene,'voice_enabled',return_value=True):
+            await asyncio.wait_for(guide.run_guide(('GB','Test'),b'png'),2)
+        self.assertTrue(stopped.is_set())
+        self.assertIsNone(guide.speech)
+
+    async def test_scene_empty_first_message(self):
+        session=Mock()
+        session.send_image=AsyncMock(return_value={'ok':True,'response':{}})
+        async def events(sid):
+            yield None
+            yield None
+        session.subscribe_chat=events
+        msg=Mock(bound=True,done=True,message_id='one',text='')
+        answer=Mock(bound=True,done=True,message_id='two',text='Hint')
+        with patch('bridge.MuseTurn') as fake:
+            turn=fake.return_value
+            turn.replies={'one':msg}
+            turn.feed.side_effect=[None, None]
+            def feed(event):
+                if turn.feed.call_count==2: turn.replies['two']=answer
+            turn.feed.side_effect=feed
+            result=await bridge.Conversation().ask(session,message='hint',voice=False,
+                                                   image=b'png',require_text=True)
+            self.assertEqual(result.text,'Hint')
+            session.send_image.assert_awaited_once()
+            session.send_chat.assert_not_called()
+
+    async def test_guide_requires_confirmation(self):
+        env={'PLUMOS_MUSE_GAME':"A & B's Game (JP).cue", 'PLUMOS_MUSE_SYSTEM':'Saturn'}
+        with patch.dict('os.environ',env):
+            app=ui.App(Mock())
+            self.assertEqual(ui.App(Mock()).menu,'home')
+        app.chat=AsyncMock()
+        app.show=Mock()
+        app.display()
+        self.assertEqual(app.show.call_args.args[1],"Saturn\nA & B's Game")
+        session=Session()
+        for key in (ui.DOWN,ui.A,ui.A,ui.A,ui.DOWN,ui.B):
+            await app.handle(session,key)
+        app.chat.assert_not_awaited()
+        self.assertEqual((app.menu,app.cursor),('guide',1))
+        for key in (ui.A,ui.DOWN,ui.A):
+            await app.handle(session,key)
+        app.chat.assert_awaited_once()
+        prompt=app.chat.await_args.args[1]
+        self.assertIn("A & B's Game",prompt)
+        self.assertIn("Saturn",prompt)
+        self.assertIn("hint",prompt)
+        self.assertNotIn(".cue",prompt)
+        self.assertNotIn("(JP)",prompt)
+        await app.handle(session,ui.B)
+        self.assertTrue(app.stop.is_set())
+
+    async def test_guide_no_path_or_offline_send(self):
+        for name in ('/storage/foo.cue','sub/game.chd',r'sub\game',''):
+            self.assertIsNone(ui.activities.selected_game({'PLUMOS_MUSE_GAME':name,
+                                                        'PLUMOS_MUSE_SYSTEM':'Test'}))
+        with patch.dict('os.environ',PLUMOS_MUSE_GAME='Test',PLUMOS_MUSE_SYSTEM='Console'):
+            app=ui.App(Mock())
+        app.show=Mock()
+        app.chat=AsyncMock()
+        app.actions.put_nowait(ui.B)
+        await asyncio.wait_for(app.offline(),1)
+        self.assertTrue(app.stop.is_set())
+        app.chat.assert_not_awaited()
+        self.assertEqual(app.menu,'guide')
+
     @patch('bridge.owner', return_value='local')
     async def test_atomic_cache(self, _):
         async def check(file):
@@ -78,6 +302,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             session.name = 'みかん'
             check = AsyncMock()
             self.assertEqual(await app.cache.sync(session, check), 'synced')
+            app.push('talk')
             app.display()
             self.assertEqual(app.show.call_args.args[3][1], 'みかんから質問してもらう')
             session.name = '  ゆず\nちゃん  '
@@ -85,7 +310,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(session.downloads, 2)
             app.line = 'hello'
             app.display()
-            self.assertEqual(app.show.call_args.args[3][1], 'ゆず ちゃんに次の質問を頼む')
+            self.assertEqual(app.show.call_args.args[3][2], 'ゆず ちゃんに次の質問を頼む')
             session.name = None
             session.muse_name = 'テスト'
             await app.cache.sync(session, check)
@@ -312,7 +537,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                 for key in keys:
                     await app.handle(session, key)
                     app.display()
-            await press(ui.START,ui.DOWN,ui.DOWN,ui.DOWN,ui.A)
+            await press(ui.START,ui.DOWN,ui.A,ui.DOWN,ui.A)
             self.assertEqual(app.menu,'layers')
             await press(ui.A,ui.UP)
             self.assertEqual(app.layers.tokens(app.cursor), '- .')
@@ -328,7 +553,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(app.layers.selected,dict(foreground='標準 2.png',background=None))
             await press(ui.DOWN,ui.A)
             self.assertEqual(layers.Layers(root, settings).tokens(), '- -')
-            await press(ui.B,ui.B)
+            await press(ui.B,ui.B,ui.B)
             self.assertEqual(app.menu,'home')
             settings.write_text('{"background":"../a.png","foreground":123}')
             self.assertEqual(layers.Layers(root,settings).tokens(), '. .')
@@ -357,6 +582,387 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                 low,high = sorted((values[i],values[j]))
                 self.assertGreaterEqual((high+.05)/(low+.05),3 if (i,j)==(3,5) else 4.5,key)
 
+    def test_saved_files(self):
+        with tempfile.TemporaryDirectory() as tmp, patch('os.path.ismount',return_value=True):
+            root=Path(tmp)
+            self.assertEqual(device.saved_media(root),[])
+            folder=root/'Roms/MUSE/Downloads/Images'
+            folder.mkdir(parents=True)
+            names=['my photo.JPEG','clip.MP4','夕方 の空.png','a.jpg']
+            videos=folder.parent/'Videos'
+            videos.mkdir()
+            for name in names+['.hidden.mp4','file.mp4.part','other.csv']:
+                target=videos if name.lower().endswith('.mp4') else folder
+                (target/name).write_bytes(b'read only')
+            for other in [folder.parent.parent,folder.parent,folder.parent/'Files',videos]:
+                other.mkdir(exist_ok=True)
+                (other/'background.png').write_bytes(b'not a preview')
+            (folder/'misplaced.mp4').write_bytes(b'not a preview')
+            import os
+            os.utime(videos/'clip.MP4',(1,1))
+            self.assertEqual(device.saved_media(root)[-1],'clip.MP4')
+            (folder/'dir.jpg').mkdir()
+            (videos/'empty.mp4').touch()
+            (folder/'link.jpg').symlink_to(folder/names[0])
+            self.assertCountEqual(device.saved_media(root),names)
+            for name in names:
+                with device.local_media(root,name) as link:
+                    self.assertTrue(link.is_symlink())
+                    self.assertEqual(link.read_bytes(),b'read only')
+                    self.assertNotIn(' ',str(link))
+                self.assertFalse(link.is_symlink())
+            for name in ('../a.jpg','link.jpg','empty.mp4','dir.jpg','other.csv'):
+                with self.assertRaises((ValueError,OSError)),device.local_media(root,name):
+                    self.fail('unexpected source')
+
+    async def test_download_path_protection(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(bridge,'USER_VOLUME',Path(tmp)):
+            root=Path(tmp)
+            item=('sandbox://workspace/your_files/test.png',None,10)
+            with patch('os.path.ismount',return_value=False), self.assertRaises(OSError):
+                await bridge.save_attachment(None,root,'key',item)
+            self.assertFalse((root/'Roms').exists())
+            with patch('os.path.ismount',return_value=True):
+                parent=root/'Roms/MUSE'
+                parent.mkdir(parents=True)
+                (parent/'Downloads').symlink_to(root)
+                with self.assertRaises(OSError):
+                    await bridge.save_attachment(None,root,'key',item)
+                with self.assertRaises(OSError):
+                    device.saved_media(root)
+                self.assertFalse((root/'Images').exists())
+
+    async def test_saved_picture_background(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(bridge,'USER_VOLUME',Path(tmp)), \
+                patch('os.path.ismount',return_value=True):
+            root=Path(tmp)
+            name='夜の 城.JPG'
+            source=downloads.folder(root,'Images',create=True)/name
+            source.write_bytes(b'image data')
+            app=ui.App(Mock())
+            app.cache=Mock(current=root,clip=Mock(return_value='idle'))
+            (root/'idle.mp4.mask').touch()
+            app.layers=layers.Layers(root/'Images/Muse', root/'settings.json')
+            app.layers.save({'foreground':'stars.png','background':None},theme='sakura')
+            before=app.layers.settings.read_bytes()
+            dest=app.layers.root/'background'
+            (dest/name).write_bytes(b'keep')
+            app.saved=[name]
+            app.presented=AsyncMock(return_value=1)
+            async def choose(key):
+                app.actions.put_nowait(key)
+                with patch('asyncio.sleep',new_callable=AsyncMock):
+                    await app.preview_background(None)
+                self.assertEqual(app.menu,'saved')
+                self.assertFalse(app.ready)
+            await choose(ui.B)
+            self.assertEqual(len(list(dest.iterdir())),1)
+            self.assertEqual(app.layers.settings.read_bytes(),before)
+            token=b'@'+name.encode().hex().encode()
+            self.assertIn(token,app.player.stdin.write.call_args.args[0].split())
+            with patch.object(app.layers,'save',side_effect=OSError):
+                await choose(ui.A)
+            self.assertEqual(len(list(dest.iterdir())),1)
+            self.assertEqual(before,app.layers.settings.read_bytes())
+            await choose(ui.A)
+            await choose(ui.A)
+            self.assertEqual(len(list(dest.iterdir())),2)
+            self.assertEqual((dest/name).read_bytes(),b'keep')
+            self.assertEqual(source.read_bytes(),b'image data')
+            source.unlink()
+            saved=layers.Layers(app.layers.root,app.layers.settings)
+            self.assertEqual(saved.theme,'sakura')
+            self.assertEqual(saved.selected['foreground'],'stars.png')
+            self.assertEqual((dest/saved.selected['background']).read_bytes(),b'image data')
+
+    async def test_background_needs_visible_preview(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(bridge,'USER_VOLUME',Path(tmp)), \
+                patch('os.path.ismount',return_value=True), patch('asyncio.sleep',new_callable=AsyncMock):
+            root=Path(tmp)
+            image=downloads.folder(root,'Images',create=True)/'test.png'
+            image.write_bytes(b'unreadable')
+            app=ui.App(Mock())
+            app.cache=Mock(current=root,clip=Mock(return_value='idle'))
+            app.layers=layers.Layers(root/'Images/Muse',root/'settings.json')
+            app.saved=[image.name]
+            app.presented=AsyncMock(side_effect=RuntimeError('no overlay'))
+            await app.preview_background(None)
+            app.presented.assert_not_awaited()
+            (root/'idle.mp4.mask').touch()
+            await app.preview_background(None)
+            app.presented.assert_awaited_once()
+            self.assertFalse(app.layers.settings.exists())
+            self.assertEqual(app.menu,'saved')
+            self.assertFalse(list((app.layers.root/'background').iterdir()))
+
+    async def test_offline_gallery(self):
+        app=ui.App(Mock())
+        shown=asyncio.Event()
+        async def present(file):
+            self.assertEqual(file.read_bytes(),b'png')
+            shown.set()
+            await asyncio.Event().wait()
+        app.present_file=present
+        async def wait_ready():
+            while not app.ready:
+                await asyncio.sleep(0)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(bridge,'USER_VOLUME',Path(tmp)), \
+                patch('os.path.ismount',return_value=True), patch.object(bridge,'fetch_media') as fetch:
+            async with asyncio.timeout(3):
+                app.disconnected('offline')
+                try:
+                    for key in (ui.LEFT,ui.A,ui.A):
+                        await wait_ready()
+                        app.key(key,True)
+                    await wait_ready()
+                    self.assertEqual((app.menu,app.saved),('saved',[]))
+                    self.assertFalse(app.resume.is_set())
+                    folder=Path(tmp)/'Roms/MUSE/Downloads/Images'
+                    folder.mkdir(parents=True)
+                    (folder/'image.png').write_bytes(b'png')
+                    app.key(ui.X,True)
+                    await wait_ready()
+                    app.key(ui.A,True)
+                    await shown.wait()
+                    app.disconnected('wake_phone')
+                    self.assertFalse(app.resume.is_set())
+                    app.key(ui.B,True)
+                    await wait_ready()
+                    self.assertEqual(app.menu,'saved')
+                    app.key(ui.B,True)
+                    await wait_ready()
+                    self.assertEqual((app.menu,app.cursor),('library',0))
+                    self.assertFalse(app.resume.is_set())
+                    app.key(ui.B,True)
+                    await wait_ready()
+                    self.assertEqual((app.menu,app.cursor),('offline',3))
+                    self.assertTrue(app.resume.is_set())
+                    fetch.assert_not_called()
+                finally:
+                    await app.close_offline()
+
+    async def test_offline_audio(self):
+        app=ui.App(Mock())
+        started=asyncio.Event()
+        played=[]
+        async def play(mode,path,*,internal):
+            self.assertEqual((mode,path.suffix,path.read_bytes()),('play','.wav',b'local'))
+            played.append((path,internal))
+            started.set()
+            if len(played)==1:
+                await asyncio.Event().wait()
+        async def ready():
+            while not app.ready:
+                await asyncio.sleep(0)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(bridge,'USER_VOLUME',Path(tmp)), \
+                patch('os.path.ismount',return_value=True), patch.object(device,'run',side_effect=play), \
+                patch.object(bridge,'fetch_media') as fetch:
+            async with asyncio.timeout(3):
+                folder=Path(tmp)/'Roms/MUSE/Downloads/Audio'
+                folder.mkdir(parents=True)
+                name='長いファイル名 '*8+'test.WAV'
+                (folder/name).write_bytes(b'local')
+                self.assertTrue(app.saved_label(name).endswith('.WAV'))
+                for other in ['.hidden.wav','empty.mp3','wrong.mp4','music.mid','a.wav.part','data.csv']:
+                    (folder/other).write_bytes(b'' if other=='empty.mp3' else b'x')
+                (folder/'link.mp3').symlink_to(folder/name)
+                app.disconnected('offline')
+                try:
+                    for key in (ui.LEFT,ui.A,ui.A):
+                        await ready()
+                        app.key(key,True)
+                    await ready()
+                    self.assertEqual(app.saved,[name])
+                    app.key(ui.A,True)
+                    await started.wait()
+                    app.key(ui.B,True)
+                    await ready()
+                    self.assertEqual((app.menu,app.cursor),('saved',0))
+                    self.assertFalse(played[0][0].is_symlink())
+                    app.internal=False
+                    app.key(ui.A,True)
+                    await ready()
+                    self.assertEqual([internal for _,internal in played],[True,False])
+                    self.assertFalse(played[1][0].is_symlink())
+                    self.assertEqual(app.menu,'saved')
+                    fetch.assert_not_called()
+                finally:
+                    await app.close_offline()
+
+    async def test_saved_before_pairing(self):
+        import onboarding
+        app=ui.App(Mock())
+        seen=[]
+        async def setup(target,show,confirm):
+            show('setup_wait')
+            app.key(ui.B if seen else ui.X,True)
+            await confirm()
+        def select_back():
+            seen.append(app.menu)
+            app.actions.put_nowait(ui.B)
+        app.display=select_back
+        with tempfile.TemporaryDirectory() as tmp,patch.object(onboarding,'run',side_effect=setup):
+            await asyncio.wait_for(app.setup(Path(tmp)/'state'),2)
+        self.assertEqual(seen,['saved'])
+        self.assertTrue(app.stop.is_set())
+
+    async def test_late_attachment(self):
+        session = Session()
+        session.stream_http = Mock(side_effect=session.gadget_stream)
+        session.request = AsyncMock()
+        app = ui.App(Mock())
+        sid = app.conversation.sid
+        path = 'sandbox://workspace/your_files/blue sky.mp4'
+        video = {'mime':'video/mp4', 'byte_len':9, 'path':path}
+        payload = {'session_id':sid, 'data':{'videos':[video]}}
+        event = {'event_name':'delta.presentation','role':'assistant','payload':payload}
+        events = [event, event, dict(event, role='user')]
+        session.request.return_value = {'status':200, 'response':{'result':{'chat_events':events}}}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            app.cache = Mock(root=root, clip=Mock(return_value='-'))
+            for key in (ui.LEFT,ui.A,ui.UP,ui.UP,ui.A):
+                await app.handle(session,key)
+            self.assertEqual((app.menu,app.media),('media',[]))
+            session.request.assert_not_called()
+            bridge.remember_chat(root,sid)
+            await app.handle(session,ui.X)
+            app.display()
+            self.assertEqual(app.media,[(path,'.mp4',9)])
+            file = await bridge.fetch_media(session,app.media[0],root)
+            self.assertEqual(file.stat().st_size,9)
+            session.stream_http.assert_called_once_with('GET','/fs/raw/workspace/your_files/blue%20sky.mp4')
+            file.unlink()
+            for size in (8,10):
+                with self.assertRaises(ValueError):
+                    await bridge.fetch_media(session,(path,'.mp4',size),root)
+                file.unlink()
+            await app.handle(session,ui.B)
+            self.assertEqual((app.menu,app.cursor),('library',4))
+
+    async def test_video_with_sound(self):
+        for internal, prefix in [(True, b'sound:'), (False, b'media:')]:
+            player = Mock()
+            player.stdin.drain = AsyncMock()
+            # An acknowledgement for an earlier cancelled clip must be ignored.
+            player.stdout.readline = AsyncMock(side_effect=[
+                b'0 1 1024 7 0 1\n', b'1 2\n', b'1 1 720000 900 0 360\n'])
+            app = ui.App(player)
+            app.internal = internal
+            app.change('media')
+            app.media = [('sandbox://workspace/your_files/test.mp4','.mp4',9)]
+            session = Session()
+            session.stream_http = session.gadget_stream
+            await asyncio.wait_for(app.handle(session,ui.A),1)
+            self.assertEqual(app.menu,'media')
+            self.assertEqual(player.stdout.readline.await_count,3)
+            path = player.stdin.write.call_args.args[0].split()[0]
+            self.assertTrue(path.startswith(prefix))
+            self.assertFalse(Path(path[len(prefix):].decode()).exists())
+
+    async def test_project_video(self):
+        folder = 'sandbox://workspace/video-projects/'
+        path = folder+'project id/clip.mp4'
+        item = {'mime':'video/mp4','byte_len':9,'path':path}
+        event = {'role':'assistant','event_name':'delta.presentation',
+                 'payload':{'session_id':'one','data':{'videos':[item]}}}
+        self.assertFalse(bridge.media_items([event],'other'))
+        items = bridge.media_items([event],'one')
+        self.assertEqual(items,[(path,'.mp4',9)])
+        session = Session()
+        session.stream_http = Mock(side_effect=session.gadget_stream)
+        with tempfile.TemporaryDirectory() as tmp:
+            await bridge.fetch_media(session,items[0],Path(tmp))
+        session.stream_http.assert_called_once_with('GET','/fs/raw/workspace/video-projects/project%20id/clip.mp4')
+        for bad in ('../file.mp4','id/%2e%2e/file.mp4','id/data.json','id/a?f.mp4','id//file.mp4'):
+            item['path'] = folder+bad
+            self.assertFalse(bridge.media_items([event],'one'))
+        item.update(path=path,mime='image/png')
+        self.assertFalse(bridge.media_items([event],'one'))
+
+    async def test_all_files_automatic(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            app = ui.App(Mock())
+            app.cache = Mock(root=root)
+            sid = app.conversation.sid
+            session = Session()
+            session.stream_http = Mock(side_effect=session.gadget_stream)
+            events = []
+            session.request = AsyncMock(return_value={'status':200,'response':{'result':{'chat_events':events}}})
+            def add(name, mime, length=9):
+                item = {'path':'sandbox://workspace/your_files/'+name,'mime':mime,'byte_len':length}
+                events.append({'event_name':'delta.presentation','role':'assistant',
+                               'payload':{'session_id':sid,'data':{'files':[item]}}})
+            with patch.object(bridge,'USER_VOLUME',root), patch('os.path.ismount',return_value=True):
+                app.track_request()
+                worker = asyncio.create_task(app.export_loop(session))
+                try:
+                    await asyncio.sleep(.02)
+                    self.assertEqual(session.downloads,0)
+                    folder = root/'Roms/MUSE/Downloads/Files'
+                    folder.mkdir(parents=True)
+                    (folder/'data.csv').write_text('original')
+                    for args in [('data.csv','text/csv'),('音声.wav','audio/wav'),
+                                 ('notes.pdf','application/pdf'),('CON.zip','application/zip'),
+                                 ('unknown.xyz',None),('other/data.csv','text/csv'),
+                                 ('photo.PNG',None),('movie.mp4','video/mp4')]:
+                        add(*args)
+                    app.files_now.set()
+                    async with asyncio.timeout(4):
+                        while session.downloads < 8 or not (folder/'data (3).csv').exists():
+                            await asyncio.sleep(.01)
+                    self.assertEqual((folder/'data.csv').read_text(),'original')
+                    self.assertEqual({p.name for p in folder.iterdir()},
+                        {'data.csv','data (2).csv','data (3).csv','notes.pdf','_CON.zip','unknown.xyz'})
+                    self.assertEqual({p.name for p in folder.parent.iterdir()},
+                                     {'Images','Videos','Audio','Files'})
+                    self.assertTrue((folder.parent/'Audio/音声.wav').is_file())
+                    self.assertCountEqual(device.saved_media(root),['photo.PNG','movie.mp4','音声.wav'])
+                    self.assertEqual(app.menu,'home')
+                    self.assertEqual(session.downloads,8)
+                    app.files_now.set()
+                    await asyncio.sleep(.05)
+                    self.assertEqual(session.downloads,8)
+                finally:
+                    worker.cancel()
+                    await asyncio.gather(worker,return_exceptions=True)
+
+    async def test_incomplete_attachment_and_limits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            folder=root/'Roms/MUSE/Downloads/Files'
+            session=Session()
+            session.stream_http=Mock(side_effect=session.gadget_stream)
+            path='sandbox://workspace/your_files/file.bin'
+            with patch.object(bridge,'USER_VOLUME',root),patch('os.path.ismount',return_value=True):
+                for n in (1,10):
+                    with self.assertRaises(ValueError):
+                        await bridge.save_attachment(session,root,'key',(path,None,n))
+                with self.assertRaises(OSError):
+                    await bridge.save_attachment(session,root,'key',(path,None,1<<32))
+                self.assertFalse(list(folder.iterdir()))
+                self.assertFalse((root/'saved-files/key').exists())
+                out=await bridge.save_attachment(session,root,'key',(path,None,None))
+                self.assertEqual(out.read_bytes(),b'\0\0\0\x18ftyp\x01')
+                self.assertIsNone(await bridge.save_attachment(session,root,'key',(path,None,None)))
+
+    def test_media_scope(self):
+        path = 'sandbox://workspace/your_files/'
+        image = {'mime':'image/png','byte_len':1024,'path':path+'image.png'}
+        def items(**props):
+            obj = dict(image,**props)
+            event = {'role':'assistant','event_name':'delta.presentation',
+                     'payload':{'session_id':'one','data':{'images':[obj]}}}
+            self.assertFalse(bridge.media_items([event],'two'))
+            return bridge.media_items([event],'one')
+        self.assertEqual(items(),[(image['path'],'.png',1024)])
+        for other in ('https://example.org/img',path+'../hidden',path+'%2e%2e/a',path+'a?x'):
+            self.assertFalse(items(path=other))
+        self.assertFalse(items(byte_len=17<<20))
+        self.assertFalse(items(mime='text/html'))
+        self.assertFalse(items(missing=True))
+
     async def test_theme_selection(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -369,7 +975,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                 for key in keys:
                     await app.handle(None,key)
                     app.display()
-            await press(ui.START,ui.UP,ui.UP,ui.UP,ui.A)
+            await press(ui.START,ui.DOWN,ui.A,ui.A)
             self.assertEqual(app.menu,'themes')
             for i,key in enumerate(themes.KEYS):
                 self.assertEqual(app.cursor,i)
@@ -377,7 +983,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(command[-24:-16],themes.colors(key).split())
                 await press(ui.DOWN)
             await press(ui.UP,ui.B)
-            self.assertEqual(app.menu,'options')
+            self.assertEqual(app.menu,'look')
             self.assertEqual(app.layers.theme,'standard')
             self.assertNotIn('theme',settings.read_text())
             await press(ui.A,ui.LEFT,ui.A)
@@ -389,7 +995,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             app.open_themes()
             await app.theme_action(ui.RIGHT,offline=True)
             await app.theme_action(ui.A,offline=True)
-            self.assertEqual((app.menu,app.cursor),('offline',3))
+            self.assertEqual((app.menu,app.cursor),('look',0))
             self.assertEqual(layers.Layers(root,settings).theme,'standard')
             settings.write_text('{"theme":"missing"}')
             self.assertEqual(layers.Layers(root,settings).theme,'standard')
@@ -401,7 +1007,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
             if name.startswith('wake_') or name == 'offline':
                 self.assertLessEqual(len(line), 27)
                 self.assertFalse(set(line) - font.keys(), name)
-        for char in ui.HELP + ui.BACK:
+        for char in ui.T['accept'] + ui.BACK:
             self.assertRegex(font[char], r'^[a-fA-F0-9]{39}$')
 
     @patch.object(bridge.service, '_wake_jitter', return_value=0)
@@ -528,12 +1134,12 @@ class Tests(unittest.IsolatedAsyncioTestCase):
 
     async def test_unpair_confirmation(self):
         app = ui.App(Mock())
-        for key in (ui.START, ui.UP, ui.UP, ui.A):
+        for key in (ui.START, ui.UP, ui.UP, ui.A, ui.DOWN, ui.A):
             await app.handle(None,key)
         self.assertEqual((app.menu,app.cursor),('unpair',0))
         for key in (ui.A, ui.A, ui.DOWN, ui.B):
             await app.handle(None,key)
-        self.assertEqual((app.menu,app.cursor),('options',5))
+        self.assertEqual((app.menu,app.cursor),('account',1))
         self.assertFalse(app.stop.is_set())
         self.assertFalse(app.unpair_requested)
         for key in (ui.A, ui.DOWN, ui.A):
@@ -548,9 +1154,10 @@ class Tests(unittest.IsolatedAsyncioTestCase):
     async def test_unpair_offline(self):
         app = ui.App(Mock())
         app.disconnected('pair')
-        for key in (ui.UP, ui.A, ui.DOWN, ui.B, ui.A):
+        for key in (ui.START, ui.UP, ui.UP, ui.A, ui.DOWN, ui.A, ui.DOWN, ui.B, ui.A):
             await asyncio.sleep(0)
             app.key(key, 1)
+            if key==ui.START: app.key(key,0)
         await asyncio.sleep(0)
         self.assertEqual((app.menu,app.cursor),('unpair',0))
         self.assertFalse(app.resume.is_set())
@@ -568,6 +1175,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as temp:
             base = Path(temp)
             target = base/'state'
+            desk.Settings(base/'desk.json').save('minutes',30)
             user = base/'layers.json'
             user.write_text('keep')
             cache = base/'cache'/('a'*64)
@@ -598,6 +1206,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(onboarding.empty_state(target))
                 self.assertFalse(config.sdk_token(target))
                 self.assertEqual(user.read_text(),'keep')
+                self.assertFalse((base/'desk.json').exists())
                 self.assertNotEqual(register(),former)
                 self.assertEqual(config.pairing_state(target)[0],config.VALID)
 
@@ -661,9 +1270,10 @@ class Tests(unittest.IsolatedAsyncioTestCase):
     async def test_exit_while_reconnecting(self):
         app = ui.App(Mock())
         app.disconnected('wake_request')
-        for key in (ui.B, ui.B, ui.DOWN, ui.A):
+        for key in (ui.B, ui.B, ui.START, ui.UP, ui.A):
             await asyncio.sleep(0)
             app.key(key, 1)
+            if key==ui.START: app.key(key,0)
         await asyncio.sleep(0)
         self.assertEqual(app.menu, 'confirm')
         self.assertFalse(app.resume.is_set())
@@ -725,6 +1335,261 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(app.page,0)
         self.assertEqual(len(player.stdin.write.call_args.args[0].split()),20)
 
+    def test_scroll_filenames(self):
+        app=ui.App(Mock())
+        def rows():
+            app.display()
+            return app.player.stdin.write.call_args.args[0].decode().split()[5:9]
+        for latin in (False,True):
+            with patch.object(ui,'LATIN',latin):
+                app.change('saved')
+                name='same-prefix-'*5+'20261230-1910.mp3'
+                other=name.replace('1910','1920')
+                app.saved=[name,other,'short.wav']
+                first=rows()
+                self.assertGreater(len(first[0]),27*39)
+                self.assertEqual(first[0],app.render(name,scroll=True))
+                self.assertEqual(first[1],app.render(app.saved_label(other)))
+                self.assertEqual(first[2],app.render('short.wav'))
+                app.cursor=1
+                second=rows()
+                self.assertLessEqual(len(second[0]),27*39)
+                self.assertNotEqual(first[0],second[1])
+                self.assertEqual(second[1],app.render(other,scroll=True))
+                app.change('media')
+                app.media=[('folder/'+name,None,None)]
+                self.assertEqual(rows()[0],first[0])
+                app.change('saved')
+                app.saved=['あ'*27,'あ'*28+'.mp3']
+                self.assertEqual(len(rows()[0]),27*39)
+                app.cursor=1
+                self.assertGreater(len(rows()[1]),27*39)
+
+    def test_desk_preferences(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=Path(folder)/'desk.json'
+            cfg=desk.Settings(path)
+            self.assertEqual((cfg.minutes,cfg.hourly,cfg.window),(0,0,0))
+            cfg.save('minutes',30)
+            cfg.save('hourly',1)
+            cfg.save('window',2)
+            cfg=desk.Settings(path)
+            self.assertEqual((cfg.minutes,cfg.hourly,cfg.window),(30,1,2))
+            self.assertTrue(cfg.allowed(18))
+            self.assertFalse(cfg.allowed(23))
+            with self.assertRaises(ValueError):
+                cfg.save('minutes',1)
+            path.write_text('{"minutes":30,"hourly":1,"window":-1}')
+            cfg=desk.Settings(path)
+            self.assertFalse(cfg.minutes or cfg.hourly)
+
+    def test_desk_clock_boundaries(self):
+        cfg=desk.Settings(Path('/nonexistent/desk.json'))
+        timer=desk.Schedule()
+        # Build times in the test process's own time zone, just like the UI.
+        def stamp(hour,minute,sec=0):
+            return time.mktime((2026,1,12,hour,minute,sec,0,0,-1))
+        def poll(wall,online=True):
+            return timer.poll(cfg,(wall,wall,wall),online)
+        start=stamp(9,55)
+        self.assertFalse(any(poll(start+i) for i in range(302)))
+        cfg.minutes=5
+        cfg.hourly=1
+        timer.reset()
+        self.assertFalse(any(poll(start+i) for i in range(300)))
+        self.assertEqual(poll(start+300),'hourly')
+        self.assertFalse(any(poll(start+i) for i in range(301,360)))
+        self.assertEqual(poll(start+360),'talk')
+        # Re-entering the same local hour, including a fall-back, must not repeat.
+        timer.reset()
+        self.assertIsNone(poll(start+299))
+        self.assertIsNone(poll(start+300))
+        for h,online in [(6,True),(11,False),(22,True)]:
+            timer.reset()
+            self.assertIsNone(poll(stamp(h,0)-1,online))
+            self.assertIsNone(poll(stamp(h,0),online))
+            self.assertIsNone(poll(stamp(h,0)+1,True))
+        timer.reset()
+        self.assertIsNone(poll(stamp(8,0)-1))
+        self.assertEqual(poll(stamp(8,0)),'hourly')
+        timer.reset()
+        self.assertIsNone(poll(stamp(16,0)))
+
+    def test_desk_suspend_and_clock_correction(self):
+        cfg=desk.Settings(Path('/nonexistent/desk.json'))
+        cfg.minutes,cfg.hourly=5,1
+        base=time.mktime((2026,1,12,11,59,58,0,0,-1))
+        for advance in [(2,0,2),(2,0,0),(3602,3602,3602)]:
+            timer=desk.Schedule()
+            timer.poll(cfg,(base,0,0),True)
+            w,m,b=advance
+            self.assertFalse(any(timer.poll(cfg,(base+w+i,m+i,b+i),True) for i in range(300)))
+            self.assertEqual(timer.poll(cfg,(base+w+300,m+300,b+300),True),'talk')
+
+    async def test_desk_voice_and_isolation(self):
+        app=ui.App(Mock())
+        app.line='not sent'
+        app.choices=list('abcd')
+        app.presented=AsyncMock()
+        app.desk_cfg.window=3
+        app.desk_cfg.minutes=5
+        app.desk_cfg.hourly=1
+        session=Mock()
+        async def play(client,mid,**kw):
+            self.assertIs(client,session)
+            self.assertEqual(mid,'1')
+            self.assertTrue(kw['internal'])
+            self.assertTrue(await kw['present']())
+        with patch.object(bridge.Conversation,'ask',return_value=Mock(text='Hello',message_id='1')) as ask, \
+             patch.object(ui,'stream_voice',side_effect=play) as run:
+            for menu in ('reply','game','home','desk_settings','saved','options','check_help'):
+                app.change(menu)
+                await app.desk_event(session,'talk')
+            app.change('desk')
+            await app.desk_event(None,'talk')
+            await app.desk_event(None,'hourly')
+            ask.assert_not_awaited()
+            await app.desk_event(session,'talk')
+            self.assertNotIn(app.line,ask.call_args.kwargs['message'])
+            await app.desk_event(session,'hourly')
+            self.assertIn(time.strftime('%H:%M'),ask.call_args.kwargs['message'])
+            self.assertEqual([c.kwargs['source'] for c in run.await_args_list],['desk talk','desk hourly'])
+            self.assertEqual(app.presented.await_count,2)
+            self.assertEqual(app.line,'not sent')
+            self.assertEqual(app.choices,list('abcd'))
+            self.assertFalse(app.recent_requests)
+
+    async def test_desk_settings_and_reconnect(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp)/'desk.json'
+            app = ui.App(Mock())
+            app.desk_cfg = desk.Settings(path)
+            for key in [ui.X,ui.A, ui.A,ui.DOWN,ui.A, ui.DOWN,ui.A,ui.DOWN,ui.A,ui.B]:
+                await app.handle(None,key)
+                app.display()
+            self.assertEqual(app.menu,'desk')
+            cfg = desk.Settings(path)
+            self.assertEqual((cfg.minutes,cfg.hourly),(5,1))
+            app.disconnected('offline')
+            await asyncio.sleep(0)
+            self.assertEqual(app.menu,'desk')
+            await app.close_offline()
+            self.assertEqual(app.menu,'desk')
+            await app.handle(None,ui.B)
+            self.assertEqual(app.menu,'home')
+            app.disconnected('offline')
+            await asyncio.sleep(0)
+            app.key(ui.X,1)
+            async with asyncio.timeout(2):
+                while app.menu!='desk':
+                    await asyncio.sleep(0)
+            await app.close_offline()
+            self.assertEqual(app.menu,'desk')
+            await app.handle(None,ui.B)
+            self.assertEqual(app.menu,'home')
+            self.assertFalse(app.parents)
+
+    async def test_desk_discards_late_time(self):
+        app = ui.App(Mock())
+        app.change('desk')
+        app.desk_cfg.window=3
+        app.desk_cfg.hourly=1
+        t=time.mktime((2026,1,12,9,0,0,0,0,-1))
+        old,late=time.localtime(t),time.localtime(t+60)
+        with patch.object(bridge.Conversation,'ask',return_value=Mock(text='09:00',message_id='m')), \
+             patch.object(ui,'stream_voice',new_callable=AsyncMock) as audio, \
+             patch.object(time,'localtime',side_effect=[old,late]):
+            await app.desk_event(Mock(),'hourly')
+            audio.assert_not_awaited()
+
+    async def test_desk_stop(self):
+        app=ui.App(Mock())
+        app.change('desk')
+        app.desk_cfg.window=3
+        app.desk_cfg.minutes=5
+        started=asyncio.Event()
+        async def wait(*a,**kw):
+            started.set()
+            await asyncio.Event().wait()
+        app.desk_chat.ask=wait
+        app.desk_timer.poll=Mock(side_effect=['talk',None,None,None])
+        task=asyncio.create_task(app.controls(Mock()))
+        try:
+            await asyncio.wait_for(started.wait(),2)
+            app.key(ui.B,True)
+            async with asyncio.timeout(2):
+                while not app.ready:
+                    await asyncio.sleep(0)
+            self.assertEqual(app.menu,'desk')
+            app.key(ui.B,True)
+            async with asyncio.timeout(2):
+                while app.menu=='desk':
+                    await asyncio.sleep(0)
+            self.assertEqual(app.menu,'home')
+        finally:
+            task.cancel()
+            await asyncio.gather(task,return_exceptions=True)
+
+    async def test_dashboard(self):
+        app=ui.App(Mock())
+        for split,keys in [(False,[ui.RIGHT,ui.RIGHT,ui.RIGHT]),(True,[ui.DOWN,ui.RIGHT])]:
+            app.split=split
+            app.change('home')
+            for key in keys: await app.handle(None,key)
+            self.assertEqual(app.cursor,3)
+            await app.handle(None,ui.X)
+            self.assertEqual(app.menu,'desk')
+            app.display()
+            await app.handle(None,ui.B)
+            self.assertEqual((app.menu,app.cursor),('home',3))
+        self.assertFalse(app.parents)
+
+    async def test_activities(self):
+        app=ui.App(Mock())
+        async def press(*keys):
+            for key in keys:
+                await app.handle(None,key)
+                app.display()
+        scene=Mock(text='{"scene":"Next?", "choices":["red","blue","green","yellow"],"correct":1}')
+        with patch.object(bridge.Conversation,'ask',return_value=scene) as ask:
+            await press(ui.RIGHT,ui.A,ui.A)
+            self.assertEqual(app.menu,'game')
+            await press(ui.B,ui.A,ui.A)
+            self.assertEqual(ask.await_count,1)
+            await press(ui.A)
+            self.assertIn('red',ask.call_args.kwargs['message'])
+            await press(ui.B,ui.DOWN,ui.A,ui.A,ui.A)
+            self.assertEqual(app.menu,'game')
+            self.assertEqual(app.rounds[1]['scene'],'Next?')
+            await press(ui.DOWN,ui.A)
+            self.assertIn(ui.T['correct'],app.rounds[1]['scene'])
+            self.assertEqual(ask.await_count,3)
+            await press(ui.A)
+            self.assertEqual(ask.await_count,4)
+            self.assertFalse(app.started)
+        for text in ('{}','not a scene',scene.text.replace(':1}',':true}'),scene.text.replace('red','blue')):
+            with self.assertRaises(ValueError):
+                ui.activities.parse_turn(text,True)
+
+    async def test_create_confirmation(self):
+        app=ui.App(Mock())
+        app.track_request=Mock()
+        session=Mock()
+        session.send_chat=AsyncMock(return_value={'ok':True})
+        for key in [ui.RIGHT,ui.RIGHT,ui.A,ui.DOWN,ui.DOWN,ui.A,ui.DOWN,ui.A,ui.A,ui.A,ui.A]:
+            await app.handle(session,key)
+        self.assertEqual((app.menu,app.cursor),('request',0))
+        session.send_chat.assert_not_awaited()
+        await app.handle(session,ui.DOWN)
+        await app.handle(session,ui.A)
+        self.assertEqual(app.menu,'queued')
+        self.assertIn('MP3',session.send_chat.call_args.args[0])
+        app.track_request.assert_called_once_with(session.send_chat.call_args.kwargs['session_id'])
+        self.assertNotEqual(app.track_request.call_args.args[0],app.conversation.sid)
+        await app.handle(session,ui.B)
+        self.assertEqual(app.menu,'moods')
+        session.send_chat.assert_awaited_once()
+
     async def test_scroll_topics(self):
         app = ui.App(Mock())
         app.chat = AsyncMock()
@@ -734,6 +1599,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         for line in [*topics, ui.T['choose_hint']]:
             self.assertLessEqual(len(line), dialog.WIDTH)
             self.assertFalse(set(line) - app.font.keys(), line)
+        await app.handle(None, ui.A)
         await app.handle(None, ui.A)
         self.assertEqual(app.menu, 'topics')
         for i, topic in enumerate(topics):
@@ -753,6 +1619,8 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         await app.handle(None, ui.LEFT)
         self.assertEqual(app.cursor, len(topics)-1)
         await app.handle(None, ui.B)
+        self.assertEqual(app.menu, 'talk')
+        await app.handle(None, ui.B)
         self.assertEqual(app.menu, 'home')
         app.chat.assert_not_awaited()
         await app.handle(None, ui.SELECT)
@@ -760,6 +1628,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         await app.handle(None, ui.A)
         app.chat.assert_awaited_once_with(None, ui.T['first_message'].format(message=topics[4]))
         app.started = True
+        await app.handle(None, ui.B)
         await app.handle(None, ui.SELECT)
         await app.handle(None, ui.UP)
         await app.handle(None, ui.A)
@@ -770,6 +1639,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         from unittest.mock import AsyncMock, Mock
         for first in (0, 1):
             app = ui.App(Mock())
+            await app.handle(None, ui.A)
             app.cursor = first
             sent = []
             async def answer(session, **kw):
@@ -805,19 +1675,68 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         app = ui.App(player)
         app.cache = Mock()
         app.cache.clip.side_effect = lambda name: name
-        app.conversation.audio = AsyncMock(return_value=b'test')
-        with patch.object(device, 'run', new_callable=AsyncMock) as run:
-            task = asyncio.create_task(app.speak(None, 'reply'))
+        reader = asyncio.StreamReader()
+        synced = asyncio.Event()
+        writer = Mock(drain=AsyncMock(), close=lambda:reader.feed_data(b'48000 0\n'))
+        def first(chunk):
+            if not synced.is_set():
+                reader.feed_data(b'primed\n')
+                synced.set()
+        writer.write.side_effect = first
+        async def chunks(mid):
+            yield b'1'*1024
+            yield b'2'*2048
+            await synced.wait()
+            yield b'last'
+        @asynccontextmanager
+        async def fake_player(mode,**kwargs):
+            self.assertEqual(mode,'speech')
+            self.assertTrue(kwargs['env']['ALSA_CONFIG_PATH'].endswith('/internal.conf'))
+            yield Mock(stdin=writer,stdout=reader,wait=AsyncMock(return_value=0))
+
+        with patch.object(device,'process',fake_player):
+            task = asyncio.create_task(app.speak(Mock(stream_tts=chunks), 'reply'))
             async with asyncio.timeout(2):
                 while not player.stdin.drain.await_count:
                     await asyncio.sleep(0)
             self.assertTrue(player.stdin.write.call_args.args[0].startswith(b'idle -1 1 '))
             player.stdout.feed_data(b'0 1\n')
             await asyncio.sleep(0)
-            run.assert_not_called()
+            writer.write.assert_not_called()
             player.stdout.feed_data(b'1 1\n')
-            await task
-            run.assert_awaited_once()
+            await asyncio.wait_for(task,2)
+            self.assertEqual([c.args[0] for c in writer.write.call_args_list],[b'1'*1024+b'2'*2048,b'last'])
+
+    async def test_voice_cancel_and_expired_announcement(self):
+        started = asyncio.Event()
+        closed = []
+        async def chunks(mid):
+            try:
+                yield b'x'*3072
+                started.set()
+                await asyncio.Future()
+            finally:
+                closed.append('sdk')
+        writer = Mock(drain=AsyncMock())
+        @asynccontextmanager
+        async def player(*args,**kwargs):
+            try:
+                yield Mock(stdin=writer,stdout=asyncio.StreamReader())
+            finally:
+                closed.append('player')
+        session = Mock(stream_tts=chunks)
+        with patch.object(device,'process',player):
+            await ui.stream_voice(session,'old',present=AsyncMock(return_value=False))
+            writer.write.assert_not_called()
+            self.assertCountEqual(closed,['player','sdk'])
+            closed.clear()
+            task = asyncio.create_task(ui.stream_voice(session,'new',present=AsyncMock(return_value=True)))
+            await asyncio.wait_for(started.wait(),2)
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+            self.assertCountEqual(closed,['player','sdk'])
+            writer.write.assert_called_once()
 
     async def test_late_choices_keep_normal_avatar(self):
         import asyncio
@@ -847,7 +1766,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(app.page, 1)
         await app.handle(None, ui.B)
         self.assertEqual(app.menu, 'home')
-        app.cursor = 2
+        await app.handle(None, ui.A)
         await app.handle(None, ui.A)
         self.assertEqual(app.menu, 'reply')
         app.propose = AsyncMock(return_value=None)
@@ -873,7 +1792,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
         for key in [ui.A, ui.DOWN, ui.B, ui.B, ui.B]:
             await app.handle(None, key)
         self.assertFalse(app.stop.is_set())
-        for key in [ui.UP, ui.A, ui.UP, ui.A, ui.DOWN, ui.A]:
+        for key in [ui.START, ui.UP, ui.A, ui.DOWN, ui.A]:
             await app.handle(None, key)
         self.assertTrue(app.stop.is_set())
 
@@ -942,7 +1861,7 @@ class Tests(unittest.IsolatedAsyncioTestCase):
                                 'mic_keys','unpair_hint','setting_hint','layer_menu_hint','confirm_hint']:
                         for item in t[key] if isinstance(t[key],list) else [t[key]]:
                             self.assertLessEqual(len(item),dialog.width(item,latin),(code,key,item))
-                    for menu in ['home','topics','options','themes','layers','unpair','confirm']:
+                    for menu in ['home','offline','talk','desk','desk_settings','desk_minutes','desk_hourly','desk_window','play','library','make','products','moods','request','need_net','look','sound','account','genres','difficulties','topics','options','themes','layers','unpair','confirm']:
                         app.change(menu)
                         app.display()
                         command=app.player.stdin.write.call_args.args[0].decode().split()

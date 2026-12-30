@@ -8,6 +8,7 @@
 | Game selected in the frontend | Press `SELECT` to choose an available emulator or core. |
 | Ports and Pyxel | Use the controls and exit menu supplied by each game or app. |
 | Power | Short-press the power button to bring up the power menu. Choose `Sleep` and short-press power again to wake, or use `Shutdown` before removing a card. |
+| Game hints | Short-press Power → [Ask Muse](muse.md#ask-about-the-current-game-screen). Review the screenshot and question before sending. X toggles spoken hints. Press B to resume. |
 | Volume | Use the hardware volume buttons during gameplay or the frontend's `Volume` setting. |
 
 ## Hide 2048, Mr.Boom and empty Pyxel on TOP

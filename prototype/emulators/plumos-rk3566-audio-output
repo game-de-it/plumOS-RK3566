@@ -10,10 +10,18 @@ status=${PLUMOS_AUDIO_STATUS_FILE:-$directory/output.status}
 name=libasound_module_pcm_plumos_hotplug.so
 libraries=$root/lib
 system_libraries=${PLUMOS_PAYLOAD:-/usr/lib/plumos-353m}/frontend/lib
-# The SYSTEM owns the router. An older writable runtime can hide its lib tree.
+# An OTA can ship a newer router than SYSTEM. Only use the writable
+# pair when both match this launcher, never a stale overlay from an old SD.
+router_matches() (
+    cd "$1" || exit 1
+    printf '%s  %s\n' '@ROUTER64@' "alsa-lib/$name" '@ROUTER32@' "alsa-lib-armhf/$name" |
+        sha256sum -c - >/dev/null 2>&1
+)
 if [ -r "$system_libraries/alsa-lib/$name" ] &&
    [ -r "$system_libraries/alsa-lib-armhf/$name" ]; then
-    libraries=$system_libraries
+    if router_matches "$system_libraries" || ! router_matches "$libraries"; then
+        libraries=$system_libraries
+    fi
 fi
 plugin=$libraries/alsa-lib/$name
 armhf_plugin=$libraries/alsa-lib-armhf/$name

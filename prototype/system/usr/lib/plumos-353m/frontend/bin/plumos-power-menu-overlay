@@ -34,7 +34,29 @@ release_runtime() {
         >>"$LOG_FILE" 2>&1 || true
 }
 
+# Only request a handoff from the current game's playback owner. A sound
+# plugin cannot close its PCM once the display owner has been stopped.
+prepare_game_audio() {
+    [ -x "$MUSE_LAUNCH" ] && [ -s /storage/.muse-rgb30/state/sdk_token ] || return 0
+    for stream in /proc/asound/card*/pcm*p/sub*/status; do
+        [ -r "$stream" ] || continue
+        tid=$($BB awk '/^owner_pid/ {print $3}' "$stream")
+        case $tid in ''|*[!0-9]*) continue ;; esac
+        audio_pid=$($BB awk '/^Tgid:/ {print $2}' "/proc/$tid/status" 2>/dev/null)
+        ancestor=$audio_pid
+        for step in 1 2 3 4 5 6 7 8; do
+            case $ancestor in ''|*[!0-9]*|0|1) break ;; esac
+            if [ "$($BB cat "/proc/$ancestor/comm" 2>/dev/null)" = plumos-text-ui ]; then
+                $BB touch "$LOCK_DIR/audio.$audio_pid"
+                break
+            fi
+            ancestor=$($BB awk '/^PPid:/ {print $2}' "/proc/$ancestor/status" 2>/dev/null)
+        done
+    done
+}
+
 cleanup() {
+    $BB rm -f "$LOCK_DIR"/audio.[0-9]*
     if [ "$TERMINAL_ACTION" = 0 ]; then
         release_runtime
     fi
@@ -75,12 +97,32 @@ trap cleanup EXIT
 [ -x "$QUIESCE" ] || { log "error quiesce-missing path=$QUIESCE"; exit 127; }
 
 $BB rm -f "$SELECTION_FILE" "$QUIESCE_STATE" 2>/dev/null || true
+MUSE_LAUNCH=$PLUMOS_ROOT/apps/muse/app/launch
+prepare_game_audio
 PLUMOS_ROOT="$PLUMOS_ROOT" PLUMOS_RUNTIME_ROOT="$RUNTIME_ROOT" \
     PLUMOS_BUSYBOX="$BB" "$BB" sh "$QUIESCE" hold "$QUIESCE_STATE" 1 \
     >>"$LOG_FILE" 2>&1 || {
         log 'error quiesce-failed'
         exit 1
     }
+$BB rm -f "$LOCK_DIR"/audio.[0-9]*
+# Only offer a consultation for a display owner paused by this overlay.
+# Follow the running launcher's ancestry, never the last game in the history.
+unset PLUMOS_MUSE_GAME_PID
+if [ -x "$MUSE_LAUNCH" ] && [ -s /storage/.muse-rgb30/state/sdk_token ]; then
+    while IFS='=' read -r kind owner; do
+        [ "$kind" = pid ] || continue
+        pid=$owner
+        for depth in 1 2 3 4 5 6 7 8; do
+            case "$pid" in ''|*[!0-9]*|0|1) break ;; esac
+            if [ "$($BB cat "/proc/$pid/comm" 2>/dev/null)" = plumos-text-ui ]; then
+                export PLUMOS_MUSE_GAME_PID=$pid
+                break 2
+            fi
+            pid=$($BB awk '/^PPid:/ {print $2}' "/proc/$pid/status" 2>/dev/null)
+        done
+    done <"$QUIESCE_STATE"
+fi
 log "menu begin backend=$MENU"
 PLUMOS_ROOT="$PLUMOS_ROOT" \
 PLUMOS_RUNTIME_ROOT="$RUNTIME_ROOT" \
@@ -98,6 +140,15 @@ selection=$(read_selection)
 log "menu end rc=$menu_rc selection=${selection:-cancel}"
 
 case $selection in
+    muse)
+        # The menu has restored the original scanout. Keep the quiesce lock
+        # until the consultation exits, including on cancellation or error.
+        [ "$menu_rc" = 0 ] && [ -n "${PLUMOS_MUSE_GAME_PID:-}" ] || exit 1
+        "$MUSE_LAUNCH" --game >>"$LOG_FILE" 2>&1
+        result=$?
+        log "game consultation finished rc=$result"
+        exit "$result"
+        ;;
     sleep-complete|sleep-failed)
         # The renderer held DRM through sleep and restored the game on exit.
         release_runtime

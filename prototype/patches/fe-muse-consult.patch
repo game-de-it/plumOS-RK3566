@@ -1,0 +1,229 @@
+--- a/src/frontend/plumos_controller_ui.c
++++ b/src/frontend/plumos_controller_ui.c
+@@ -843,6 +843,8 @@
+   size_t core_profile_count;
+   size_t core_profile_cursor;
+   size_t core_menu_cursor;
++  struct menu_entry core_muse;
++  char core_muse_title[256];
+   char core_current_profile[128];
+   char core_current_source[64];
+   char core_cpu_policy[32];
+@@ -955,7 +957,8 @@
+   CORE_MENU_ROW_DEFAULT = 1,
+   CORE_MENU_ROW_SEPARATOR = 2,
+   CORE_MENU_ROW_CPU_FREQ = 3,
+-  CORE_MENU_ROW_COUNT = 4,
++  CORE_MENU_ROW_MUSE = 4,
++  CORE_MENU_ROW_COUNT = 5,
+ };
+
+ static const char *WIFI_KEYBOARD_ROWS_LOWER[UI_WIFI_COMMAND_ROW] = {
+@@ -7585,17 +7588,14 @@
+   return 1;
+ }
+
+-static int load_apps_menu_entries(struct ui_state *ui) {
++/* A lookup must not replace the active menu or move its cursor. */
++static int read_apps(struct ui_state *ui, struct menu_entry *muse) {
+   char *json;
+   size_t json_size;
+   const char *apps_start;
+   const char *apps_end;
+   const char *app_cursor;
+
+-  ui->menu_count = 0;
+-  ui->menu_cursor = 0;
+-  copy_string(ui->menu_id, sizeof(ui->menu_id), "apps");
+-  copy_tr(ui, "menu.title.apps", "Apps", ui->menu_title, sizeof(ui->menu_title));
+   json = read_file(ui->apps_path, &json_size);
+   if (!json) {
+     return 0;
+@@ -7606,7 +7606,7 @@
+   }
+
+   app_cursor = apps_start;
+-  while (ui->menu_count < UI_MAX_MENU) {
++  while (muse || ui->menu_count < UI_MAX_MENU) {
+     const char *obj_start;
+     const char *obj_end;
+     struct menu_entry entry;
+@@ -7642,10 +7642,26 @@
+       copy_tr(ui, key, entry.display_name, entry.display_name,
+               sizeof(entry.display_name));
+     }
++    if (muse) {
++      if (strcmp(entry.id, "muse") != 0) continue;
++      if (entry.available && !entry.background && !entry.show_results && !entry.confirm &&
++          strncmp(entry.action, "shell:", 6) == 0 && entry.action[6]) {
++        *muse = entry;
++      }
++      break;
++    }
+     ui->menu_entries[ui->menu_count++] = entry;
+   }
+   free(json);
+   return 1;
++}
++
++static int load_apps_menu_entries(struct ui_state *ui) {
++  ui->menu_count = 0;
++  ui->menu_cursor = 0;
++  copy_string(ui->menu_id, sizeof(ui->menu_id), "apps");
++  copy_tr(ui, "menu.title.apps", "Apps", ui->menu_title, sizeof(ui->menu_title));
++  return read_apps(ui, NULL);
+ }
+
+ static void select_menu_entry_by_id(struct ui_state *ui, const char *id) {
+@@ -8879,6 +8895,21 @@
+   return profile;
+ }
+
++/* Setup publishes the state directory atomically. Check only metadata,
++ * as in the power overlay, each time SELECT opens. Apps remains available. */
++static int muse_registered(const struct ui_state *ui) {
++  struct stat st;
++  char launch[PATH_MAX];
++  return lstat("/storage/.muse-rgb30/state/sdk_token", &st) == 0 &&
++         S_ISREG(st.st_mode) && st.st_size > 0 &&
++         join_path(launch, sizeof(launch), ui->plumos_root, "apps/muse/app/launch") &&
++         access(launch, X_OK) == 0;
++}
++
++static int core_menu_rows(const struct ui_state *ui) {
++  return ui->core_muse.id[0] ? CORE_MENU_ROW_COUNT : CORE_MENU_ROW_MUSE;
++}
++
+ static int core_menu_row_is_selectable(size_t row) {
+   return row < CORE_MENU_ROW_COUNT && row != CORE_MENU_ROW_SEPARATOR;
+ }
+@@ -8887,7 +8918,7 @@
+   if (!ui) {
+     return;
+   }
+-  if (ui->core_menu_cursor >= CORE_MENU_ROW_COUNT) {
++  if (ui->core_menu_cursor >= core_menu_rows(ui)) {
+     ui->core_menu_cursor = CORE_MENU_ROW_PROFILE;
+   }
+   if (!core_menu_row_is_selectable(ui->core_menu_cursor)) {
+@@ -8905,9 +8936,9 @@
+   row = ui->core_menu_cursor;
+   while (1) {
+     if (direction > 0) {
+-      row = (row + 1) % CORE_MENU_ROW_COUNT;
++      row = (row + 1) % core_menu_rows(ui);
+     } else if (row == 0) {
+-      row = CORE_MENU_ROW_COUNT - 1;
++      row = core_menu_rows(ui) - 1;
+     } else {
+       row--;
+     }
+@@ -10794,7 +10825,7 @@
+     }
+   }
+   core_menu_clamp_cursor(ui);
+-  ui_printf(ui, "entries=%d cursor=%zu\n\n", CORE_MENU_ROW_COUNT,
++  ui_printf(ui, "entries=%d cursor=%zu\n\n", core_menu_rows(ui),
+             ui->core_menu_cursor + 1);
+   if (ui->core_profile_count > 0) {
+     if (ui->core_profile_cursor >= ui->core_profile_count) {
+@@ -10816,10 +10847,17 @@
+   ui_printf(ui, "%c   4  CPU governor < %s >\n",
+             ui->core_menu_cursor == CORE_MENU_ROW_CPU_FREQ ? '>' : ' ',
+             ui->core_cpu_label);
++  if (ui->core_muse.id[0]) {
++    ui_printf(ui, "%c   5  %s\n", ui->core_menu_cursor == CORE_MENU_ROW_MUSE ? '>' : ' ',
++              tr(ui, "core.ask_muse", "Ask Muse"));
++  }
+   for (i = 0; i < ui->core_line_count; i++) {
+     ui_printf(ui, "%s\n", ui->core_lines[i]);
+   }
+-  if (ui->core_menu_cursor == CORE_MENU_ROW_CPU_FREQ) {
++  if (ui->core_menu_cursor == CORE_MENU_ROW_MUSE) {
++    footer1 = tr(ui, "core.ask_muse", "Ask Muse");
++    footer2 = "";
++  } else if (ui->core_menu_cursor == CORE_MENU_ROW_CPU_FREQ) {
+     footer1 = "CPU governor for this target.";
+     footer2 = ui->core_cpu_source[0] ? ui->core_cpu_source : "source unavailable";
+   } else if (ui->core_menu_cursor == CORE_MENU_ROW_DEFAULT) {
+@@ -12024,6 +12062,16 @@
+ static void open_core_select_screen(struct ui_state *ui, const char *system_id,
+                                     const char *relative_path) {
+   reset_marquee(ui);
++  memset(&ui->core_muse, 0, sizeof(ui->core_muse));
++  if (relative_path && *relative_path && ui->rom_cursor < ui->rom_count &&
++      muse_registered(ui)) {
++    const struct rom_entry *rom = &ui->rom_entries[ui->rom_cursor];
++    if (!rom->is_navigation_directory && rom->title[0] && !strpbrk(rom->title, "/\\") &&
++        strcmp(rom->relative_path, relative_path) == 0) {
++      copy_string(ui->core_muse_title, sizeof(ui->core_muse_title), rom->title);
++      read_apps(ui, &ui->core_muse);
++    }
++  }
+   ui->core_back_screen = ui->screen;
+   ui->screen = SCREEN_CORE_SELECT;
+   ui->core_menu_cursor = CORE_MENU_ROW_PROFILE;
+@@ -15181,6 +15229,21 @@
+       core_menu_clamp_cursor(ui);
+       if (ui->core_menu_cursor == CORE_MENU_ROW_DEFAULT) {
+         run_core_clear_profile_override(ui);
++      } else if (ui->core_menu_cursor == CORE_MENU_ROW_MUSE && ui->core_muse.id[0]) {
++        int index = performance_find_top_entry_index(ui, ui->core_target_system_id);
++        const char *system = index >= 0 ? ui->top_entries[index].display_name
++                                       : ui->core_target_system_id;
++        /* Keep untrusted ROM text out of shell commands and app logs. */
++        ui->screen = ui->core_back_screen;
++        reset_marquee(ui);
++        if (setenv("PLUMOS_MUSE_GAME", ui->core_muse_title, 1) == 0 &&
++            setenv("PLUMOS_MUSE_SYSTEM", system, 1) == 0) {
++          run_menu_shell_action(ui, &ui->core_muse);
++        } else {
++          set_status(ui, "Cannot start Muse");
++        }
++        unsetenv("PLUMOS_MUSE_GAME");
++        unsetenv("PLUMOS_MUSE_SYSTEM");
+       } else {
+         set_status(ui, "use LEFT/RIGHT to change values");
+       }
+--- a/package/frontend-bubble/plumos/share/frontend/lang/ja.lang
++++ b/package/frontend-bubble/plumos/share/frontend/lang/ja.lang
+@@ -383,3 +383,4 @@
+ settings.item.system_memory.help2=有効な本体環境か確認するために使います。
+ settings.item.system_firmware.help1=本体と実行環境の読み取り専用情報です。
+ settings.item.system_firmware.help2=StockOS/Batocera または rootfs のリリース情報から読み取ります。
++core.ask_muse=Museに相談
+--- a/package/frontend-bubble/plumos/share/frontend/lang/en.lang
++++ b/package/frontend-bubble/plumos/share/frontend/lang/en.lang
+@@ -383,3 +383,4 @@
+ settings.item.system_memory.help2=Used to confirm the active device environment.
+ settings.item.system_firmware.help1=Read-only device and runtime information.
+ settings.item.system_firmware.help2=Read from StockOS/Batocera or rootfs release metadata.
++core.ask_muse=Ask Muse
+--- a/package/frontend-bubble/plumos/share/frontend/lang/ch.lang
++++ b/package/frontend-bubble/plumos/share/frontend/lang/ch.lang
+@@ -382,3 +382,4 @@
+ settings.item.system_memory.help2=用于确认当前设备环境。
+ settings.item.system_firmware.help1=只读设备和运行环境信息。
+ settings.item.system_firmware.help2=从 StockOS/Batocera 或 rootfs 发行信息读取。
++core.ask_muse=向 Muse 提问
+--- a/package/frontend-bubble/plumos/share/frontend/lang/fr.lang
++++ b/package/frontend-bubble/plumos/share/frontend/lang/fr.lang
+@@ -382,3 +382,4 @@
+ settings.item.system_memory.help2=Utilisé pour confirmer l'environnement appareil actif.
+ settings.item.system_firmware.help1=Informations appareil et runtime en lecture seule.
+ settings.item.system_firmware.help2=Lu depuis les infos StockOS/Batocera ou rootfs.
++core.ask_muse=Demander à Muse
+--- a/package/frontend-bubble/plumos/share/frontend/lang/de.lang
++++ b/package/frontend-bubble/plumos/share/frontend/lang/de.lang
+@@ -382,3 +382,4 @@
+ settings.item.system_memory.help2=Dient zur Bestätigung der aktiven Geräteumgebung.
+ settings.item.system_firmware.help1=Nur-Lese-Information zu Gerät und Runtime.
+ settings.item.system_firmware.help2=Wird aus StockOS/Batocera- oder rootfs-Release-Infos gelesen.
++core.ask_muse=Muse fragen
+--- a/package/frontend-bubble/plumos/share/frontend/lang/pt.lang
++++ b/package/frontend-bubble/plumos/share/frontend/lang/pt.lang
+@@ -382,3 +382,4 @@
+ settings.item.system_memory.help2=Usado para confirmar o ambiente ativo do dispositivo.
+ settings.item.system_firmware.help1=Informação do aparelho e runtime somente leitura.
+ settings.item.system_firmware.help2=Lido de metadados StockOS/Batocera ou rootfs.
++core.ask_muse=Perguntar ao Muse

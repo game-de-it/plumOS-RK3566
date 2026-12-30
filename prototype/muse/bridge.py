@@ -1,5 +1,6 @@
 """Private Muse connection for a previously paired device. Never expose shell commands."""
 import asyncio
+import downloads
 import copy
 import hashlib
 import json
@@ -412,35 +413,223 @@ class Conversation:
         self.sid = str(uuid.uuid4())
         self.scope = ReplayScope()
 
-    async def ask(self, session, *, message='', wav=None, voice=True):
+    async def ask(self, session, *, message='', wav=None, voice=True, on_sent=None, image=None, require_text=False):
         opts = dict(session_id=self.sid, output_modality='voice' if voice else 'text')
         turn = MuseTurn(self.sid, owns_chat=True, replay_scope=self.scope)
-        if wav is None:
+        if image is not None:
+            result = await session.send_image(image, 'image/png', message=message, **opts)
+        elif wav is None:
             result = await session.send_chat(message, **opts)
         else:
             result = await session.send_voice(wav, device='mcu-wearable', **opts)
         if not result['ok']:
             raise ConnectionError
+        if on_sent:
+            on_sent()
         turn.acknowledge(result['response'])
         try:
             async with aclosing(session.subscribe_chat(self.sid)) as events:
                 async for event in events:
                     turn.feed(event)
                     for msg in turn.replies.values():
-                        if msg.bound and msg.done and msg.message_id:
+                        # A vision turn can finish an empty message before the answer.
+                        if msg.bound and msg.done and msg.message_id and (not require_text or (msg.text or '').strip()):
                             return msg
             raise ConnectionError
         finally:
             turn.retire()
 
-    @staticmethod
-    async def audio(session, mid):
-        data = bytearray()
-        async with aclosing(session.stream_tts(mid)) as chunks:
-            async for chunk in chunks:
-                if len(data)+len(chunk) > 4<<20:
-                    raise ValueError
-                data.extend(chunk)
-        if not data:
+
+# A generation can finish minutes after the spoken reply. Only revisit the
+# handheld's own main conversation, never the separate suggestion thread.
+def remember_chat(root, sid):
+    if str(uuid.UUID(sid)) != sid:
+        raise ValueError
+    temp = root / 'last-chat.new'
+    temp.write_text(sid)
+    temp.replace(root / 'last-chat')
+
+
+MEDIA_TYPES = {'video/mp4': '.mp4', 'image/png': '.png', 'image/jpeg': '.jpg'}
+USER_VOLUME = Path('/storage/user')
+FAT_MAX = (1 << 32) - 1
+
+
+def attachment_nodes(data):
+    """Only walk structured attachment fields, never parse chat text or variant URLs."""
+    if isinstance(data, list):
+        for entry in data:
+            yield from attachment_nodes(entry)
+    elif isinstance(data, dict) and not data.get('missing'):
+        if 'path' in data or 'uri' in data:
+            yield data
+        for key, value in data.items():
+            if key not in ('variants', 'thumbnail', 'preview', 'poster', 'metadata'):
+                yield from attachment_nodes(value)
+
+
+def workspace_path(path):
+    if not isinstance(path, str) or not path.startswith('sandbox://workspace/'):
+        return False
+    parts = path.split('/')[3:]
+    return (len(path) <= 2048 and path.isprintable() and not any(c in path for c in '%\\?#')
+            and all(part and not part.startswith('.') for part in parts))
+
+
+def attachments(events, sid):
+    seen = set()
+    for event in reversed(events):
+        e = event.get('payload') or {}
+        if event.get('role') != 'assistant' or e.get('session_id') != sid:
+            continue
+        fields = [e.get(k) for k in ('attachments','resources','presentations','files')]
+        if event.get('event_name') == 'delta.presentation':
+            fields.append(e.get('data'))
+        for item in attachment_nodes(fields):
+            path = item.get('path') or item.get('uri')
+            if not workspace_path(path):
+                continue
+            size = item.get('byte_len',item.get('size_bytes'))
+            if size is not None and (type(size) is not int or size < 0):
+                continue
+            pub = item.get('publication_id') or e.get('message_id') or e.get('id') or ''
+            key = hashlib.sha256(json.dumps([sid,pub,path]).encode()).hexdigest()
+            if key in seen:
+                continue
+            seen.add(key)
+            mime = item.get('mime') or item.get('mime_type') or ''
+            suffix = MEDIA_TYPES.get(mime) if isinstance(mime,str) else None
+            # Preview limits protect RAM. Saving streams every type directly to SD.
+            if (not size or size > (32 if suffix == '.mp4' else 16) << 20 or
+                    (path.startswith('sandbox://workspace/video-projects/') and
+                     (suffix != '.mp4' or not path.lower().endswith('.mp4')))):
+                suffix = None
+            yield key, (path, suffix, size)
+
+
+def media_items(events, sid):
+    return [item for _,item in attachments(events,sid) if item[1]]
+
+
+def current_chat(root):
+    try:
+        sid = (root/'last-chat').read_text()
+    except FileNotFoundError:
+        return None
+    if str(uuid.UUID(sid)) != sid:
+        raise ValueError
+    return sid
+
+
+async def chat_events(session, sid):
+    if str(uuid.UUID(sid)) != sid:
+        raise ValueError
+    reply = await session.request('GET', '/chat/history?session_id='+sid+'&limit=24')
+    if reply['status'] != 200:
+        raise ConnectionError
+    return reply['response']['result']['chat_events']
+
+
+async def chat_media(session, root):
+    sid = current_chat(root)
+    if not sid:
+        return []
+    return media_items(await chat_events(session,sid),sid)
+
+
+async def download(session, item, f, limit):
+    from urllib.parse import quote
+    path, _, size = item
+    if not workspace_path(path):
+        raise ValueError
+    route = '/fs/raw/' + quote(path.removeprefix('sandbox://'), safe='/')
+    if size is not None and size > limit:
+        raise ValueError
+    async with session.stream_http('GET', route) as response:
+        if response.status != 200:
+            raise ConnectionError
+        chunks = aiter(response)
+        while True:
+            chunk = await asyncio.wait_for(anext(chunks,None), 60)
+            if chunk is None:
+                break
+            if f.tell()+len(chunk) > (size if size is not None else limit):
+                raise ValueError
+            f.write(chunk)
+        if size is not None and f.tell() != size:
             raise ValueError
-        return data
+
+
+async def fetch_media(session, item, directory):
+    suffix = item[1]
+    if suffix not in MEDIA_TYPES.values():
+        raise ValueError
+    target = directory / ('view'+suffix)
+    with target.open('xb') as f:
+        await download(session,item,f,(32 if suffix == '.mp4' else 16) << 20)
+    with target.open('rb') as f:
+        head = f.read(12)
+    if not {'.mp4': head[4:8] == b'ftyp', '.png': head.startswith(b'\x89PNG\r\n\x1a\n'),
+            '.jpg': head.startswith(b'\xff\xd8\xff')}[suffix]:
+        raise ValueError
+    return target
+
+
+def export_name(path):
+    import unicodedata
+    name = unicodedata.normalize('NFC',path.rsplit('/',1)[-1])
+    name = ''.join('_' if c in '<>:"/\\|?*' or unicodedata.category(c)[0]=='C' else c
+                   for c in name).strip(' .') or 'file'
+    if re.fullmatch(r'CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]',name.split('.')[0].rstrip(),re.I):
+        name = '_'+name
+    stem, ext = os.path.splitext(name)
+    if len(ext.encode()) > 64:
+        stem, ext = name, ''
+    return stem.encode()[:220-len(ext.encode())].decode(errors='ignore')+ext
+
+
+def publish_file(tmp, name):
+    # FAT has no hard links. Linux RENAME_NOREPLACE atomically preserves
+    # existing files, including case-only collisions and concurrent FTP writes.
+    import ctypes
+    import errno
+    rename = ctypes.CDLL(None,use_errno=True).renameat2
+    stem, ext = os.path.splitext(name)
+    for n in range(1,10001):
+        target = tmp.with_name(name if n==1 else f'{stem} ({n}){ext}')
+        if rename(-100,os.fsencode(tmp),-100,os.fsencode(target),1)==0:
+            return target
+        error = ctypes.get_errno()
+        if error != errno.EEXIST:
+            raise OSError(error,os.strerror(error))
+    raise FileExistsError
+
+
+async def save_attachment(session, root, key, item):
+    import errno
+    import tempfile
+    receipts = root/'saved-files'
+    receipt = receipts/key
+    if receipt.exists():
+        return None
+    name = export_name(item[0])
+    folder = downloads.folder(USER_VOLUME, downloads.category(name), create=True)
+    size = item[2]
+    if size is not None:
+        if size > FAT_MAX:
+            raise OSError(errno.EFBIG,'FAT32')
+        if size > shutil.disk_usage(folder).free:
+            raise OSError(errno.ENOSPC,'SD1')
+    receipts.mkdir(exist_ok=True,mode=0o700)
+    f = tempfile.NamedTemporaryFile(dir=folder,prefix='.muse-',suffix='.part',delete=False)
+    tmp = Path(f.name)
+    try:
+        with f:
+            await download(session,item,f,FAT_MAX)
+            f.flush()
+            os.fsync(f.fileno())
+        result = publish_file(tmp,name)
+        receipt.touch(mode=0o600)
+        return result
+    finally:
+        tmp.unlink(missing_ok=True)

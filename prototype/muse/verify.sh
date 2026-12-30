@@ -13,7 +13,7 @@ chroot "$root" /bin/busybox env PLUMOS_ROOT="$fe" PLUMOS_PYTHON_EXTRA_PATH="$bun
     SSL_CERT_FILE="$bundle/lib/certifi/cacert.pem" /bin/sh "$fe/bin/plumos-python" -B -c '
 import os, sys
 sys.path.insert(0,sys.argv[1])
-import ui, bridge, dialog, layers, onboarding, OpenSSL, websockets
+import ui, game, bridge, dialog, layers, onboarding, OpenSSL, websockets
 assert os.path.isfile(os.environ["SSL_CERT_FILE"])
 assert all((dialog.LANG/(code+".json")).is_file() for code in dialog.LANGUAGES)
 assert ui.load_font()

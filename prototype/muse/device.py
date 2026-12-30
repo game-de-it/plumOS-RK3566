@@ -1,5 +1,8 @@
 import asyncio
-from contextlib import asynccontextmanager
+import downloads
+from contextlib import asynccontextmanager, contextmanager
+import stat
+import tempfile
 import os
 from pathlib import Path
 import io
@@ -26,10 +29,14 @@ async def process(*args, **kw):
             await p.wait()
 
 
+def playback_env(internal):
+    if internal:
+        return dict(os.environ, ALSA_CONFIG_PATH=str(HOME/'internal.conf'))
+    return None
+
+
 async def run(mode, path, *, internal=False):
-    env = None
-    if mode == 'play' and internal:
-        env = dict(os.environ, ALSA_CONFIG_PATH=str(HOME/'internal.conf'))
+    env = playback_env(internal) if mode == 'play' else None
     async with process(mode, path, env=env) as p:
         if await p.wait():
             raise RuntimeError(mode)
@@ -156,3 +163,47 @@ async def record(release, meter):
     finally:
         if restore:
             await mixer(*opts, 'sset', path, restore)
+
+
+# Use the SD directory directly. This also works with files copied from a PC.
+def saved_media(volume):
+    files = []
+    for kind, suffixes in downloads.PREVIEW.items():
+        folder = downloads.folder(volume, kind)
+        try:
+            entries = os.scandir(folder)
+        except FileNotFoundError:
+            continue
+        with entries:
+            for entry in entries:
+                if entry.name.startswith('.') or not entry.name.lower().endswith(suffixes):
+                    continue
+                try:
+                    st = entry.stat(follow_symlinks=False)
+                except FileNotFoundError:
+                    continue
+                if stat.S_ISREG(st.st_mode) and st.st_size:
+                    files.append((-st.st_mtime_ns, entry.name))
+    return [name for _, name in sorted(files)]
+
+
+@contextmanager
+def local_media(volume, name):
+    # Keep user paths out of the whitespace-delimited player protocol. Pin the
+    # open inode for video and audio, without copying a large movie into RAM.
+    suffix = Path(name).suffix.lower()
+    kind = downloads.category(name)
+    if name != Path(name).name or name.startswith('.') or suffix not in downloads.PREVIEW.get(kind, ()):
+        raise ValueError
+    path = downloads.folder(volume, kind)/name
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or not st.st_size:
+            raise ValueError
+        with tempfile.TemporaryDirectory(prefix='muse-local-', dir='/tmp') as tmp:
+            link = Path(tmp)/('view'+suffix)
+            link.symlink_to(f'/proc/{os.getpid()}/fd/{fd}')
+            yield link
+    finally:
+        os.close(fd)

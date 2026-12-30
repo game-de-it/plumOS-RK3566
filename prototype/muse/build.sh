@@ -18,4 +18,4 @@ docker run --rm --platform linux/arm64 -v "$1:/ff:ro" -v "$PWD:/src:ro" -v "$2:/
     build_native test_layout /tmp/test-layout
     LD_LIBRARY_PATH=/ff/lib /tmp/test-layout
     cp -L /ff/lib/libavcodec.so.59 /ff/lib/libavformat.so.59 /ff/lib/libavutil.so.57 /ff/lib/libswscale.so.6 /ff/lib/libswresample.so.4 /out/av/'
-cp fallback.z Unifont-OFL.txt internal.conf dialog.py layers.py themes.py onboarding.py provision.py ui.py bridge.py device.py install.py launch SDK-LICENSE ../music/fonts/umplus_j12r.bdf ../music/fonts/LICENSE_E "$2/"
+cp fallback.z Unifont-OFL.txt internal.conf dialog.py activities.py desk.py layers.py themes.py onboarding.py provision.py game.py ui.py bridge.py device.py downloads.py install.py launch SDK-LICENSE ../music/fonts/umplus_j12r.bdf ../music/fonts/LICENSE_E "$2/"

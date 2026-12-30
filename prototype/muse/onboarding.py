@@ -80,6 +80,9 @@ def unpair(base):
                 elif folder.is_dir():
                     shutil.rmtree(folder)
         sync_directory(cache)
+    # The next owner must opt in before the clock can contact Muse.
+    (base/'desk.json').unlink(missing_ok=True)
+    (base/'desk.new').unlink(missing_ok=True)
     # A Setup registration has its own personal SDK token and identity.
     # The SDK's ordinary unpair retains both, which would prevent fresh setup.
     shutil.rmtree(retired)

@@ -14,7 +14,7 @@
 - [対応機種](devices.ja.md) — 対応機種と実機確認の範囲
 - [操作と音声](operation.ja.md) — フロントエンド、エミュレータのメニュー、電源、音量、USB DAC
 - [Music Player](music.ja.md) — 曲の置き場所、再生操作、テーマと歌詞
-- Muse — [Mac・Windowsでの初回登録](muse-setup.ja.md) · [会話、マイク、テーマ、登録解除](muse.ja.md)
+- Muse — [Mac・Windowsでの初回登録](muse-setup.ja.md) · [会話・遊び・作品作り・オフライン再生・卓上時計・攻略相談](muse.ja.md)
 - [ゲームとセーブ](storage.ja.md) — SD1・SD2、ROM、BIOS、画像取得、バックアップ
 - [BIOSファイル名と配置先](bios.ja.md) — エミュレータごとの認識名と必要なファイル
 - [対応システム](supported-systems.ja.md) — ROMフォルダ、拡張子、既定のエミュレータと代替コア

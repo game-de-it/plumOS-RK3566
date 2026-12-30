@@ -84,6 +84,48 @@ class Layers:
             return name.encode().hex() if name else '.'
         return ' '.join(map(encode, KINDS))
 
+    def save_picture(self, source, name):
+        """Commit a confirmed local image without depending on the download afterward."""
+        import bridge
+        import filecmp
+        import tempfile
+        folder = self.root / 'background'
+        if self.root.is_symlink() or folder.is_symlink():
+            raise ValueError('unsafe background directory')
+        folder.mkdir(parents=True, exist_ok=True)
+        name = bridge.export_name(dialog.clean(name))
+        if not valid('background', name):
+            raise ValueError('invalid picture')
+        # Keep both the original download and any different file with this name.
+        for existing in dict.fromkeys((name, self.selected['background'])):
+            if not existing:
+                continue
+            path = folder / existing
+            if not path.is_symlink() and path.is_file() and filecmp.cmp(source, path, shallow=False):
+                self.save({'background': existing})
+                return
+        f = tempfile.NamedTemporaryFile(prefix='.muse-', suffix='.part', dir=folder, delete=False)
+        tmp = Path(f.name)
+        try:
+            with f, source.open('rb') as image:
+                size = os.fstat(image.fileno()).st_size
+                if not 0 < size <= 16 << 20:
+                    raise ValueError('invalid size')
+                for _ in range((size+65535)//65536):
+                    f.write(image.read(65536))
+                if f.tell()!=size or image.read(1):
+                    raise ValueError('image changed')
+                f.flush()
+                os.fsync(f.fileno())
+            result = bridge.publish_file(tmp, name)
+            try:
+                self.save({'background': result.name})
+            except OSError:
+                result.unlink(missing_ok=True)
+                raise
+        finally:
+            tmp.unlink(missing_ok=True)
+
     def save(self, changes, *, theme=None):
         theme = self.theme if theme is None else theme
         if theme not in themes.KEYS:

@@ -36,6 +36,9 @@ typedef struct {
     size_t output_capacity;
     unsigned int probe_countdown;
     unsigned int volume_probe_countdown;
+#ifndef PLUMOS_INTERNAL_ONLY
+    char yield_path[96];
+#endif
     int volume_level;
     int allow_fast_drop;
     int short_period;
@@ -841,6 +844,21 @@ static snd_pcm_sframes_t plumos_transfer(snd_pcm_ioplug_t *io,
     pcm->fast_forward_active = fast_forward_active;
 
     if (pcm->volume_probe_countdown == 0) {
+#ifndef PLUMOS_INTERNAL_ONLY
+        /* Yield only the physical device, from its owning audio thread.
+         * The overlay suspends this process, removes the request, then
+         * resumes it after the guide player has closed. Bound the wait
+         * even if the overlay exits before it can suspend us. */
+        if (pcm->physical && access(pcm->yield_path, F_OK) == 0) {
+            snd_pcm_drop(pcm->physical);
+            snd_pcm_close(pcm->physical);
+            pcm->physical = NULL;
+            pcm->submitted_ptr = io->appl_ptr;
+            for (unsigned int i = 0; i < 300 && access(pcm->yield_path, F_OK) == 0; ++i)
+                usleep(10000);
+            pcm->probe_countdown = 0;
+        }
+#endif
         pcm->volume_level = read_system_volume();
         pcm->volume_probe_countdown = VOLUME_PROBE_INTERVAL;
     } else {
@@ -1215,6 +1233,10 @@ SND_PCM_PLUGIN_DEFINE_FUNC(plumos_hotplug)
         return -ENOMEM;
     pcm->physical_card = -1;
     pcm->poll_proxy_fd = -1;
+#ifndef PLUMOS_INTERNAL_ONLY
+    snprintf(pcm->yield_path, sizeof(pcm->yield_path),
+             RUNTIME_FILE("/power-menu-overlay.lock/audio.%ld"), (long)getpid());
+#endif
     pcm->volume_level = read_system_volume();
     pcm->allow_fast_drop =
         getenv("PLUMOS_AUDIO_FAST_FORWARD_DROP") &&
