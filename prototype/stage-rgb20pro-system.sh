@@ -26,7 +26,13 @@ grep -qx 'plumOS-RK3566 native userspace' "$payload/native-system"
 install -m755 "$prototype/boot-system/"{init,rgb20pro-start} "$payload/"
 install -m755 "$prototype/system/usr/lib/plumos-353m/start-adb" "$payload/"
 install -m755 "$prototype/emulators/plumos-rk3566-audio-route" "$payload/frontend/bin/"
-install -m755 "$prototype/emulators/plumos-rk3566-audio-output" "$payload/frontend/bin/plumos-audio-output"
+# Keep the normalized launcher and verify both plugin hashes before repacking.
+audio="$payload/frontend/bin/plumos-audio-output"
+test -x "$audio"
+for abi in alsa-lib alsa-lib-armhf; do
+    digest=$(sha256sum "$payload/frontend/lib/$abi/libasound_module_pcm_plumos_hotplug.so")
+    grep -Fq "'${digest%% *}'" "$audio"
+done
 install -d "$payload/hardware/rgb20pro/6.11.4"
 install -m644 "$modules/"*.ko "$payload/hardware/rgb20pro/6.11.4/"
 for file in regulatory.db regulatory.db.p7s; do
